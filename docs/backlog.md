@@ -1,0 +1,114 @@
+# Backlog
+
+Thứ tự trong tệp này là thứ tự làm. Đánh dấu `[x]` khi story đạt Definition of Done (xem `docs/stories/README.md`). Ghi chú ngắn ngay dưới story nếu có phần dang dở, quyết định mới, hoặc AC cần chủ dự án xem.
+
+Không sửa tiêu đề dòng checkbox khi thêm ghi chú. Ước lượng tính bằng story point (1 SP ≈ nửa ngày làm part-time). Lộ trình và phạm vi từng phase: `docs/02-ke-hoach-phat-hanh.md`.
+
+## MVP (142 SP, 8 sprint × 2 tuần, khoảng 4 tháng)
+
+
+### Sprint 0 · Spike & nền tảng (tuần 1–2, 16 SP)
+
+Mục tiêu: có số liệu thật để chốt model TTS và license trước khi viết tính năng, đồng thời dựng xong khung app.
+
+- [ ] [US-01](stories/US-01.md) Spike: benchmark Kokoro vs Kitten trên máy thật (5 SP, Must)
+  - Gate 1: chốt model mặc định, model nhẹ và ngưỡng chuyển từ số liệu thật. Chưa có số liệu thì không mở Sprint 1.
+- [ ] [US-02](stories/US-02.md) Spike: license espeak-ng và phương án G2P (2 SP, Must)
+  - Kết luận license quyết định cách đóng gói espeak-ng và LAME (US-32, US-40).
+- [ ] [US-03](stories/US-03.md) Khởi tạo project Flutter, kiến trúc, CI (3 SP, Must)
+- [ ] [US-04](stories/US-04.md) App shell: điều hướng, theme, l10n (3 SP, Must)
+- [ ] [US-05](stories/US-05.md) Data layer: schema drift và repository (3 SP, Must)
+
+### Sprint 1 · Engine TTS & quản lý model (tuần 3–4, 18 SP)
+
+Mục tiêu: app tải được model về, đọc được một câu bất kỳ bằng mọi giọng, và không làm đơ UI.
+
+- [ ] [US-06](stories/US-06.md) Onboarding lần đầu và chọn gói giọng đọc (3 SP, Must)
+- [ ] [US-07](stories/US-07.md) Download manager cho model (5 SP, Must)
+- [ ] [US-08](stories/US-08.md) TTS Engine service (isolate, queue, huỷ) (5 SP, Must)
+- [ ] [US-09](stories/US-09.md) Màn Giọng đọc: danh sách và nghe thử (3 SP, Must)
+- [ ] [US-10](stories/US-10.md) Quản lý model: dung lượng, xoá, đổi mặc định (2 SP, Should)
+
+### Sprint 2 · Thư viện project & đoạn văn (tuần 5–6, 19 SP)
+
+Mục tiêu: giáo viên tạo được bài nghe dạng đoạn văn bằng cách gõ tay hoặc import .txt/.docx, và văn bản đã được chuẩn hoá sẵn cho TTS.
+
+- [ ] [US-11](stories/US-11.md) Màn Thư viện project (3 SP, Must)
+- [ ] [US-12](stories/US-12.md) Editor đoạn văn (5 SP, Must)
+- [ ] [US-13](stories/US-13.md) Import .txt (2 SP, Must)
+- [ ] [US-14](stories/US-14.md) Import .docx (3 SP, Must)
+- [ ] [US-15](stories/US-15.md) Xử lý file không hỗ trợ và file lỗi (1 SP, Must)
+- [ ] [US-16](stories/US-16.md) Text normalizer và tách câu (5 SP, Must)
+
+### Sprint 3 · Hội thoại (tuần 7–8, 14 SP)
+
+Mục tiêu: giáo viên soạn được hội thoại 2–4 nhân vật, bằng tay hoặc import từ Excel/CSV, có preview và cảnh báo lỗi trước khi import.
+
+- [ ] [US-17](stories/US-17.md) Quản lý nhân vật hội thoại (2–4) (3 SP, Must)
+- [ ] [US-18](stories/US-18.md) Editor hội thoại (5 SP, Must)
+- [ ] [US-19](stories/US-19.md) Import hội thoại từ .xlsx/.csv (5 SP, Must)
+- [ ] [US-20](stories/US-20.md) Tải file Excel mẫu (1 SP, Should)
+
+### Sprint 4 · Gán giọng & tạo âm thanh (tuần 9–10, 20 SP)
+
+Mục tiêu: có bản demo end-to-end. Giáo viên soạn bài, gán giọng, bấm Tạo âm thanh rồi nghe được bài hoàn chỉnh ngay trong app.
+
+- [ ] [US-21](stories/US-21.md) Gán giọng cho nhân vật và đoạn văn (3 SP, Must)
+- [ ] [US-22](stories/US-22.md) Nghe thử từng câu / lượt thoại (3 SP, Must)
+- [ ] [US-23](stories/US-23.md) Pipeline tạo bài nghe (render, ghép, tiến trình) (8 SP, Must)
+- [ ] [US-24](stories/US-24.md) Cache audio theo câu (3 SP, Must)
+- [ ] [US-25](stories/US-25.md) Trình phát bài nghe trong app (3 SP, Must)
+
+### Sprint 5 · Tuỳ chỉnh bài nghe (tuần 11–12, 17 SP)
+
+Mục tiêu: bài nghe có cấu trúc và nhịp đọc giống đề thi thật, đọc đúng tên riêng, đánh vần và số điện thoại.
+
+- [ ] [US-26](stories/US-26.md) Tuỳ chỉnh tốc độ và khoảng nghỉ (3 SP, Must)
+- [ ] [US-27](stories/US-27.md) Tag inline: pause, spell, digits (5 SP, Must)
+- [ ] [US-28](stories/US-28.md) Lặp lại bài, câu dẫn, beep (3 SP, Should)
+- [ ] [US-29](stories/US-29.md) Từ điển phát âm tuỳ chỉnh (3 SP, Should)
+- [ ] [US-30](stories/US-30.md) Chuẩn hoá âm lượng khi ghép (3 SP, Should)
+
+### Sprint 6 · Xuất file & chia sẻ (tuần 13–14, 16 SP)
+
+Mục tiêu: giáo viên mang được bài nghe ra khỏi app, để phát trên loa lớp, USB, Zalo hay Google Drive, kèm transcript.
+
+- [ ] [US-31](stories/US-31.md) Encoder native M4A và WAV (5 SP, Must)
+- [ ] [US-32](stories/US-32.md) Encoder MP3 (LAME) (3 SP, Must)
+- [ ] [US-33](stories/US-33.md) Màn Xuất file và chia sẻ (3 SP, Must)
+- [ ] [US-34](stories/US-34.md) Xuất transcript (3 SP, Should)
+- [ ] [US-35](stories/US-35.md) Lịch sử file đã xuất (2 SP, Could)
+
+### Sprint 7 · Hoàn thiện & phát hành (tuần 15–16, 22 SP)
+
+Mục tiêu: app chạy ổn định trên máy yếu, giấy tờ license đầy đủ, có bản beta để giáo viên thật dùng thử, sau đó lên store.
+
+- [ ] [US-36](stories/US-36.md) Cài đặt chung của app (2 SP, Should)
+- [ ] [US-37](stories/US-37.md) Fallback TTS hệ điều hành và phát hiện máy yếu (5 SP, Should)
+- [ ] [US-38](stories/US-38.md) Nhân bản, đổi tên, xoá project (2 SP, Should)
+- [ ] [US-39](stories/US-39.md) Tối ưu hiệu năng và dung lượng (3 SP, Must)
+- [ ] [US-40](stories/US-40.md) Màn Giới thiệu, giấy phép mã nguồn mở, điều khoản (2 SP, Must)
+- [ ] [US-41](stories/US-41.md) QA regression và beta test (5 SP, Must)
+  - Gate 2: crash-free ≥ 99,5% trong tuần beta, ≥ 5 giáo viên phản hồi, 0 bug P0/P1. Chưa đạt thì không phát hành.
+- [ ] [US-42](stories/US-42.md) Store listing và phát hành (3 SP, Must)
+
+## Phase 2 · AI tạo câu hỏi trắc nghiệm (sau MVP, chưa có story chi tiết)
+
+Viết story chi tiết sau khi US-43 có kết quả. Không làm khi chủ dự án chưa yêu cầu.
+
+- [ ] US-43 Spike: Gemma 4 E2B qua `flutter_gemma` trên máy Android tầm trung; so với Apple Foundation Models / Gemini Nano (5 SP)
+- [ ] US-44 Gói AI tải tuỳ chọn và phát hiện model có sẵn của hệ điều hành (5 SP)
+- [ ] US-45 Sinh câu hỏi từ transcript: JSON schema, chọn trình độ và dạng câu hỏi, validator (8 SP)
+- [ ] US-46 Màn duyệt, sửa câu hỏi và nút "Báo cáo câu hỏi này" (chính sách AI-Generated Content của Google Play) (5 SP)
+- [ ] US-47 Xuất bộ câu hỏi sang 1001 bộ đề (định dạng JSON/Excel chung) (3 SP)
+- [ ] US-48 Tài liệu test an toàn cho tính năng AI (2 SP)
+
+## Câu hỏi mở
+
+Không chặn việc code; dùng phương án đề xuất và ghi chú dưới story khi gặp.
+
+1. **License espeak-ng (GPL-3.0)** khi bán app closed-source: dùng kèm điều kiện, thay G2P, hay mở mã nguồn phần liên quan? Quyết ở US-02.
+2. **Mô hình giá:** mua một lần, freemium hay giới hạn số bài/tháng? Chặn phát hành (US-42).
+3. **Hỗ trợ .doc / .xls cũ:** MVP không hỗ trợ (US-15). Xem lại sau beta nếu giáo viên phản hồi nhiều.
+4. **Nơi host model:** Hugging Face hay CDN riêng; `manifest.json` đặt ở đâu (US-07).
+5. **Crashlytics** trong beta: chỉ thu dữ liệu crash, cần ghi rõ trong chính sách quyền riêng tư (US-40, US-41).
