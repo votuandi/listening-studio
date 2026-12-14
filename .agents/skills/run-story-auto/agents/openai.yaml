@@ -1,0 +1,6 @@
+interface:
+  display_name: "Run Listening Studio stories automatically"
+  short_description: "Resume work, deliver tasks and merge eligible PRs"
+  default_prompt: "Use $run-story-auto to orchestrate Listening Studio tasks through story-worker and story-reviewer subagents, merge only eligible PRs and continue within the configured release_scope."
+policy:
+  allow_implicit_invocation: false

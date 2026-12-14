@@ -1,0 +1,15 @@
+# Search-tool ignore list (ripgrep, Claude Code Grep, Codex, Antigravity). Files stay in git.
+# Large generated files: a single grep hit can flood an agent's context.
+pubspec.lock
+*.lock
+*.g.dart
+*.freezed.dart
+lib/l10n/generated/
+# Binary design captures and the canvas source; read design/mockups/*.html instead.
+design/screenshots/
+design/canvas-source/
+# Audio fixtures and downloaded models are binary; read test/fixtures/text_prep/README.md instead.
+test/fixtures/**/*.wav
+test/fixtures/**/*.mp3
+test/fixtures/**/*.m4a
+**/*.onnx

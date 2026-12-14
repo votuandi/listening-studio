@@ -1,0 +1,6 @@
+interface:
+  display_name: "Listening Studio iOS regression"
+  short_description: "Run deferred iOS checks on a Mac and record real results"
+  default_prompt: "Use $regression-ios to list outstanding iOS checks for Listening Studio, run them on this Mac, and record each result in the GitHub ledger."
+policy:
+  allow_implicit_invocation: false

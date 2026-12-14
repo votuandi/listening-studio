@@ -1,0 +1,6 @@
+interface:
+  display_name: "Run next Listening Studio story"
+  short_description: "Implement one task and prepare a reviewed PR for merge"
+  default_prompt: "Use $run-story-next to resume or start the next eligible Listening Studio task through a story-worker subagent, review it, and report a PR ready for my merge."
+policy:
+  allow_implicit_invocation: false

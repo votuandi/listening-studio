@@ -1,0 +1,4 @@
+interface:
+  display_name: "Listening Studio: soát giao diện"
+  short_description: "Dựng hoặc soát màn hình theo mockup, token và Material 3"
+  default_prompt: "Use $ls-ui-review to build or review this screen against its mockup and tokens."

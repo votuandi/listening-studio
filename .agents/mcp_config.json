@@ -1,0 +1,30 @@
+{
+  "mcpServers": {
+    "context7": {
+      "serverUrl": "https://mcp.context7.com/mcp",
+      "disabled": false
+    },
+    "dart": {
+      "command": "dart",
+      "args": [
+        "mcp-server"
+      ],
+      "disabled": false
+    },
+    "maestro": {
+      "command": "maestro",
+      "args": [
+        "mcp"
+      ],
+      "disabled": true
+    },
+    "appllama": {
+      "serverUrl": "https://mcp.appllama.io/mcp",
+      "disabled": true
+    },
+    "revenuecat": {
+      "serverUrl": "https://mcp.revenuecat.ai/mcp",
+      "disabled": true
+    }
+  }
+}

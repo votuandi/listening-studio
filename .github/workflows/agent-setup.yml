@@ -1,0 +1,41 @@
+name: Agent setup
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Validate shared agent setup
+        run: python3 scripts/agents/verify.py
+      - name: Check setup behavior
+        run: python3 scripts/agents/test_setup.py
+      - name: Check story recovery and merge gates
+        run: python3 scripts/agents/test_workflow.py
+      - name: Check offline evidence helpers
+        run: python3 scripts/agents/test_evidence_tools.py
+      - name: Check Android integration-test selection
+        run: python3 scripts/agents/test_android.py
+      - name: Check Herdr pane runner
+        run: python3 scripts/agents/test_herdr_agent.py
+      - name: Check reproducible adapters and configs
+        run: |
+          python3 scripts/agents/setup.py
+          git diff --exit-code

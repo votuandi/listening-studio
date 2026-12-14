@@ -9,12 +9,15 @@ Tệp này được nạp vào mọi phiên của Codex, Claude Code (qua `CLAUD
 | Khi | Đọc |
 | --- | --- |
 | Bắt đầu một việc | `docs/backlog.md`, rồi đúng một tệp `docs/stories/US-XX.md` |
+| Trước khi viết mã | `docs/agents/rules.md` |
 | Quy ước story, Definition of Done | `docs/stories/README.md` |
 | Làm giao diện | Tệp `design/mockups/*.html` mà story trỏ tới, `design/tokens.json`, `design/README.md` |
 | Model TTS, pipeline, mô hình dữ liệu | Mục tương ứng trong `docs/01-ke-hoach-san-pham.md` |
+| Chạy kiểm tra, integration test | `docs/agents/verification.md` |
 | Gate, phạm vi sprint | `docs/02-ke-hoach-phat-hanh.md` |
+| Bộ công cụ agent, MCP, ba client | `docs/agents/README.md` |
 
-Không đọc cả thư mục `docs/stories/` hay `design/mockups/`. Không đọc `design/canvas-source/` khi code app.
+Không đọc cả thư mục `docs/stories/`, `design/mockups/` hay `.agents/skills/`. Không đọc `design/canvas-source/` khi code app.
 
 ## Công nghệ đã chốt
 
@@ -28,6 +31,11 @@ Không đọc cả thư mục `docs/stories/` hay `design/mockups/`. Không đ�
 
 US-01 và US-02 có thể đổi model mặc định hoặc cách chuyển chữ thành âm vị; khi đó cập nhật mục này theo `docs/spikes/`. Thêm package bằng `fvm flutter pub add`; không đổi stack khi chưa có lý do ghi trong PR.
 
+## Môi trường
+
+- Mặc định phát triển và kiểm trên máy ảo Android (`flatform=android`). Tốc độ TTS, RAM và chạy nền khi tắt màn hình chỉ kiểm được trên máy thật.
+- iOS build trên Mac; phần kiểm iOS chưa chạy được ghi thành nợ, không ghi là đã đạt (`docs/agents/ios-regression.md`).
+
 ## Quy tắc không được phá
 
 1. **Không gửi nội dung bài nghe ra ngoài máy**, kể cả trong log báo lỗi hay crash report.
@@ -39,17 +47,37 @@ US-01 và US-02 có thể đổi model mặc định hoặc cách chuyển chữ
 7. **Mọi màu, chữ, khoảng cách, đổ bóng đi qua theme; mọi chuỗi hiển thị là tiếng Việt có dấu trong tệp l10n**, không viết cứng.
 8. **License:** mọi thư viện và model mới phải ghi vào `docs/licenses.md` và màn Giấy phép (US-40).
 
+## Skill
+
+Skill gốc ở `.agents/skills/`: Codex và Antigravity đọc trực tiếp, Claude Code thấy qua adapter trong `.claude/skills/`. Subagent `story-worker` và `story-reviewer` có ở cả ba client (`.claude/agents/`, `.codex/agents/`, `.agents/agents/`). Antigravity còn nạp rule trong `.agents/rules/`. Chỉ nạp skill liên quan.
+
+| Việc | Skill của dự án | Skill bên ngoài đi kèm |
+| --- | --- | --- |
+| Làm một story | `ls-story-delivery` | Skill theo lĩnh vực bên dưới |
+| Khung app, kiến trúc, điều hướng, đa ngôn ngữ | `ls-story-delivery` | `flutter-apply-architecture-best-practices`, `flutter-setup-declarative-routing`, `flutter-setup-localization` |
+| TextPrep, tag, từ điển phát âm, cache, ghép âm thanh, timeline | `ls-audio-correctness` | `dart-add-unit-test`, `dart-use-pattern-matching` |
+| TTS on-device, encoder native, LAME qua `dart:ffi` | `ls-audio-correctness` | `dart-use-ffigen`, `dart-setup-ffi-assets`, `dart-fix-runtime-errors` |
+| Màn hình, thiết kế | `ls-ui-review` | `flutter-build-responsive-layout`, `flutter-fix-layout-issues`, `flutter-add-widget-test`, `flutter-add-widget-preview` |
+| Lưu trữ, model, manifest JSON | `ls-story-delivery` | `flutter-implement-json-serialization`, `dart-generate-test-mocks` |
+| Integration test trên máy ảo | `ls-story-delivery` | `flutter-add-integration-test` |
+| Mua trong app (nếu chủ dự án chốt) | `ls-purchase-validation` | Các skill `revenuecat-*` nếu chọn RevenueCat |
+| Review hoặc gỡ lỗi | `ls-review-and-debug` | `dart-run-static-analysis`, `dart-fix-runtime-errors`, `dart-resolve-package-conflicts`, `dart-collect-coverage` |
+
+Bốn skill điều phối chỉ chạy khi chủ dự án gọi rõ: `setup-repo`, `run-story-next`, `run-story-auto`, `regression-ios` (Claude Code `/tên`, Codex `$tên`, Antigravity "chạy skill tên"). Một yêu cầu viết mã thông thường không cấp quyền tự merge hay chạy hết backlog. Hai runner chạy phiên hiện tại như phiên điều phối và giao mỗi task cho subagent `story-worker` (`docs/agents/playbooks/orchestrator.md`). MCP mặc định: Context7 và Dart (`dart mcp-server`). Cách dùng và cách bật MCP khác: `docs/agents/README.md`.
+
 ## Cách làm một story
 
 1. Xác định đúng checkbox trong `docs/backlog.md`; đọc story, AC, mockup và phụ thuộc.
 2. Xem mã và test hiện có.
 3. Lập kế hoạch ngắn: ánh xạ từng AC (`US-XX-ACn`, n là thứ tự checkbox) với một kiểm chứng.
-4. Viết test từ AC trước.
-5. Triển khai. Giao diện theo mockup và `design/README.md`.
-6. Chạy analyze, format, test; ghi kết quả thật và phần chưa kiểm trên thiết bị thật.
-7. Review diff; sửa phát hiện có căn cứ.
-8. Cập nhật ghi chú trong backlog, commit dạng `US-16: tách câu với viết tắt`, nhánh `us-16-mo-ta-ngan`, mở PR.
-9. Đánh dấu `[x]` trong backlog chỉ khi story đạt Definition of Done.
+4. Viết test từ AC trước; với TextPrep, cache và ghép âm thanh, viết ví dụ thất bại trước.
+5. Triển khai. Giao diện theo `docs/agents/playbooks/ui-and-design.md`.
+6. Chạy kiểm tra qua `python3 scripts/agents/workflow.py run-check` (log nằm trên đĩa, chỉ một dòng vào ngữ cảnh); ghi kết quả thật và phần chưa kiểm trên thiết bị.
+7. Review diff; sửa phát hiện có căn cứ và chạy lại kiểm tra bị ảnh hưởng.
+8. Cập nhật ghi chú trong backlog, commit dạng `US-16: tách câu với viết tắt`, nhánh `agent/us-16-…` (runner) hoặc `us-16-mo-ta-ngan` (làm tay), mở PR.
+9. Kiểm CI và bằng chứng ở commit cuối. Đánh dấu `[x]` trong backlog chỉ khi story đạt Definition of Done.
+
+Thay đổi hướng dẫn agent, skill hoặc script công cụ đi PR riêng, không trộn vào PR story. Tìm kiếm bằng `rg`; `.ignore` đã loại lockfile, mã sinh và ảnh.
 
 ## Khi tài liệu mâu thuẫn
 

@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "id": "flutter",
+      "repository": "https://github.com/flutter/agent-plugins",
+      "revision": "ff6d472ee66dbed566c4500edee460c94fde0a02",
+      "skill_paths": {
+        "flutter-apply-architecture-best-practices": "skills/flutter-apply-architecture-best-practices",
+        "flutter-setup-declarative-routing": "skills/flutter-setup-declarative-routing",
+        "flutter-setup-localization": "skills/flutter-setup-localization",
+        "flutter-add-widget-test": "skills/flutter-add-widget-test",
+        "flutter-add-integration-test": "skills/flutter-add-integration-test",
+        "flutter-add-widget-preview": "skills/flutter-add-widget-preview",
+        "flutter-fix-layout-issues": "skills/flutter-fix-layout-issues",
+        "flutter-build-responsive-layout": "skills/flutter-build-responsive-layout",
+        "flutter-implement-json-serialization": "skills/flutter-implement-json-serialization",
+        "dart-add-unit-test": "skills/dart-add-unit-test",
+        "dart-run-static-analysis": "skills/dart-run-static-analysis",
+        "dart-fix-runtime-errors": "skills/dart-fix-runtime-errors",
+        "dart-generate-test-mocks": "skills/dart-generate-test-mocks",
+        "dart-use-pattern-matching": "skills/dart-use-pattern-matching",
+        "dart-collect-coverage": "skills/dart-collect-coverage",
+        "dart-resolve-package-conflicts": "skills/dart-resolve-package-conflicts",
+        "dart-use-ffigen": "skills/dart-use-ffigen",
+        "dart-setup-ffi-assets": "skills/dart-setup-ffi-assets"
+      },
+      "rule_paths": {
+        "flutter-hot-reload": "rules/flutter-hot-reload.md"
+      },
+      "files": {
+        ".agents/rules/flutter-hot-reload.md": "f143e1a5012afc2807257d92b3788ae57759ab457d4d33abf83aabc85f358e8b",
+        ".agents/skills/dart-add-unit-test/SKILL.md": "02428fa20c2cb90afcaf17a52c559641b85eb04f2765a54da2bc72ca858c1fce",
+        ".agents/skills/dart-collect-coverage/SKILL.md": "229035193bfd785368c48e3dd8ee059df43fcbdfe227dfd8a9a0178b995ee6c6",
+        ".agents/skills/dart-fix-runtime-errors/SKILL.md": "0c18be0cbda925cb1322c2c47a52c288cce1dc34218705a20c4c071eed1b066d",
+        ".agents/skills/dart-generate-test-mocks/SKILL.md": "ca58b0e0d045595aa99990715bbf48fc75b1c5dca4053bc1940ef289cbcf2f00",
+        ".agents/skills/dart-resolve-package-conflicts/SKILL.md": "967093ae2bca2784ba6a104dba3821ad809b399ca22071e9afc512915f60fa0a",
+        ".agents/skills/dart-run-static-analysis/SKILL.md": "5e41a03011647bcaee182ddc5d4471122f45f93fec6570480c237077e7f9438c",
+        ".agents/skills/dart-setup-ffi-assets/SKILL.md": "361b38a74d11abe5ba95aa9a6f0ad51e4850e5daf03acd7e1ab419bf0dfae0a8",
+        ".agents/skills/dart-use-ffigen/SKILL.md": "129ae526e854ea73e829dfa0f4f90fa5cb6e9b80a86aefd1bdd5d761afa4b676",
+        ".agents/skills/dart-use-pattern-matching/SKILL.md": "503d31e7bc08c26976d68c7569e72b4206bf57d54e443813063540b6eb0f8df5",
+        ".agents/skills/dart-use-pattern-matching/examples/json_patterns.dart": "86c64977d44c5d066899118979a5c94a2b9bda8bc4cbca4bd56cc8e1310f91f8",
+        ".agents/skills/flutter-add-integration-test/SKILL.md": "8d81b053c5fdf5b61aa7d0165cbc35e7a9a1c5bdcd7a301b8293a108771e6bab",
+        ".agents/skills/flutter-add-widget-preview/SKILL.md": "da257f97d23bb0ff4d5f1d1a0da48d78db7d056ccd11c0a51d3ff37c80beb54b",
+        ".agents/skills/flutter-add-widget-test/SKILL.md": "6c449ebd844e331e661b12630b6ad2a218e84d1bd8ea8377ba9dbd62ffe2798a",
+        ".agents/skills/flutter-apply-architecture-best-practices/SKILL.md": "00497869976a903c83f509a59d4b6a501d409fa711eb8e1f89945921e1983b65",
+        ".agents/skills/flutter-build-responsive-layout/SKILL.md": "c7a5d18071c625137cad2def9b13f3579d9bdf0aae29621a1825f12b560394c0",
+        ".agents/skills/flutter-fix-layout-issues/SKILL.md": "e82c82b4245ef502bd93bc543d4f5968f4ee8043fa7556ffebcb34f30651fc9b",
+        ".agents/skills/flutter-implement-json-serialization/SKILL.md": "05a4478e0a3d119f26ae6e6983da3d5c2ea134763aeff59a06cef346bef391b1",
+        ".agents/skills/flutter-setup-declarative-routing/SKILL.md": "3a52fc5663cf37d68b6e096ef3e59f5056a01e9151b64cdf0728672a13398953",
+        ".agents/skills/flutter-setup-localization/SKILL.md": "dda4ef8b74976a3e51faa43d7ad00f03eab64d6d5ed0ef89cf4184a04196da17",
+        "docs/agents/licenses/flutter.txt": "5b95696b504e162bcf775060ec416005df9969a95cda6f7d4ddb57327dd74d35"
+      }
+    },
+    {
+      "id": "revenuecat",
+      "repository": "https://github.com/RevenueCat/ai-toolkit",
+      "revision": "f395dbb0eb83a0ecd7f21b22968972727e16350e",
+      "skill_paths": {
+        "integrate-revenuecat": "revenuecat/skills/integrate-revenuecat",
+        "revenuecat-entitlements-gate": "revenuecat/skills/revenuecat-entitlements-gate",
+        "revenuecat-purchase-flow": "revenuecat/skills/revenuecat-purchase-flow",
+        "revenuecat-testing-setup": "revenuecat/skills/revenuecat-testing-setup"
+      },
+      "files": {
+        ".agents/skills/integrate-revenuecat/SKILL.md": "b22cd620cdd95d3964f9e4f3773f126cabde91c5f85b008f70960d3ca58ddbff",
+        ".agents/skills/integrate-revenuecat/platforms/android.md": "878bedca5c6bb5e591c2e67449af87b192cea992dd875db3aba7707b342991fd",
+        ".agents/skills/integrate-revenuecat/platforms/flutter.md": "c0e540785bbccd03f75aa1da7fa0a474478d4bbe80f2b3dd56cca9b407292a1f",
+        ".agents/skills/integrate-revenuecat/platforms/ios.md": "fc1b8000f17df5c914d6eb2746e6ae264b0e395c925de0b5aaa9579cb112af4c",
+        ".agents/skills/integrate-revenuecat/platforms/kmp.md": "560f4999d2b086809dec4ab27b667a7d0aa69e27149426f6a659dd3fa6874f8d",
+        ".agents/skills/integrate-revenuecat/platforms/react-native.md": "d26f50dd7bf91cf2748d8902075649c1aea283e3e0d144d0d2ac59b69daf825c",
+        ".agents/skills/revenuecat-entitlements-gate/SKILL.md": "9d15cad285a8cb42b170ccd33650c0a7714bf3552b1eb27a47f8b8880bd89458",
+        ".agents/skills/revenuecat-entitlements-gate/platforms/android.md": "becafdd51568447632d8bf629a2884cd6eebaa6d984f6d3cd434cd987967a1a1",
+        ".agents/skills/revenuecat-entitlements-gate/platforms/flutter.md": "5ea6af735ca8b43f34a6ecb74a2d615e0321e3717fc4c399114d297fa27a178c",
+        ".agents/skills/revenuecat-entitlements-gate/platforms/ios.md": "dce0d8c0b3b51aa3e271d6a4c917c351f82300d5e7ca17e2fee172b935a6b3ef",
+        ".agents/skills/revenuecat-entitlements-gate/platforms/kmp.md": "3e1c6d019d8faee70fa9a3d8c55bab0a536dcb9e5676319e291f35a36bf808c1",
+        ".agents/skills/revenuecat-entitlements-gate/platforms/react-native.md": "c00bd1a9d26b322262b0f4006eaf55edd12ff7a660ccc4c579a4ed2c1763bac3",
+        ".agents/skills/revenuecat-purchase-flow/SKILL.md": "866ca0966c106a35f10afbd08f680a5c90b48530d500d65a09614fd4e947b630",
+        ".agents/skills/revenuecat-purchase-flow/platforms/android.md": "9163a74c906b6bee31077e9138f3cc838faa961dd2d3662d9cc19f4c54c74c08",
+        ".agents/skills/revenuecat-purchase-flow/platforms/flutter.md": "41d2fa54d90635d4750569e91a9b0cdd27c067f8b8ae66117ed1ecb2b2e63ba8",
+        ".agents/skills/revenuecat-purchase-flow/platforms/ios.md": "e79bce06e362397fe1474c5087a913088dd40de301cf405c7287db1b52b8809d",
+        ".agents/skills/revenuecat-purchase-flow/platforms/kmp.md": "bf0fdcc573853511a28c0fe4e4b6a1c1787c5224d446db748d0e73b6426001b7",
+        ".agents/skills/revenuecat-purchase-flow/platforms/react-native.md": "4be124a534a543694594bdeedc8de1ff41977cbf1244d5cfe355a5b0a63d3702",
+        ".agents/skills/revenuecat-testing-setup/SKILL.md": "187f61e69901fbd434590b8592e1737ba19a7a2626f93e7c52e37f4f435d0b39",
+        ".agents/skills/revenuecat-testing-setup/platforms/android.md": "71f8d52dde7b5089fb128afad21082394ac4be04229449fbdfee4e2df4f9d0db",
+        ".agents/skills/revenuecat-testing-setup/platforms/flutter.md": "b3a8708bfd607a3bcfee54bf15ca7745781726795f39ffb4280c1aa06d6b3fa0",
+        ".agents/skills/revenuecat-testing-setup/platforms/ios.md": "645cd330a8e2d52b6a1440b2fea4c8abe146838c61ee5c86a5d030aa07ced083",
+        ".agents/skills/revenuecat-testing-setup/platforms/kmp.md": "917f41a988e127e9081126a655d4049f72756783359e2de906d82a5c00ffebaa",
+        ".agents/skills/revenuecat-testing-setup/platforms/react-native.md": "c34111efab48b9e207af80f4ffa4b4979d4f6fb030163a965dbb988f15e864df",
+        "docs/agents/licenses/revenuecat.txt": "2e92c72a8e13012a7f53d2bebbee52ab1a1c06cf652092faecf4523a5bc23e3f"
+      }
+    }
+  ]
+}

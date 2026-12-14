@@ -1,0 +1,46 @@
+{
+  "servers": {
+    "context7": {
+      "purpose": "Library documentation (Flutter, Dart packages); request the version pinned in pubspec.lock and use official docs as final authority.",
+      "default_enabled": true,
+      "codex": {"url": "https://mcp.context7.com/mcp"},
+      "claude": {"type": "http", "url": "https://mcp.context7.com/mcp"},
+      "antigravity": {"serverUrl": "https://mcp.context7.com/mcp"}
+    },
+    "dart": {
+      "purpose": "Official Dart and Flutter MCP server (Dart 3.9+): analyze, format, pub, run tests, inspect a running app, hot reload/restart. Needs dart on PATH (fvm-managed SDK).",
+      "default_enabled": true,
+      "codex": {"command": "dart", "args": ["mcp-server"]},
+      "claude": {"type": "stdio", "command": "dart", "args": ["mcp-server"]},
+      "antigravity": {"command": "dart", "args": ["mcp-server"]}
+    },
+    "maestro": {
+      "purpose": "Optional black-box UI flows on an emulator/device; install Maestro CLI and connect a device first. Flutter integration_test is the default runtime check.",
+      "default_enabled": false,
+      "codex": {"command": "maestro", "args": ["mcp"]},
+      "claude": {"type": "stdio", "command": "maestro", "args": ["mcp"]},
+      "antigravity": {"command": "maestro", "args": ["mcp"]}
+    },
+    "appllama": {
+      "purpose": "Targeted design research only; requires Appllama Pro and consumes credits.",
+      "default_enabled": false,
+      "codex": {"url": "https://mcp.appllama.io/mcp"},
+      "claude": {"type": "http", "url": "https://mcp.appllama.io/mcp"},
+      "antigravity": {"serverUrl": "https://mcp.appllama.io/mcp"}
+    },
+    "revenuecat": {
+      "purpose": "US-42 purchase setup and diagnostics, only if the owner chooses a paid model and RevenueCat (purchases_flutter) over in_app_purchase; authenticate to the intended project.",
+      "default_enabled": false,
+      "codex": {"url": "https://mcp.revenuecat.ai/mcp"},
+      "claude": {"type": "http", "url": "https://mcp.revenuecat.ai/mcp"},
+      "antigravity": {"serverUrl": "https://mcp.revenuecat.ai/mcp"}
+    },
+    "github": {
+      "purpose": "Optional GitHub access; gh CLI is sufficient when already authenticated. Token stays in environment. Not written for Antigravity (its workspace config has no env-variable substitution): use gh there.",
+      "default_enabled": false,
+      "codex": {"url": "https://api.githubcopilot.com/mcp/", "bearer_token_env_var": "LISTENSTUDIO_GITHUB_MCP_TOKEN"},
+      "claude": {"type": "http", "url": "https://api.githubcopilot.com/mcp/", "headers": {"Authorization": "Bearer ${LISTENSTUDIO_GITHUB_MCP_TOKEN:-}"}},
+      "antigravity": null
+    }
+  }
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Listening Studio: mua trong app"
+  short_description: "Gói trả phí, lớp quyền, giới hạn bản miễn phí, khôi phục"
+  default_prompt: "Use $ls-purchase-validation to implement or review the entitlement and purchase work."

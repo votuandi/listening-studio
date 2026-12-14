@@ -1,0 +1,4 @@
+interface:
+  display_name: "Listening Studio: đúng văn bản và âm thanh"
+  short_description: "Chuẩn hoá, tách câu, tag, cache, ghép âm thanh, timeline, encoder theo test vector"
+  default_prompt: "Use $ls-audio-correctness to implement or review text preparation, caching or audio mixing against the story AC and spec vectors."

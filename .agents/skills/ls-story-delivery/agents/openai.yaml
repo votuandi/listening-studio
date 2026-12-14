@@ -1,0 +1,4 @@
+interface:
+  display_name: "Listening Studio: làm một story"
+  short_description: "Lập kế hoạch, ánh xạ AC, triển khai và ghi bằng chứng cho một story"
+  default_prompt: "Use $ls-story-delivery to implement the next backlog story with AC-mapped evidence."

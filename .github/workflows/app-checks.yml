@@ -1,0 +1,77 @@
+name: App checks
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  app-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Detect app manifest and Flutter pin
+        id: app
+        run: |
+          if [ ! -f pubspec.yaml ]; then
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "App not scaffolded yet (US-03 creates pubspec.yaml); skipping app checks."
+            exit 0
+          fi
+          echo "present=true" >> "$GITHUB_OUTPUT"
+          if [ ! -f .fvmrc ]; then echo "::error::.fvmrc missing; pin the Flutter version (US-03)"; exit 1; fi
+          echo "flutter=$(python3 -c 'import json;print(json.load(open(".fvmrc"))["flutter"])')" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2
+        if: steps.app.outputs.present == 'true'
+        with:
+          flutter-version: ${{ steps.app.outputs.flutter }}
+          channel: stable
+          cache: true
+      - uses: actions/setup-java@v5
+        if: steps.app.outputs.present == 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Dependencies (locked)
+        if: steps.app.outputs.present == 'true'
+        run: |
+          flutter pub get --enforce-lockfile
+          for pkg in packages/*/; do
+            [ -f "$pkg/pubspec.yaml" ] && (cd "$pkg" && dart pub get --enforce-lockfile)
+          done
+      - name: Generated code is up to date
+        if: steps.app.outputs.present == 'true'
+        run: |
+          if grep -q build_runner pubspec.yaml; then dart run build_runner build --delete-conflicting-outputs; fi
+          if [ -f l10n.yaml ]; then flutter gen-l10n; fi
+          git diff --exit-code
+      - name: Format
+        if: steps.app.outputs.present == 'true'
+        run: dart format --output=none --set-exit-if-changed $(ls -d lib test integration_test packages 2>/dev/null)
+      - name: Analyze
+        if: steps.app.outputs.present == 'true'
+        run: flutter analyze --no-pub
+      - name: Unit and widget tests
+        if: steps.app.outputs.present == 'true'
+        run: flutter test --reporter=failures-only
+      - name: Pure Dart packages
+        if: steps.app.outputs.present == 'true'
+        run: |
+          for pkg in packages/*/; do
+            [ -d "$pkg/test" ] && (cd "$pkg" && dart test --reporter=failures-only)
+          done
+      - name: Android debug build
+        if: steps.app.outputs.present == 'true'
+        run: flutter build apk --debug
