@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "repository": "votuandi/listening-studio",
-  "generation": 54,
+  "generation": 55,
   "active": {
     "run_id": "652b31c2-dc29-425a-a86f-6db342787a6f",
     "task": {
@@ -25,9 +25,9 @@
     "session_ref": "",
     "lease": {
       "owner": "a7140d32-5eae-4f6a-b3ba-9c36346c9a9e",
-      "expires_at": 1798128339.6782746
+      "expires_at": 1798128381.2447455
     },
-    "updated_at": 1798126539.6782727,
+    "updated_at": 1798126581.2447433,
     "unresolved_failures": [],
     "plan": {
       "policy_version": 2,
@@ -446,7 +446,7 @@
           "tested_head_sha": "ede52fc4da8c968316dde9eee46d0c4cbd990aa0",
           "platform": "host",
           "command": "fvm dart test packages/text_prep packages/audio_mix",
-          "summary": "exit 0 in 2s; 4 log lines",
+          "summary": "exit 0 in 2s; 4 log lines; chỉ chạy 2 test \"không import Flutter\" của hai package, chưa có property test (US-16)",
           "timestamp": 1798124437.1030943,
           "os": "Linux 6.18.58.1-microsoft-standard-WSL2",
           "device": "host",
@@ -461,7 +461,7 @@
           "tested_head_sha": "ede52fc4da8c968316dde9eee46d0c4cbd990aa0",
           "platform": "host",
           "command": "fvm dart test packages/text_prep packages/audio_mix",
-          "summary": "exit 0 in 2s; 4 log lines",
+          "summary": "exit 0 in 2s; 4 log lines; chỉ chạy 2 test \"không import Flutter\" của hai package, chưa có vector nào (US-16, US-23)",
           "timestamp": 1798124439.1239285,
           "os": "Linux 6.18.58.1-microsoft-standard-WSL2",
           "device": "host",
