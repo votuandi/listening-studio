@@ -99,6 +99,12 @@ void main() {
     expect(s.unknown, isEmpty);
   });
 
+  test('cùng âm vị đổi được sang IPA của Kitten', () {
+    expect(toKittenIpa(us('worker')!), 'wˈɜːkɚ');
+    expect(toKittenIpa(us('judge')!), 'dʒˈʌdʒ');
+    expect(toKittenIpa('bˈY fˈOɾO lˈi'), 'bˈɔɪ fˈoʊɾoʊ lˈiː');
+  });
+
   group('đối chiếu với phiên âm viết tay', () {
     bool ok(String got, String ref, [Accent a = Accent.us]) =>
         matchesReference(got, ref, a);

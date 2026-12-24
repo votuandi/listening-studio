@@ -109,57 +109,62 @@ class _G2pPageState extends State<G2pPage> {
       ..sort((a, b) => _rank(a).compareTo(_rank(b)));
     return Scaffold(
       appBar: AppBar(title: const Text('Thử phát âm (US-02)')),
-      body: CustomScrollView(
-        slivers: [
-          SliverPadding(
-            padding: const EdgeInsets.all(16),
-            sliver: SliverList.list(
-              children: [
-                TextField(
-                  controller: _words,
-                  minLines: 4,
-                  maxLines: 8,
-                  decoration: const InputDecoration(
-                    border: OutlineInputBorder(),
-                    labelText: 'Mỗi dòng một từ',
-                    helperText:
-                        'Thêm phiên âm Mỹ và Anh sau phím Tab để đối chiếu.',
-                  ),
-                ),
-                const SizedBox(height: 12),
-                FilledButton(
-                  onPressed: _g2p == null ? null : _check,
-                  child: const Text('Kiểm phát âm'),
-                ),
-                if (_error case final error?) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    'Lỗi: $error',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
-                ],
-                if (_speaking) ...[
-                  const SizedBox(height: 12),
-                  const LinearProgressIndicator(),
-                ],
-                if (report != null) ...[
-                  const SizedBox(height: 16),
-                  for (final a in Accent.values) Text(_summary(report, a)),
-                  Text(
-                    report.passes ? 'Đạt ngưỡng 2%' : 'Vượt ngưỡng 2%',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ],
-              ],
+      body: Column(
+        children: [
+          // Ghim ở trên: người dùng bấm nghe khi đang cuộn giữa danh sách.
+          if (_speaking) const LinearProgressIndicator(),
+          if (_error case final error?)
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text(
+                'Lỗi: $error',
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
             ),
-          ),
-          SliverList.builder(
-            itemCount: rows.length,
-            itemBuilder: (context, i) => _WordTile(
-              rows[i],
-              onSpeak: widget.modelDir == null || _speaking ? null : _speak,
+          Expanded(
+            child: CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.all(16),
+                  sliver: SliverList.list(
+                    children: [
+                      TextField(
+                        controller: _words,
+                        minLines: 4,
+                        maxLines: 8,
+                        decoration: const InputDecoration(
+                          border: OutlineInputBorder(),
+                          labelText: 'Mỗi dòng một từ',
+                          helperText: 'Thêm phiên âm Mỹ và Anh sau phím Tab để đối chiếu.',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      FilledButton(
+                        onPressed: _g2p == null ? null : _check,
+                        child: const Text('Kiểm phát âm'),
+                      ),
+                      if (report != null) ...[
+                        const SizedBox(height: 16),
+                        for (final a in Accent.values)
+                          Text(_summary(report, a)),
+                        Text(
+                          report.passes ? 'Đạt ngưỡng 2%' : 'Vượt ngưỡng 2%',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                SliverList.builder(
+                  itemCount: rows.length,
+                  itemBuilder: (context, i) => _WordTile(
+                    rows[i],
+                    onSpeak: widget.modelDir == null || _speaking
+                        ? null
+                        : _speak,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
