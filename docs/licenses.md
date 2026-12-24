@@ -100,12 +100,18 @@ License đọc từ tệp `LICENSE` trong gói đúng phiên bản ở `pubspec.
 
 Mọi gói gián tiếp trong tệp khoá đó dùng BSD, MIT hoặc Apache-2.0.
 
+App chính, theo `pubspec.lock` ở gốc repo:
+
+| Thành phần | Phiên bản | License |
+| --- | --- | --- |
+| `flutter_riverpod`, `riverpod` | 3.5.0 | MIT |
+| `go_router` | 18.2.1 | BSD-3-Clause |
+| `material_ui` | 1.14.0 | BSD-3-Clause |
+
 Gói dự kiến cho app chính. License theo pub.dev của bản mới nhất; kiểm lại theo `pubspec.lock` khi thêm gói:
 
 | Thành phần | Bản đã tra | License |
 | --- | --- | --- |
-| `flutter_riverpod` | 3.5.0 | MIT |
-| `go_router` | 18.2.1 | BSD-3-Clause |
 | `drift`, `sqlite3` | 2.36.0, 3.9.4 | MIT (SQLite thuộc phạm vi công cộng) |
 | `background_downloader` | 9.8.1 | BSD-3-Clause và MIT |
 | `archive`, `xml`, `excel`, `csv` | 4.8.0, 7.2.0, 4.0.6, 9.0.0 | MIT |

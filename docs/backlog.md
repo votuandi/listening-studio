@@ -22,6 +22,9 @@ Mục tiêu: có số liệu thật để chốt model TTS và license trước 
   - Cần chủ dự án xem: nghe thử giọng Anh-Anh vì được suy bằng luật; cách phát hành LAME trên iOS (US-32).
   - Việc cho story sau: US-07 tự host gói model đã bỏ `espeak-ng-data`; US-08 truyền âm vị thay vì chữ; US-16 đưa G2P vào `packages/text_prep`.
 - [ ] [US-03](stories/US-03.md) Khởi tạo project Flutter, kiến trúc, CI (3 SP, Must)
+  - Khung app, flavor `dev`/`prod`, hai package thuần Dart và CI đã có. AC1 còn nợ chạy trên máy Android thật và trên iOS (`before_release`); iOS mới được kiểm bằng build không ký trên CI.
+  - Cần chủ dự án chốt: id `com.listeningstudio.app` (bản dev thêm `.dev`) là giá trị giữ chỗ, không đổi được sau khi phát hành lên store.
+  - Mã dữ liệu đặt ở `lib/data/` theo `docs/agents/rules.md`, không phải `core/data` như mô tả story.
 - [ ] [US-04](stories/US-04.md) App shell: điều hướng, theme, l10n (3 SP, Must)
 - [ ] [US-05](stories/US-05.md) Data layer: schema drift và repository (3 SP, Must)
 
@@ -45,6 +48,10 @@ Mục tiêu: giáo viên tạo được bài nghe dạng đoạn văn bằng cá
 - [ ] [US-14](stories/US-14.md) Import .docx (3 SP, Must)
 - [ ] [US-15](stories/US-15.md) Xử lý file không hỗ trợ và file lỗi (1 SP, Must)
 - [ ] [US-16](stories/US-16.md) Text normalizer và tách câu (5 SP, Must)
+  - Lỗi đã biết từ review US-02, sửa khi đưa G2P vào `packages/text_prep`:
+    - `He said "A car is here."` đọc mạo từ "A" thành tên chữ cái.
+    - Chữ dạng NFD (dán từ máy Apple) phải được chuẩn hoá NFC trước G2P.
+    - Dòng 1 của `spikes/tts_benchmark/assets/g2p/exam_words.tsv` ghi "Phiên âm viết tay"; thật ra do agent viết và chưa có người kiểm.
 
 ### Sprint 3 · Hội thoại (tuần 7–8, 14 SP)
 
