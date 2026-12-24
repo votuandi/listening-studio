@@ -10,6 +10,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'src/g2p_page.dart';
+import 'src/g2p_speech.dart';
 import 'src/model_store.dart';
 import 'src/models.dart';
 import 'src/result.dart';
@@ -156,6 +158,16 @@ class _BenchmarkPageState extends State<BenchmarkPage> {
     ShareParams(files: [XFile(_file.path)], subject: 'US-01 benchmark'),
   );
 
+  void _openG2p() => unawaited(
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => G2pPage(
+          modelDir: _models.contains(kokoro) ? _store!.dirOf(kokoro) : null,
+        ),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final report = _report;
@@ -164,6 +176,11 @@ class _BenchmarkPageState extends State<BenchmarkPage> {
       appBar: AppBar(
         title: const Text('TTS benchmark'),
         actions: [
+          IconButton(
+            tooltip: 'Thử phát âm',
+            onPressed: busy ? null : _openG2p,
+            icon: const Icon(Icons.spellcheck),
+          ),
           IconButton(
             tooltip: 'Chia sẻ số liệu JSON',
             onPressed: busy || (report?.results.isEmpty ?? true)
