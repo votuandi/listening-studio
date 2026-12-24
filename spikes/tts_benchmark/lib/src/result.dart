@@ -47,6 +47,7 @@ class ModelResult {
     required this.modelId,
     required this.threads,
     required this.modelBytes,
+    required this.releaseBuild,
     this.status = RunStatus.running,
     this.error,
     this.loadMs = 0,
@@ -58,11 +59,13 @@ class ModelResult {
   }) : passages = passages ?? [],
        samples = samples ?? [];
 
-  ModelResult.fromJson(Map<String, dynamic> j)
+  /// Tệp cũ không có cờ theo kết quả thì dùng [reportRelease] của cả báo cáo.
+  ModelResult.fromJson(Map<String, dynamic> j, {required bool reportRelease})
     : this(
         modelId: j['model'] as String,
         threads: j['threads'] as int,
         modelBytes: j['model_bytes'] as int,
+        releaseBuild: j['release_build'] as bool? ?? reportRelease,
         status: RunStatus.values.byName(j['status'] as String),
         error: j['error'] as String?,
         loadMs: (j['load_ms'] as num).toDouble(),
@@ -81,6 +84,10 @@ class ModelResult {
   final String modelId;
   final int threads;
   final int modelBytes;
+
+  /// Loại build lúc đo, không phải bản đang mở: cài đè bản release giữ lại
+  /// kết quả đo bằng bản debug.
+  final bool releaseBuild;
 
   /// `running` còn trong tệp sau khi mở lại app nghĩa là hệ điều hành đã dừng
   /// app giữa chừng, thường vì hết RAM.
@@ -109,6 +116,7 @@ class ModelResult {
     'model': modelId,
     'threads': threads,
     'model_bytes': modelBytes,
+    'release_build': releaseBuild,
     'status': status.name,
     if (error != null) 'error': error,
     'load_ms': loadMs,
@@ -139,7 +147,10 @@ class DeviceReport {
         releaseBuild: j['release_build'] as bool,
         results: [
           for (final r in j['results'] as List)
-            ModelResult.fromJson(r as Map<String, dynamic>),
+            ModelResult.fromJson(
+              r as Map<String, dynamic>,
+              reportRelease: j['release_build'] as bool,
+            ),
         ],
       );
 
@@ -147,11 +158,15 @@ class DeviceReport {
   final String os;
   final int ramMb;
   final bool physical;
+
+  /// Loại build đang mở; mỗi kết quả giữ cờ riêng.
   final bool releaseBuild;
   final List<ModelResult> results;
 
   /// Chỉ số liệu máy thật với bản không phải debug mới dùng được cho Gate 1.
   bool get countsForGate => physical && releaseBuild;
+
+  bool resultCountsForGate(ModelResult r) => physical && r.releaseBuild;
 
   Map<String, dynamic> toJson() => {
     'device': device,
@@ -180,7 +195,7 @@ String markdownTable(Iterable<DeviceReport> reports) {
         '${r.loadMs.round()} | $rtf | '
         '${r.baselineRss ~/ _mb} → ${r.peakRss ~/ _mb} | '
         '${(r.modelBytes / _mb).toStringAsFixed(0)} | ${r.maxUiGapMs} | '
-        '${d.countsForGate ? 'có' : 'không'} |',
+        '${d.resultCountsForGate(r) ? 'có' : 'không'} |',
       );
     }
   }

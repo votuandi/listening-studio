@@ -117,7 +117,10 @@ class _BenchmarkPageState extends State<BenchmarkPage> {
       for (final spec in _models.where(_selected.contains).toList()) {
         setState(() => _running = spec.label);
         report.results.removeWhere(
-          (r) => r.modelId == spec.id && r.threads == _threads,
+          (r) =>
+              r.modelId == spec.id &&
+              r.threads == _threads &&
+              r.releaseBuild == kReleaseMode,
         );
         ModelResult? current;
         await runBenchmark(
@@ -125,6 +128,7 @@ class _BenchmarkPageState extends State<BenchmarkPage> {
           modelDir: _store!.dirOf(spec),
           outDir: '${_docs.path}/audio/${spec.id}',
           threads: _threads,
+          releaseBuild: kReleaseMode,
           onUpdate: (r) {
             if (current == null) report.results.add(current = r);
             _save(); // Còn số liệu nếu hệ điều hành dừng app giữa chừng.
@@ -262,7 +266,8 @@ class ResultCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '${r.modelId} · ${r.threads} luồng',
+              '${r.modelId} · ${r.threads} luồng'
+              '${r.releaseBuild ? '' : ' · bản debug'}',
               style: Theme.of(context).textTheme.titleMedium,
             ),
             Text(

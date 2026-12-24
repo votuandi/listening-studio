@@ -58,12 +58,14 @@ Future<ModelResult> runBenchmark(
   required String modelDir,
   required String outDir,
   required int threads,
+  required bool releaseBuild,
   void Function(ModelResult)? onUpdate,
 }) async {
   final result = ModelResult(
     modelId: spec.id,
     threads: threads,
     modelBytes: directoryBytes(modelDir),
+    releaseBuild: releaseBuild,
     baselineRss: ProcessInfo.currentRss,
   )..peakRss = ProcessInfo.currentRss;
   onUpdate?.call(result);
@@ -172,6 +174,7 @@ Synthesis _speak(
 ]) {
   final parts = <Float32List>[];
   var sampleRate = 0;
+  var length = 0;
   final watch = Stopwatch()..start();
   for (final sentence in sentences) {
     final audio = tts.generateWithConfig(
@@ -181,20 +184,36 @@ Synthesis _speak(
     if (audio.samples.isEmpty) {
       throw StateError('Model không sinh audio cho $id');
     }
-    parts.add(audio.samples);
+    // Không giữ audio không cần ghi: RAM của app đo tính vào RAM peak.
+    if (file != null) parts.add(audio.samples);
+    length += audio.samples.length;
     sampleRate = audio.sampleRate;
   }
   final elapsed = watch.elapsedMicroseconds / 1000;
-  final all = Float32List.fromList([for (final p in parts) ...p]);
   if (file != null &&
-      !writeWave(filename: file, samples: all, sampleRate: sampleRate)) {
+      !writeWave(
+        filename: file,
+        samples: joinPcm(parts),
+        sampleRate: sampleRate,
+      )) {
     throw FileSystemException('Không ghi được', file);
   }
   return Synthesis(
     id: id,
     voice: voice.name,
     elapsedMs: elapsed,
-    audioMs: all.length * 1000 / sampleRate,
+    audioMs: length * 1000 / sampleRate,
     file: file,
   );
+}
+
+/// Cấp đúng một mảng: danh sách double đóng hộp thổi phồng RAM peak đang đo.
+Float32List joinPcm(List<Float32List> parts) {
+  final all = Float32List(parts.fold(0, (n, p) => n + p.length));
+  var at = 0;
+  for (final p in parts) {
+    all.setAll(at, p);
+    at += p.length;
+  }
+  return all;
 }

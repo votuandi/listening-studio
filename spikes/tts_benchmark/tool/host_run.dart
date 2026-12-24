@@ -32,6 +32,7 @@ Future<void> main(List<String> args) async {
         modelDir: dir,
         outDir: '$out/${spec.id}',
         threads: 4,
+        releaseBuild: false,
       ),
     );
     if (results.last.error case final error?) stderr.writeln(error);
