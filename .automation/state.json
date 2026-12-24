@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "repository": "votuandi/listening-studio",
-  "generation": 12,
+  "generation": 13,
   "active": {
     "run_id": "adfaedc6-dfcb-4348-bec5-2c4c934eac2e",
     "task": {
@@ -25,9 +25,9 @@
     "session_ref": "",
     "lease": {
       "owner": "a7140d32-5eae-4f6a-b3ba-9c36346c9a9e",
-      "expires_at": 1798120332.1537797
+      "expires_at": 1798120411.6697783
     },
-    "updated_at": 1798118532.1537783,
+    "updated_at": 1798118611.6697776,
     "unresolved_failures": [],
     "next_action": "Rebase lên main, cập nhật báo cáo theo quyết định hoãn đo máy thật, plan, run-check, review",
     "plan": {
