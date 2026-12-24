@@ -311,7 +311,8 @@
           "lib/core/models/*",
           "lib/core/audio/*",
           "lib/core/purchases/*",
-          "lib/core/share/*"
+          "lib/core/share/*",
+          "spikes/*"
         ]
       },
       {

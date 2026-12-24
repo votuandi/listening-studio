@@ -552,6 +552,16 @@ class WorkflowTests(unittest.TestCase):
             required = {cid for scope in scopes for cid in CONFIG['evidence_policy']['scopes'][scope]['checks']}
             self.assertTrue({'android-build', 'android-integration', 'ios-build', 'ios-native-runtime'}.issubset(required))
 
+    def test_spike_apps_are_classified_and_need_device_evidence(self):
+        from evidence import scopes_for
+        for path in ['spikes/tts_benchmark/lib/main.dart', 'spikes/tts_benchmark/pubspec.yaml',
+                     'spikes/tts_benchmark/android/app/build.gradle.kts']:
+            scopes, unknown = scopes_for([path], CONFIG['evidence_policy'])
+            self.assertFalse(unknown)
+            self.assertEqual(scopes, {'device_sensitive'})
+            required = set(CONFIG['evidence_policy']['scopes']['device_sensitive']['checks'])
+            self.assertTrue({'unit', 'android-build', 'android-device', 'ios-device'}.issubset(required))
+
     def test_migration_preserves_failed_checks_before_invalidating_evidence(self):
         self.claim_ready()
         self.api.state['schema_version'] = 1

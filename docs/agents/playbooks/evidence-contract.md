@@ -44,7 +44,7 @@ source directory is introduced; never reclassify merely to clear a blocker.
 | shared_ui | analyze, format, unit, widget, Android debug build (android-integration is a release-gate check) | iOS runtime and physical Android/iOS may be deferred if no native iOS/sensitive scope also applies |
 | android_native | analyze, format, unit, Android build (android-integration deferred to release) | physical Android/iOS may be deferred |
 | ios_native | analyze, format, unit, iOS build and iOS native runtime | physical devices may be deferred after required native runtime |
-| device_sensitive | on-device TTS engine, model download, native encoders, background rendering, purchases, sharing require Android and iOS build/runtime | physical-device checks cannot be deferred by this default policy |
+| device_sensitive | throwaway benchmark apps in `spikes/`, on-device TTS engine, model download, native encoders, background rendering, purchases, sharing require Android and iOS build/runtime | physical-device checks cannot be deferred by this default policy |
 | account_release | actual account/signing/store authorization/action evidence | no implicit purchase, signing or release authority |
 | tooling | agent tests | no app/device claim |
 
