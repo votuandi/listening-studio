@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "repository": "votuandi/listening-studio",
-  "generation": 20,
+  "generation": 21,
   "active": {
     "run_id": "adfaedc6-dfcb-4348-bec5-2c4c934eac2e",
     "task": {
@@ -14,7 +14,7 @@
     },
     "base_sha": "2803e2ce36e54add6b1755e26930c05123dd9e85",
     "branch": "agent/us-01-dd307aeba9",
-    "phase": "review",
+    "phase": "ci",
     "pr_number": 2,
     "head_sha": "b7386a1810c62ba6a49071d5a32831ab67e0752e",
     "evidence_version": 2,
@@ -25,9 +25,9 @@
     "session_ref": "",
     "lease": {
       "owner": "a7140d32-5eae-4f6a-b3ba-9c36346c9a9e",
-      "expires_at": 1798121741.475132
+      "expires_at": 1798121750.5428383
     },
-    "updated_at": 1798119941.4751306,
+    "updated_at": 1798119950.5428367,
     "unresolved_failures": [],
     "next_action": "Rebase lên main, cập nhật báo cáo theo quyết định hoãn đo máy thật, plan, run-check, review",
     "plan": {
@@ -446,6 +446,12 @@
           "runtime": true
         }
       ]
+    },
+    "review": {
+      "head_sha": "b7386a1810c62ba6a49071d5a32831ab67e0752e",
+      "status": "passed",
+      "kind": "independent",
+      "blocking_findings": []
     }
   },
   "history": [],
