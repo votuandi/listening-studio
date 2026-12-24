@@ -1,8 +1,34 @@
 {
   "schema_version": 2,
   "repository": "votuandi/listening-studio",
-  "generation": 45,
-  "active": null,
+  "generation": 46,
+  "active": {
+    "run_id": "652b31c2-dc29-425a-a86f-6db342787a6f",
+    "task": {
+      "id": "us-03-f1a47a8e8f",
+      "title": "[US-03](stories/US-03.md) Khởi tạo project Flutter, kiến trúc, CI (3 SP, Must)",
+      "section": "Sprint 0 · Spike & nền tảng (tuần 1–2, 16 SP)",
+      "release": "MVP",
+      "line": 24,
+      "done": false
+    },
+    "base_sha": "dfdce4ec85fd82303317fd704be30e5a2ca9b434",
+    "branch": "agent/us-03-f1a47a8e8f",
+    "phase": "scope",
+    "pr_number": null,
+    "head_sha": null,
+    "evidence_version": 2,
+    "pending": [],
+    "definition_of_done": false,
+    "flatform": "android",
+    "mode": "auto",
+    "session_ref": "",
+    "lease": {
+      "owner": "a7140d32-5eae-4f6a-b3ba-9c36346c9a9e",
+      "expires_at": 1798125960.1777673
+    },
+    "updated_at": 1798124160.1777673
+  },
   "history": [
     {
       "run_id": "adfaedc6-dfcb-4348-bec5-2c4c934eac2e",
