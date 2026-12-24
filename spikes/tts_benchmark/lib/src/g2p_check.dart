@@ -32,10 +32,11 @@ List<WordEntry> parseWordList(String text) => [
 enum Verdict { correct, wrong, unreadable, noReference }
 
 class WordResult {
-  const WordResult(this.entry, this.us, this.uk);
+  const WordResult(this.entry, this.us, this.uk, {this.loose = false});
   final WordEntry entry;
   final Pronunciation? us;
   final Pronunciation? uk;
+  final bool loose;
 
   Pronunciation? spoken(Accent a) => a == Accent.us ? us : uk;
 
@@ -44,7 +45,7 @@ class WordResult {
     if (got == null) return Verdict.unreadable;
     final reference = entry.reference(a);
     if (reference == null) return Verdict.noReference;
-    return matchesReference(got.phonemes, reference, a)
+    return matchesReference(got.phonemes, reference, a, loose: loose)
         ? Verdict.correct
         : Verdict.wrong;
   }
@@ -53,10 +54,16 @@ class WordResult {
 class G2pReport {
   const G2pReport(this.rows);
 
-  factory G2pReport.run(G2p g2p, List<WordEntry> words) => G2pReport([
-    for (final e in words)
-      WordResult(e, g2p.word(e.word, Accent.us), g2p.word(e.word, Accent.uk)),
-  ]);
+  factory G2pReport.run(G2p g2p, List<WordEntry> words, {bool loose = false}) =>
+      G2pReport([
+        for (final e in words)
+          WordResult(
+            e,
+            g2p.word(e.word, Accent.us),
+            g2p.word(e.word, Accent.uk),
+            loose: loose,
+          ),
+      ]);
 
   final List<WordResult> rows;
 
@@ -81,7 +88,15 @@ class G2pReport {
 /// Bỏ qua khác biệt không làm người nghe hiểu ra từ khác: trọng âm phụ, /ə/ và
 /// /ɪ/ yếu, âm vỗ [ɾ], và /ɑ/–/ɔ/ ở giọng Mỹ khi không đứng trước r. Mọi khác
 /// biệt khác, kể cả sai vị trí trọng âm chính, là đọc sai.
-bool matchesReference(String phonemes, String reference, Accent accent) {
+///
+/// [loose] coi mọi nguyên âm yếu là một, dùng khi đối chiếu với từ điển khác quy
+/// ước (tool/holdout_words.py). Không dùng cho AC3.
+bool matchesReference(
+  String phonemes,
+  String reference,
+  Accent accent, {
+  bool loose = false,
+}) {
   final got = _canonical(
     phonemes
         .replaceAll('ɛː', 'E')
@@ -90,6 +105,7 @@ bool matchesReference(String phonemes, String reference, Accent accent) {
         .replaceAll('ᵊ', 'ə')
         .replaceAll('ᵻ', 'ɪ'),
     accent,
+    loose,
   );
   return reference.split('/').any((r) {
     var s = r.trim();
@@ -100,13 +116,13 @@ bool matchesReference(String phonemes, String reference, Accent accent) {
     for (final MapEntry(:key, :value) in map.entries) {
       s = s.replaceAll(key, value);
     }
-    return _canonical(s, accent) == got;
+    return _canonical(s, accent, loose) == got;
   });
 }
 
 const _vowels = 'AIOQWYEæɑɒɔəɛɜɪiʊuʌ';
 
-String _canonical(String ipa, Accent accent) {
+String _canonical(String ipa, Accent accent, bool loose) {
   final sounds = <String>[];
   var stressed = -1;
   var pending = false;
@@ -127,9 +143,19 @@ String _canonical(String ipa, Accent accent) {
   ];
   if (vowels.length == 1) stressed = vowels.single;
   for (final i in vowels) {
-    if (i != stressed && 'ɪʌ'.contains(sounds[i])) sounds[i] = 'ə';
+    final weak = loose ? 'ɪʌiʊuɛ' : 'ɪʌ';
+    if (i != stressed && weak.contains(sounds[i])) sounds[i] = 'ə';
     final beforeR = i + 1 < sounds.length && sounds[i + 1] == 'ɹ';
     if (accent == Accent.us && sounds[i] == 'ɔ' && !beforeR) sounds[i] = 'ɑ';
   }
-  return '${sounds.join()}@$stressed';
+  final position = vowels.indexOf(stressed);
+  var word = sounds.join();
+  if (loose) {
+    // attention nʃ/nʧ, usual uə/əwə, idea iə/ɪə.
+    word = word
+        .replaceAll('nʧə', 'nʃə')
+        .replaceAll('əwə', 'əə')
+        .replaceAll('iə', 'ɪə');
+  }
+  return '$word@$position';
 }

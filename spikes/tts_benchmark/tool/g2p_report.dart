@@ -1,6 +1,6 @@
 // Báo cáo từ đọc sai của US-02 trên máy dev; mã thoát 1 khi vượt 2%.
 //
-//   dart run tool/g2p_report.dart [danh sách từ .tsv]
+//   dart run tool/g2p_report.dart [--loose] [danh sách từ .tsv]
 import 'dart:io';
 
 import 'package:tts_benchmark/src/g2p.dart';
@@ -9,10 +9,12 @@ import 'package:tts_benchmark/src/models.dart';
 
 void main(List<String> args) {
   final g2p = G2p.parse(File('assets/g2p/cmudict.dict').readAsStringSync());
-  final list = args.isEmpty ? 'assets/g2p/exam_words.tsv' : args.first;
+  final files = args.where((a) => a != '--loose');
+  final list = files.isEmpty ? 'assets/g2p/exam_words.tsv' : files.first;
   final report = G2pReport.run(
     g2p,
     parseWordList(File(list).readAsStringSync()),
+    loose: args.contains('--loose'),
   );
   for (final accent in Accent.values) {
     final wrong = report.wrong(accent).map((e) => e.word).toSet();

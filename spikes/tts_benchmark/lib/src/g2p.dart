@@ -50,7 +50,7 @@ class G2p {
     if (special != null) return Pronunciation(special, G2pSource.exception);
     final entry = _find(w);
     if (entry == null) return null;
-    final phones = _markWeakEnding(w, entry.phones);
+    final phones = _normalise(w, entry.phones);
     return Pronunciation(
       accent == Accent.uk ? _british(w, phones) : _american(phones),
       entry.source,
@@ -185,15 +185,41 @@ class G2p {
   }
 }
 
-/// CMUdict ghi đuôi -es, -ed khi là AH0, khi là IH0; gộp về một âm.
-List<String> _markWeakEnding(String w, List<String> p) {
+/// Gộp các cách ghi không nhất quán của CMUdict.
+List<String> _normalise(String w, List<String> phones) {
+  final p = [...phones];
   final n = p.length;
-  final weak =
-      n > 2 &&
+  // Đuôi -es, -ed khi là AH0, khi là IH0.
+  if (n > 2 &&
       (p[n - 2] == 'AH0' || p[n - 2] == 'IH0') &&
       ((p[n - 1] == 'Z' && RegExp(r"(es|'s)$").hasMatch(w)) ||
-          (p[n - 1] == 'D' && w.endsWith('ed')));
-  return weak ? [...p.take(n - 2), 'IX', p.last] : p;
+          (p[n - 1] == 'D' && w.endsWith('ed')))) {
+    p[n - 2] = 'IX';
+  }
+  final primary = [
+    for (var i = 0; i < p.length; i++)
+      if (p[i].endsWith('1')) i,
+  ];
+  if (primary.length > 1) {
+    // CMUdict ghi hai trọng âm chính: baseball nhấn đầu, thirteen nhấn cuối.
+    final last = RegExp(r'(teen|eer|ese|ette|[ai]tion)s?$').hasMatch(w);
+    primary.remove(last ? primary.last : primary.first);
+    for (final i in primary) {
+      p[i] = p[i].replaceAll('1', '2');
+    }
+  }
+  for (var i = 0; i < p.length; i++) {
+    final next = i + 1 < p.length ? p[i + 1] : null;
+    final after = i + 2 < p.length ? p[i + 2] : null;
+    if (next != 'R') continue;
+    // hear là IY R, near là IH R; poor là UW R, tour là UH R.
+    p[i] = p[i].replaceFirst('IY', 'IH').replaceFirst('UW', 'UH');
+    // tire là AY R, fire là AY ER.
+    if (RegExp('A[YW]').hasMatch(p[i]) && !_isVowel(after)) {
+      p[i + 1] = 'ER0';
+    }
+  }
+  return p;
 }
 
 const _vowelSymbols = 'AIOQWYaæɑɒɔəɛɜɪiʊuʌᵊᵻ';
@@ -292,14 +318,23 @@ String _british(String w, List<String> p) {
     final linkingR = beforeR && _isVowel(after);
     final vowel = switch (base) {
       'ER' when phone.endsWith('0') => 'ə',
-      'ER' when _isVowel(next) && RegExp('urr|our|oro').hasMatch(w) => 'ʌ',
-      'AO' || 'EH' when phone.endsWith('2') && linkingR && after == 'IY0' =>
+      'ER' when _isVowel(next) && _shortU.hasMatch(w) => 'ʌ',
+      'AO' || 'EH'
+          when !phone.endsWith('1') && linkingR && after!.startsWith('IY') =>
         'ə', // secretary, category
+      'OW' when phone.endsWith('2') && w.endsWith('ony') => 'ə', // ceremony
+      'AE' when phone == 'AE0' && RegExp('^a[dcps]').hasMatch(w) => 'ə',
       'AA' when beforeR => linkingR && w.contains('or') ? 'ɒ' : 'ɑː',
       'AO' when linkingR && _shortO.hasMatch(w) => 'ɒ',
       'AO' when beforeR => 'ɔː',
-      'AO' when _longO.hasMatch(w) && !_cough.hasMatch(w) => 'ɔː',
+      'AO' when next == 'NG' || _cough.hasMatch(w) => 'ɒ',
+      'AO' when spelled == null ? _longO.hasMatch(w) : spelled != 'o' =>
+        RegExp('(?<!al)(w|wh|qu)a(?!l(?!l?[aeiou])|r|w|ter)').hasMatch(w)
+            ? 'ɒ'
+            : 'ɔː',
       'AO' => 'ɒ',
+      'AA' when RegExp('au[dg]|ough|aw').hasMatch(w) && !_cough.hasMatch(w) =>
+        'ɔː',
       'AA' when spelled != null && spelled.startsWith('a') =>
         RegExp('(w|wh|qu)a').hasMatch(w) ? 'ɒ' : 'ɑː',
       'EH' || 'AE' || 'EY' when beforeR => switch (w) {
@@ -309,14 +344,17 @@ String _british(String w, List<String> p) {
         _ => 'ɛː',
       },
       'IH' || 'IY' when beforeR =>
-        linkingR && RegExp('irr|iri|ira|yri').hasMatch(w) ? 'ɪ' : 'ɪə',
+        linkingR && RegExp('irr|iri|ira|yri|yra').hasMatch(w) ? 'ɪ' : 'ɪə',
       'UH' when beforeR => _yod(w, p, i) ? 'jʊə' : 'ʊə',
       'UW' when _yod(w, p, i) => 'juː',
       'AE' when _bath.hasMatch(w) => 'ɑː',
       'AH' when phone == 'AH0' && next == 'L' && w.endsWith('ile') => 'I',
       'AH' || 'IH' when next == 'Z' && RegExp('i[sz]ation').hasMatch(w) => 'I',
       'AH' when phone == 'AH0' => spelled == 'i' && next != 'L' ? 'ɪ' : 'ə',
+      'IY' when !phone.endsWith('1') && next == null => 'i',
       'IY' when phone == 'IY0' => 'i',
+      'IY' when phone == 'IY1' && next == 'AH0' && after != 'M' =>
+        'ɪ', // idea, theatre
       _ => _ukVowels[base]!,
     };
     if (vowel.startsWith('j')) {
@@ -339,18 +377,21 @@ final _shortO = RegExp(
   'orr|foreign|forest|orange|florid|florence|(?:auth|maj|min|pri)ority|'
   'histori|moral|coral|oracle|origin',
 );
+final _shortU = RegExp('(?<![fpc]|bl)urr|curren|our|oro|orr');
 final _longO = RegExp('a[lu]|aw|ough|wa|oad');
-final _cough = RegExp('cough|trough|because|sausage|austr|cauli|quali|laur');
+final _cough = RegExp(
+  'cough|trough|because|sausage|austr|cauli|quali|laur|ogue',
+);
 final _shortA = RegExp('arr|ari[ts]|ara[cdgl]|arab|arac|apar');
 
 /// Từ có /ɑː/ ở miền nam nước Anh mà giọng Mỹ đọc /æ/.
 final _bath = RegExp(
   r'^(?:after|aft$|answer|ask|aunt|bask|bath|behalf|blast|branch|brass|broadcast|'
-  r'calf|calves|can.?t$|cast|castle|chance|chant|clasp|class|command|craft|'
+  r'calf|calves|can.?t$|cast|castle|chance|chant|clasp|class(?!i)|command|craft|'
   r'dance|dancing|dancer|demand|disaster|draft|enhance|example|fast(?!en)|flask|'
   r'forecast|france|gasp|giraffe|glance|glass|grant|graph|grasp|grass|half|halves|'
   r'hasn|last|laugh|mask|mast(?!ur)|nasty|outcast|overcast|outlast|passport|pass(?:$|'
-  r'ed|es|ing$|er)|past(?:$|ime|or|ure)|path|plant(?!ation)|plaster|podcast|raft|'
+  r'ed|es|ing$|er|word)|past(?:$|ime|or|ure)|path|plant(?!ation)|plaster|podcast|raft|'
   r'rather|sample|shan.?t|slant|staff|task|vast|advan(?:ce|tage)|aircraft|'
   r'handicraft|bypass|surpass|underpass|classroom|photograph$|paragraph|autograph|'
   r'telegraph)|(?:glass|class|graph|craft|path|bath|staff|plant|grass|cast)(?:es|s|ed)?$',
@@ -377,11 +418,181 @@ final _britishSpelling = <(RegExp, String Function(Match))>[
   (RegExp('metre'), (_) => 'meter'),
 ];
 
-/// Từ mà mục đầu của CMUdict không hợp với bài nghe.
-const _usWords = <String, String>{};
+/// Từ mà mục đầu của CMUdict không hợp với bài nghe. Từ đồng tự (lead, record)
+/// lấy một cách đọc; chọn theo ngữ cảnh là việc của TextPrep hoặc từ điển riêng.
+const _usWords = {
+  'a': 'ə',
+  'the': 'ðə',
+  'subject': 'sˈʌbʤɛkt',
+  'subjects': 'sˈʌbʤɛkts',
+  'thirty': 'θˈɜɹɾi',
+  'discount': 'dˈɪskˌWnt',
+  'discounts': 'dˈɪskˌWnts',
+  'especially': 'ɪspˈɛʃəli',
+  'sometimes': 'sˈʌmtˌImz',
+  'update': 'ˈʌpdˌAt',
+  'email': 'ˈimˌAl',
+  'emails': 'ˈimˌAlz',
+  'survey': 'sˈɜɹvˌA',
+  'surveys': 'sˈɜɹvˌAz',
+  'lead': 'lˈid',
+  'live': 'lˈɪv',
+  'lives': 'lˈIvz',
+  'wind': 'wˈɪnd',
+  'winds': 'wˈɪndz',
+  'leisure': 'lˈiʒəɹ',
+  'diamond': 'dˈImənd',
+  'without': 'wɪðˈWt',
+  'tissue': 'tˈɪʃu',
+  'tissues': 'tˈɪʃuz',
+  'research': 'ɹˈisəɹʧ',
+  'record': 'ɹˈɛkəɹd',
+  'records': 'ɹˈɛkəɹdz',
+  'read': 'ɹˈid',
+  'use': 'jˈuz',
+  'close': 'klˈOz',
+  'closed': 'klˈOzd',
+  'increase': 'ɪnkɹˈis',
+  'import': 'ˈɪmpˌɔɹt',
+  'perfect': 'pˈɜɹfɪkt',
+  'permit': 'pˈɜɹmˌɪt',
+  'separate': 'sˈɛpəɹət',
+  'wound': 'wˈund',
+  'yoghurt': 'jˈOɡəɹt',
+  'pyjamas': 'pəʤˈɑməz',
+  'concrete': 'kˈɑnkɹˌit',
+  'massage': 'məsˈɑʒ',
+  'liberal': 'lˈɪbəɹəl',
+  'raw': 'ɹˈɔ',
+};
 
 /// Từ mà Anh-Anh đọc khác hẳn, luật ở trên không suy ra được.
-const _ukWords = <String, String>{};
+const _ukWords = {
+  'a': 'ə',
+  'the': 'ðə',
+  'subject': 'sˈʌbʤɛkt',
+  'subjects': 'sˈʌbʤɛkts',
+  'thirty': 'θˈɜːti',
+  'discount': 'dˈɪskWnt',
+  'discounts': 'dˈɪskWnts',
+  'especially': 'ɪspˈɛʃəli',
+  'sometimes': 'sˈʌmtImz',
+  'update': 'ˈʌpdAt',
+  'email': 'ˈiːmAl',
+  'emails': 'ˈiːmAlz',
+  'survey': 'sˈɜːvA',
+  'surveys': 'sˈɜːvAz',
+  'lead': 'lˈiːd',
+  'live': 'lˈɪv',
+  'lives': 'lˈIvz',
+  'wind': 'wˈɪnd',
+  'winds': 'wˈɪndz',
+  'leisure': 'lˈɛʒə',
+  'diamond': 'dˈIəmənd',
+  'without': 'wɪðˈWt',
+  'tissue': 'tˈɪʃuː',
+  'tissues': 'tˈɪʃuːz',
+  'research': 'ɹɪsˈɜːʧ',
+  'record': 'ɹˈɛkɔːd',
+  'records': 'ɹˈɛkɔːdz',
+  'read': 'ɹˈiːd',
+  'use': 'jˈuːz',
+  'close': 'klˈQz',
+  'closed': 'klˈQzd',
+  'increase': 'ɪnkɹˈiːs',
+  'import': 'ˈɪmpɔːt',
+  'perfect': 'pˈɜːfɪkt',
+  'permit': 'pˈɜːmɪt',
+  'separate': 'sˈɛpəɹət',
+  'wound': 'wˈuːnd',
+  'yoghurt': 'jˈɒɡət',
+  'yogurt': 'jˈɒɡət',
+  'pyjamas': 'pəʤˈɑːməz',
+  'concrete': 'kˈɒŋkɹiːt',
+  'massage': 'mˈasɑːʒ',
+  'liberal': 'lˈɪbəɹəl',
+  'schedule': 'ʃˈɛdjuːl',
+  'schedules': 'ʃˈɛdjuːlz',
+  'garage': 'ɡˈaɹɑːʒ',
+  'garages': 'ɡˈaɹɑːʒɪz',
+  'address': 'ədɹˈɛs',
+  'addresses': 'ədɹˈɛsɪz',
+  'advertisement': 'ədvˈɜːtɪsmᵊnt',
+  'advertisements': 'ədvˈɜːtɪsmᵊnts',
+  'vehicle': 'vˈiːɪkᵊl',
+  'vehicles': 'vˈiːɪkᵊlz',
+  'february': 'fˈɛbɹuəɹi',
+  'restaurant': 'ɹˈɛstəɹɒnt',
+  'restaurants': 'ɹˈɛstəɹɒnts',
+  'adult': 'ˈadʌlt',
+  'adults': 'ˈadʌlts',
+  'process': 'pɹˈQsɛs',
+  'progress': 'pɹˈQɡɹɛs',
+  'vitamin': 'vˈɪtəmɪn',
+  'vitamins': 'vˈɪtəmɪnz',
+  'tomato': 'təmˈɑːtQ',
+  'tomatoes': 'təmˈɑːtQz',
+  'vase': 'vˈɑːz',
+  'clerk': 'klˈɑːk',
+  'laboratory': 'ləbˈɒɹətəɹi',
+  'privacy': 'pɹˈɪvəsi',
+  'either': 'ˈIðə',
+  'neither': 'nˈIðə',
+  'cafe': 'kˈafA',
+  'ballet': 'bˈalA',
+  'detail': 'dˈiːtAl',
+  'details': 'dˈiːtAlz',
+  'detailed': 'dˈiːtAld',
+  'magazine': 'maɡəzˈiːn',
+  'aluminium': 'aləmˈɪniəm',
+  'zebra': 'zˈɛbɹə',
+  'figure': 'fˈɪɡə',
+  'figures': 'fˈɪɡəz',
+  'configure': 'kənfˈɪɡə',
+  'what': 'wˈɒt',
+  'was': 'wˈɒz',
+  'of': 'ˈɒv',
+  'from': 'fɹˈɒm',
+  'been': 'bˈiːn',
+  'ate': 'ˈɛt',
+  'again': 'əɡˈɛn',
+  'poor': 'pˈɔː',
+  'sure': 'ʃˈɔː',
+  'your': 'jˈɔː',
+  'insurance': 'ɪnʃˈɔːɹəns',
+  'yours': 'jˈɔːz',
+  'borough': 'bˈʌɹə',
+  'thorough': 'θˈʌɹə',
+  'banana': 'bənˈɑːnə',
+  'bananas': 'bənˈɑːnəz',
+  'tyre': 'tˈIə',
+  'tyres': 'tˈIəz',
+  'aeroplane': 'ˈɛːɹəplAn',
+  'era': 'ˈɪəɹə',
+  'duration': 'djʊɹˈAʃən',
+  'contrast': 'kˈɒntɹɑːst',
+  'raw': 'ɹˈɔː',
+  'awesome': 'ˈɔːsəm',
+  'premier': 'pɹˈɛmiə',
+  'moustache': 'məstˈɑːʃ',
+  'herb': 'hˈɜːb',
+  'herbs': 'hˈɜːbz',
+  'missile': 'mˈɪsIl',
+  'niece': 'nˈiːs',
+  'lieutenant': 'lɛftˈɛnənt',
+  'aunt': 'ˈɑːnt',
+  'tuna': 'ʧˈuːnə',
+  'clothes': 'klˈQðz',
+  'weekend': 'wˌiːkˈɛnd',
+  'necessarily': 'nɛsəsˈɛɹəli',
+  'primarily': 'pɹImˈɛɹəli',
+  'route': 'ɹˈuːt',
+  'routes': 'ɹˈuːts',
+  'ski': 'skˈiː',
+  'buffet': 'bˈʊfA',
+  'cinema': 'sˈɪnəmə',
+  'semi': 'sˈɛmi',
+};
 
 const _usWeak = {
   'the': 'ðə', 'a': 'ə', 'an': 'ən', 'and': 'ænd', 'to': 'tu', //
