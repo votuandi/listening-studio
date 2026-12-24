@@ -1,11 +1,13 @@
 # US-01: benchmark Kokoro và Kitten
 
-**Trạng thái: chưa đo trên máy thật. Gate 1 chưa đạt.** App benchmark và file mẫu đã sẵn sàng; bảng số liệu và kết luận chờ 3 máy của chủ dự án. Số từ máy ảo và máy dev bên dưới chỉ chứng minh luồng chạy đúng.
+**Trạng thái: chưa đo trên máy thật. Gate 1 chưa đạt.** App benchmark và file mẫu đã sẵn sàng. Ngày 2026-12-24 chủ dự án quyết định đo máy thật sau và phát triển tiếp trên máy ảo; phần đo (AC1, AC3) là nợ phải trả trước khi phát hành. Model mặc định và ngưỡng chuyển bên dưới là **tạm thời**. Số từ máy ảo và máy dev chỉ chứng minh luồng chạy đúng.
 
 - App: `spikes/tts_benchmark` (Flutter 3.50.3, `sherpa_onnx` 2.0.4). Mã thử nghiệm, bỏ đi sau Gate 1.
 - File mẫu để nghe ngay: `docs/spikes/us-01-samples/<model>/` (sinh trên máy dev, nén AAC 48 kbps; nghe WAV gốc trong app).
 
 ## Số liệu máy thật (AC1)
+
+Nợ `before_release`: cần một máy Android RAM 4 GB, một máy Android RAM 3 GB và một iPhone.
 
 | Máy | HĐH | RAM | Model | Luồng | Load | RTF 100 từ | RAM peak | Dung lượng model |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -50,11 +52,13 @@ Chưa có nhận xét của người nghe.
 
 ## Kết luận (AC3)
 
-Đề xuất, **chỉ chốt khi có số liệu máy thật**:
+**Tạm thời, chờ đo máy thật.** Các story sau dùng giá trị này và đặt ở một chỗ để đổi được sau khi đo:
 
 - Mặc định: Kokoro-82M v1.0 int8. Đây là model duy nhất trong ba model có giọng Anh-Anh.
 - Gói Nhẹ: Kitten nano v0.8 int8. Cân nhắc Kitten micro nếu nghe hay hơn rõ và máy 3 GB chịu được.
 - Ngưỡng chuyển sang gói Nhẹ: RTF > 1.0 với đoạn 100 từ, hoặc RAM < 4 GB.
+
+Sau khi đo: điền bảng AC1, giữ hoặc đổi ba giá trị trên, rồi mới ghi Gate 1 đạt.
 
 Trên máy dev x86 (đang chạy việc khác) Kokoro int8 có RTF trên 1. Điều này không nói lên tốc độ điện thoại ARM, nhưng là lý do phải đo thật trước khi giữ Kokoro làm mặc định.
 

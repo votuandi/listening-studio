@@ -13,7 +13,8 @@ Mục tiêu: có số liệu thật để chốt model TTS và license trước 
 
 - [ ] [US-01](stories/US-01.md) Spike: benchmark Kokoro vs Kitten trên máy thật (5 SP, Must)
   - Gate 1: chốt model mặc định, model nhẹ và ngưỡng chuyển từ số liệu thật. Chưa có số liệu thì không mở Sprint 1.
-  - Dở dang: app benchmark (`spikes/tts_benchmark`), file mẫu và danh sách giọng đã có; chưa có số liệu trên 3 máy thật nên Gate 1 chưa đạt. Cách đo và phát hiện: `docs/spike-tts.md`.
+  - Quyết định của chủ dự án ngày 2026-12-24: đo máy thật sau, được mở Sprint 1 và phát triển tiếp trên máy ảo. Gate 1 vẫn chưa đạt; phải đo xong trước khi phát hành.
+  - Dở dang: app benchmark (`spikes/tts_benchmark`), file mẫu và danh sách giọng đã có; AC1 và AC3 còn nợ số liệu trên 3 máy thật (`before_release`). Tạm dùng Kokoro int8 làm mặc định, Kitten nano làm gói Nhẹ, chuyển khi RTF > 1.0 hoặc RAM < 4 GB. Cách đo và phát hiện: `docs/spike-tts.md`.
   - Cần chủ dự án xem: Kitten không có giọng Anh-Anh (AC2); `sherpa_onnx` 2.x bỏ espeak-ng và bỏ qua từ ngoài từ điển (ảnh hưởng US-02, US-08, US-16).
 - [ ] [US-02](stories/US-02.md) Spike: license espeak-ng và phương án G2P (2 SP, Must)
   - Kết luận license quyết định cách đóng gói espeak-ng và LAME (US-32, US-40).
