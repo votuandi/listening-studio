@@ -193,6 +193,18 @@ class EvidenceToolsTests(unittest.TestCase):
         merged, _ = evidence_tools.replan_verification(previous, seeded, {"ios-device", "android-device"})
         self.assertEqual({c["id"]: c["status"] for c in merged["checks"]}, {"ios-device": "failed", "android-device": "deferred"})
 
+    def test_replan_keeps_owner_deferral_but_plan_never_seeds_it(self):
+        self.commit("packages/audio_mix/lib/src/demo.dart")
+        seeded = self.plan()["verification"]
+        self.assertNotIn("audio-vectors", {c["id"] for c in seeded["checks"]})
+        head = seeded["head_sha"]
+        owner = {"id": "audio-vectors", "status": "deferred", "defer_reason": "owner_decision", "tested_head_sha": head}
+        stale = {"id": "unit", "status": "deferred", "tested_head_sha": head}
+        merged, _ = evidence_tools.replan_verification({"head_sha": head, "checks": [owner, stale]}, seeded,
+                                                       {"audio-vectors", "unit", "android-device", "ios-device"})
+        status = {c["id"]: c["status"] for c in merged["checks"]}
+        self.assertEqual(status, {"audio-vectors": "deferred", "android-device": "deferred", "ios-device": "deferred"})
+
     def test_replan_other_head_drops_old_results(self):
         self.commit("lib/domain/demo.dart")
         seeded = self.plan()["verification"]

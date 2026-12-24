@@ -138,13 +138,15 @@ def replan_verification(previous, seeded, plan_ids):
     """Re-planning the same head keeps recorded results for checks still in the plan.
 
     Real results (passed/failed/...) win over a freshly seeded deferral so a failure is
-    never turned into one; stale deferrals the new plan no longer seeds are dropped.
+    never turned into one; stale deferrals the new plan no longer seeds are dropped,
+    except an owner-decision deferral (written by hand, never seeded).
     A different head starts from the seeded deferrals only, as before.
     """
     if not previous or previous.get("head_sha") != seeded["head_sha"]:
         return seeded, 0
     kept = {c["id"]: c for c in previous.get("checks", [])
-            if isinstance(c, dict) and c.get("id") in plan_ids and c.get("status") != "deferred"}
+            if isinstance(c, dict) and c.get("id") in plan_ids and
+            (c.get("status") != "deferred" or c.get("defer_reason") == "owner_decision")}
     checks = [c for c in seeded["checks"] if c["id"] not in kept] + list(kept.values())
     return {**seeded, "checks": checks}, len(kept)
 

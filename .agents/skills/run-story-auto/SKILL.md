@@ -14,6 +14,8 @@ Chỉ coi là đã merge khi GitHub xác nhận; helper ghi toàn bộ nợ ki�
 
 Tham số thêm: `max_tasks=N` để dừng sạch sau N task đã merge.
 
+Trong pane herdr (`HERDR_ENV=1`), worker và reviewer chạy bằng `scripts/agents/herdr_agent.py`, mỗi cái một pane, không dùng subagent trong tiến trình (mục "Khi chạy trong herdr" của playbook).
+
 ## Chọn nền tảng
 
 `flatform=android|ios|both`, mặc định `android`; truyền vào `claim --flatform` và vào brief của worker. Khi `continue`, dùng lại giá trị đã lưu. Check host, review, CI và lease luôn bắt buộc. Check native của nền tảng chưa chọn, và iOS khi máy không có Mac/Xcode, được `workflow.py plan` gieo sẵn trạng thái hoãn đến trước phát hành; không bao giờ hoãn một check đã thất bại. Nợ iOS xem bằng `workflow.py ios-regression-status` và trả bằng skill `regression-ios` trên Mac (`$regression-ios` ở Codex, `/regression-ios` ở Claude Code).

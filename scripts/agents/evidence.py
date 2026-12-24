@@ -16,6 +16,16 @@ def scopes_for(paths, policy):
     return scopes, unknown
 
 
+def owner_debt(spec, result, plan):
+    """A development check deferred by a recorded owner decision, only for the stories it names."""
+    owner = spec.get('owner_deferral')
+    ac_ids = plan.get('ac_ids') or []
+    return (isinstance(owner, dict) and result.get('defer_reason') == 'owner_decision' and
+            bool(owner.get('decision_ref')) and result.get('decision_ref') == owner['decision_ref'] and
+            bool(ac_ids) and all(isinstance(ac, str) and any(ac.startswith(story + '-AC') for story in owner.get('stories', []))
+                                 for ac in ac_ids))
+
+
 def evidence_gate(active, config, now, release=False, paths=None):
     policy = config['evidence_policy']
     reasons = []
@@ -84,7 +94,7 @@ def evidence_gate(active, config, now, release=False, paths=None):
                              ((spec['platform'] not in selected and c.get('defer_reason') == 'platform_not_selected') or
                               (spec['platform'] == 'ios' and c.get('defer_reason') == 'missing_ios_host')))
             normal_debt = spec['gate'] == 'release' and set(scopes).issubset(set(spec.get('defer_scopes', [])))
-            require(platform_debt or normal_debt, f'{cid}: deferral forbidden')
+            require(platform_debt or normal_debt or owner_debt(spec, c, plan), f'{cid}: deferral forbidden')
             require(all(isinstance(c.get(k), str) and c[k].strip() for k in ['reason', 'method', 'completion_condition']), f'{cid}: incomplete deferral')
             require(c.get('deadline') == 'before_release', f'{cid}: deferral must expire before release')
             if release:

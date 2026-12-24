@@ -12,6 +12,20 @@ from unittest import mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+# Git-ignored build output, SDK and tool caches (many GB in a working checkout) are not
+# setup inputs; copying them made every test slow and filled the disk.
+HEAVY = shutil.ignore_patterns(".git", "__pycache__", "*.local.json", "node_modules", "build", ".dart_tool",
+                               ".fvm", ".gradle", "Pods", ".pub-cache", "coverage", ".idea", "ephemeral")
+AGENT_CACHES = {"evidence", "workflow-cache", "cache", "logs"}
+
+
+def copy_ignore(directory, names):
+    ignored = HEAVY(directory, names)
+    if Path(directory).resolve() == ROOT / ".agents":
+        ignored |= AGENT_CACHES & set(names)
+    if Path(directory).resolve() == ROOT:
+        ignored |= {"research"} & set(names)
+    return ignored
 
 
 class SetupTests(unittest.TestCase):
@@ -19,7 +33,7 @@ class SetupTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.repo = Path(self.temp.name) / "repo"
-        shutil.copytree(ROOT, self.repo, ignore=shutil.ignore_patterns(".git", "__pycache__", "*.local.json", "node_modules"))
+        shutil.copytree(ROOT, self.repo, ignore=copy_ignore)
 
     def setup(self, *args, ok=True):
         result = subprocess.run([sys.executable, str(self.repo / "scripts/agents/setup.py"), *args], capture_output=True, text=True)
