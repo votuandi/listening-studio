@@ -50,3 +50,6 @@ app.*.map.json
 # Model tải bằng tool/fetch_models.py
 /assets/models/*.bin
 /assets/models/index.json
+
+# CMUdict tải bằng tool/fetch_g2p.py
+/assets/g2p/cmudict*
