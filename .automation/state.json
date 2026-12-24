@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "repository": "votuandi/listening-studio",
-  "generation": 6,
+  "generation": 7,
   "active": {
     "run_id": "adfaedc6-dfcb-4348-bec5-2c4c934eac2e",
     "task": {
@@ -27,8 +27,11 @@
     "flatform": "android",
     "mode": "auto",
     "session_ref": "",
-    "lease": null,
-    "updated_at": 1798117730.4546707,
+    "lease": {
+      "owner": "a7140d32-5eae-4f6a-b3ba-9c36346c9a9e",
+      "expires_at": 1798119939.8487854
+    },
+    "updated_at": 1798118139.8487854,
     "unresolved_failures": [],
     "next_action": "Đo trên máy thật theo docs/spike-tts.md; PR công cụ thêm spikes/ vào evidence_policy.paths; sửa CI; rồi continue US-01"
   },
