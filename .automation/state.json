@@ -1,8 +1,34 @@
 {
   "schema_version": 2,
   "repository": "votuandi/listening-studio",
-  "generation": 23,
-  "active": null,
+  "generation": 24,
+  "active": {
+    "run_id": "f6b849ae-3cab-40ad-ac59-94df04bc8a56",
+    "task": {
+      "id": "us-02-cd37505cec",
+      "title": "[US-02](stories/US-02.md) Spike: license espeak-ng và phương án G2P (2 SP, Must)",
+      "section": "Sprint 0 · Spike & nền tảng (tuần 1–2, 16 SP)",
+      "release": "MVP",
+      "line": 19,
+      "done": false
+    },
+    "base_sha": "16f63457f86691eb2c5903e461097f85fd5d2dc9",
+    "branch": "agent/us-02-cd37505cec",
+    "phase": "scope",
+    "pr_number": null,
+    "head_sha": null,
+    "evidence_version": 2,
+    "pending": [],
+    "definition_of_done": false,
+    "flatform": "android",
+    "mode": "auto",
+    "session_ref": "",
+    "lease": {
+      "owner": "a7140d32-5eae-4f6a-b3ba-9c36346c9a9e",
+      "expires_at": 1798121840.623356
+    },
+    "updated_at": 1798120040.623356
+  },
   "history": [
     {
       "run_id": "adfaedc6-dfcb-4348-bec5-2c4c934eac2e",
