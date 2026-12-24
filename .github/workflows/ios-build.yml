@@ -1,0 +1,48 @@
+name: iOS build
+
+# Máy dev chính không có Mac, nên build iOS không ký được kiểm ở đây.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['ios/**', 'pubspec.yaml', 'pubspec.lock', '.fvmrc', '.github/workflows/ios-build.yml']
+  push:
+    branches: [main]
+    paths: ['ios/**', 'pubspec.yaml', 'pubspec.lock', '.fvmrc', '.github/workflows/ios-build.yml']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  ios-build:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Read Flutter pin
+        id: app
+        run: echo "flutter=$(python3 -c 'import json;print(json.load(open(".fvmrc"))["flutter"])')" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ steps.app.outputs.flutter }}
+          channel: stable
+          cache: true
+      - name: Dependencies (locked)
+        run: flutter pub get --enforce-lockfile
+      - name: Debug build, both flavors
+        run: |
+          set -euo pipefail
+          check() {
+            flutter build ios --debug --no-codesign --flavor "$1"
+            plist=build/ios/iphoneos/Runner.app/Info.plist
+            test "$(plutil -extract CFBundleIdentifier raw "$plist")" = "$2"
+            test "$(plutil -extract CFBundleDisplayName raw "$plist")" = "$3"
+            test "$(plutil -extract MinimumOSVersion raw "$plist")" = "15.0"
+          }
+          check dev com.listeningstudio.app.dev "Listening Studio (dev)"
+          check prod com.listeningstudio.app "Listening Studio"

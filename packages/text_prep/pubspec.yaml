@@ -1,0 +1,11 @@
+name: text_prep
+description: Chuẩn hoá văn bản, tách câu, tag và từ điển phát âm. Thuần Dart, không import Flutter.
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.3
+
+dev_dependencies:
+  test: ^1.25.6

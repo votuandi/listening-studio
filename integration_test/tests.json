@@ -1,0 +1,3 @@
+{
+  "smoke_test.dart": ["lib/main.dart", "lib/app/", "lib/features/library/"]
+}

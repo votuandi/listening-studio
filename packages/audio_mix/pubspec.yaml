@@ -1,0 +1,11 @@
+name: audio_mix
+description: Ghép PCM, khoảng lặng, cân bằng âm lượng và timeline. Thuần Dart, không import Flutter.
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.3
+
+dev_dependencies:
+  test: ^1.25.6

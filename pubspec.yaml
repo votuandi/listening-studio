@@ -1,0 +1,31 @@
+name: listening_studio
+description: Soạn đoạn văn, hội thoại và tạo bài nghe tiếng Anh bằng TTS chạy trên máy.
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.3
+
+workspace:
+  - packages/text_prep
+  - packages/audio_mix
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^3.5.0
+  go_router: ^18.2.1
+  material_ui: ^1.1.0
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  test: ^1.32.0
+
+flutter:
+  # Lệnh không ghi --flavor (run, build, test) dùng dev.
+  default-flavor: dev
+  uses-material-design: true
