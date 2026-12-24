@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "repository": "votuandi/listening-studio",
-  "generation": 8,
+  "generation": 9,
   "active": {
     "run_id": "adfaedc6-dfcb-4348-bec5-2c4c934eac2e",
     "task": {
@@ -26,8 +26,11 @@
     "flatform": "android",
     "mode": "auto",
     "session_ref": "",
-    "lease": null,
-    "updated_at": 1798118143.353166,
+    "lease": {
+      "owner": "a7140d32-5eae-4f6a-b3ba-9c36346c9a9e",
+      "expires_at": 1798120151.3910382
+    },
+    "updated_at": 1798118351.3910382,
     "unresolved_failures": [],
     "next_action": "Merge PR 3; đo trên máy thật theo docs/spike-tts.md; rồi continue US-01"
   },
