@@ -60,7 +60,7 @@ Eigen (MPL-2.0) chỉ đòi công khai tệp Eigen bị sửa. App không sửa,
 | Thành phần | Kết luận | Căn cứ |
 | --- | --- | --- |
 | [CMUdict](https://github.com/cmusphinx/cmudict/blob/74790861f652b15e4ac49015a90074ad62a27690/LICENSE), commit `7479086` | BSD-2-Clause, **dùng**. Kèm LICENSE và ghi nguồn Carnegie Mellon | README cho dùng thương mại không giới hạn |
-| `lexicon-en-us.txt` (Kitten) | **Không dùng** | 2.914 trên 3.000 từ lấy ngẫu nhiên trùng từng ký tự với đầu ra espeak-ng 1.52. Tệp chứa 973 trong 1.194 từ chỉ có ở `en_list` của espeak-ng mà không có ở CMUdict |
+| `lexicon-en-us.txt` (Kitten) | **Không dùng** | 2.914 trên 3.000 từ lấy ngẫu nhiên trùng từng ký tự với đầu ra espeak-ng 1.52. Tệp chứa 973 trong 1.194 từ chỉ có ở `en_list` của espeak-ng mà không có ở CMUdict. Chạy lại: `spikes/tts_benchmark/tool/lexicon_origin.py` |
 | `lexicon-us-en.txt`, `lexicon-gb-en.txt` (Kokoro) | **Không dùng** | Gộp hai bộ của [misaki](https://github.com/hexgrad/misaki). Tác giả nói bộ silver [chạy từ espeak-ng 1.52](https://github.com/hexgrad/misaki/issues/51), bộ gold từ "một số dữ liệu IPA có sẵn" không nêu tên. Câu hỏi về license ([#107](https://github.com/hexgrad/misaki/issues/107), [#113](https://github.com/hexgrad/misaki/issues/113)) chưa được trả lời |
 | [`malsami`](https://pub.dev/packages/malsami) 0.0.3 | **Không dùng** | Mã MIT nhưng kèm đúng bốn tệp gold và silver của misaki |
 | [Britfone](https://github.com/JoseLlarena/Britfone) 3.0.1 | **Không đưa vào app** | Ghi MIT, nhưng nguồn gồm Wiktionary và các từ điển Collins, Oxford, Cambridge, MacMillan |

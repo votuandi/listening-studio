@@ -14,3 +14,4 @@ US-02 thêm màn **Thử phát âm** (nút chính tả trên thanh tiêu đề) 
 - `tool/fetch_g2p.py` tải CMUdict vào `assets/g2p/` (không commit). Chạy trước khi build.
 - `tool/g2p_report.dart` báo cáo 200 từ trên máy dev, mã thoát 1 khi sai quá 2%.
 - `tool/holdout_words.py` tạo danh sách từ đo độc lập; `tool/g2p_audio.dart` và `tool/g2p_transcribe.py` kiểm bằng âm thanh.
+- `tool/lexicon_origin.py` so từ điển của Kitten với espeak-ng (chỉ chạy trên máy dev).

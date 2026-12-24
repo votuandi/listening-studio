@@ -18,7 +18,7 @@ Mục tiêu: có số liệu thật để chốt model TTS và license trước 
   - Cần chủ dự án xem: Kitten không có giọng Anh-Anh nên AC2 chưa đạt đủ; từ điển của Kitten có thể lấy từ dữ liệu GPL (`docs/licenses.md`); `sherpa_onnx` 2.x bỏ espeak-ng và bỏ qua từ ngoài từ điển (ảnh hưởng US-02, US-08, US-16).
 - [ ] [US-02](stories/US-02.md) Spike: license espeak-ng và phương án G2P (2 SP, Must)
   - Kết luận license quyết định cách đóng gói espeak-ng và LAME (US-32, US-40).
-  - Kết luận: hướng (b), thay G2P bằng CMUdict (BSD) cộng luật tự viết; không dùng espeak-ng và các từ điển sinh từ nó. 200 từ đề thi: 0 từ sai ở cả hai giọng sau khi chỉnh, theo phiên âm viết tay. Số đo và cách làm: `docs/spikes/us-02-g2p.md`; license: `docs/licenses.md`.
+  - Kết luận: hướng (b), thay G2P bằng CMUdict (BSD) cộng luật tự viết; không dùng espeak-ng và các từ điển sinh từ nó. 200 từ đề thi: 0 từ sai ở cả hai giọng sau khi chỉnh, so với phiên âm do agent viết, chưa có người kiểm. Số đo và cách làm: `docs/spikes/us-02-g2p.md`; license: `docs/licenses.md`.
   - Cần chủ dự án xem: nghe thử giọng Anh-Anh vì được suy bằng luật; cách phát hành LAME trên iOS (US-32).
   - Việc cho story sau: US-07 tự host gói model đã bỏ `espeak-ng-data`; US-08 truyền âm vị thay vì chữ; US-16 đưa G2P vào `packages/text_prep`.
 - [ ] [US-03](stories/US-03.md) Khởi tạo project Flutter, kiến trúc, CI (3 SP, Must)

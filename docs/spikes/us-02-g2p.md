@@ -19,14 +19,14 @@ Chỉ dùng các từ điển đi kèm model cũng không đủ, vì hai lý do:
 
 ## Kết quả trên 200 từ (AC3)
 
-Danh sách: [`exam_words.tsv`](../../spikes/tts_benchmark/assets/g2p/exam_words.tsv), 200 từ theo chủ đề hay gặp trong bài nghe, do agent chọn, không lấy từ thống kê đề thi. Phiên âm Mỹ và Anh được viết tay và commit trước khi chỉnh luật. Từ không đọc được cũng tính là sai.
+Danh sách: [`exam_words.tsv`](../../spikes/tts_benchmark/assets/g2p/exam_words.tsv), 200 từ theo chủ đề hay gặp trong bài nghe, do agent chọn, không lấy từ thống kê đề thi. **Phiên âm đối chiếu Mỹ và Anh cũng do agent viết, chưa có người nào kiểm**; chúng được commit trước khi chỉnh luật. Từ không đọc được cũng tính là sai.
 
 | Giọng | Lần chạy đầu | Sau khi chỉnh | Ngưỡng |
 | --- | --- | --- | --- |
 | Anh-Mỹ | 4/200 (2,0%) | **0/200** | 2% |
 | Anh-Anh | 16/200 (8,0%) | **0/200** | 2% |
 
-**0/200 là số sau khi sửa theo chính danh sách này**, nên không nói lên độ chính xác với từ khác. Hai phép kiểm dưới đây bù cho điều đó.
+**0/200 là số sau khi sửa theo chính danh sách này**, và chỉ có nghĩa là G2P khớp với phiên âm của agent. Nếu agent viết sai một phiên âm thì phép đo này không phát hiện được. Hai phép kiểm dưới đây dùng nguồn khác để đối chiếu.
 
 ### Từ ngoài danh sách
 
@@ -43,6 +43,8 @@ Lỗi thật đã biết, giữ nguyên để số đo còn trung thực, sửa 
 
 - Cả hai giọng: engineering, inventory (sai trọng âm), convert, yeah.
 - Anh-Anh: cause, auction, graphic, graphics, status, beta, guarantee, guaranteed, warranty, whatever, somewhat, webmaster, para.
+- Anh-Anh: ngoại lệ không áp cho dạng biến đổi. "schedule" đọc /ʃ/ nhưng "scheduled" đọc /sk/; "laboratories" cũng lệch so với "laboratory".
+- Chữ cái A được phân biệt với mạo từ bằng vị trí và chữ hoa. Còn sai khi chữ cái A mở đầu câu ("A is correct.") hoặc khi mạo từ viết hoa trong tiêu đề ("Buy A Car").
 
 ### Nghe lại bằng máy
 
@@ -71,14 +73,15 @@ Số từ không có cách đọc trong 5.000 từ tiếng Anh thông dụng tr�
 1. Tra bảng ngoại lệ viết tay, rồi CMUdict (khoảng 126.000 từ, giọng Mỹ).
 2. Không có thì thử bỏ đuôi (-s, -ed, -ing, -ly), đổi chính tả Anh sang Mỹ, rồi tách từ ghép.
 3. Giọng Anh-Anh suy từ mục Mỹ: bỏ r cuối âm tiết, đổi nguyên âm ("bath", "hot", "home"), thêm /j/ ("new", "student"). Khoảng 120 từ đọc khác hẳn nằm trong bảng ngoại lệ.
-4. Vẫn không có thì trả về từ lạ để app báo cho giáo viên.
+4. Vẫn không có thì trả về nguyên từ trong danh sách từ lạ để app báo cho giáo viên. Chữ số và ký hiệu như `&`, `$`, `%` cũng vậy khi TextPrep chưa đổi thành chữ.
+5. Từ có dấu không bị bỏ dấu để tra, vì "Huệ" sẽ thành "hue". Chỉ vài từ mượn như "café", "naïve", "résumé" có trong bảng; từ khác được báo là từ lạ.
 
 Mã: [`g2p.dart`](../../spikes/tts_benchmark/lib/src/g2p.dart), thuần Dart. CMUdict nặng 3,5 MB chưa nén.
 
 ## Giới hạn
 
 - **Từ đồng tự** (lead, live, record, wind) chỉ có một cách đọc. Cần chọn theo ngữ cảnh hoặc cho sửa tay.
-- **Tên riêng Việt Nam** phần lớn không có hoặc đọc sai: "Hanoi" ra /ˈhænɔɪ/. Từ điển phát âm của người dùng (US-29) xử lý phần này.
+- **Tên riêng Việt Nam** viết có dấu được báo là từ lạ. Viết không dấu thì có thể đọc sai mà không báo: "Hanoi" ra /ˈhænɔɪ/. Từ điển phát âm của người dùng (US-29) xử lý phần này.
 - Chưa có luật đánh vần cho từ hoàn toàn lạ; app phải báo thay vì bỏ qua.
 - Chưa có người bản ngữ nghe. Giọng Anh-Anh cần nghe kỹ hơn vì được suy bằng luật.
 

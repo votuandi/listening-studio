@@ -45,7 +45,8 @@ class G2p {
   final Map<String, String> _dict;
 
   Pronunciation? word(String text, Accent accent) {
-    final w = text.toLowerCase().replaceAll('’', "'");
+    final lower = text.toLowerCase().replaceAll('’', "'");
+    final w = _loanwords[lower] ?? lower;
     final special = (accent == Accent.uk ? _ukWords : _usWords)[w];
     if (special != null) return Pronunciation(special, G2pSource.exception);
     final entry = _find(w);
@@ -62,8 +63,11 @@ class G2p {
     final out = StringBuffer();
     final unknown = <String>[];
     final tokens = [
+      // Giữ cả từ có dấu và ký hiệu: thứ không đọc được phải vào unknown, không
+      // được cắt vụn hay bỏ im lặng.
       for (final m in RegExp(
-        r"[A-Za-z0-9]+(?:['’][A-Za-z]+)*|[,.!?;:]",
+        r"[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}]+)*|[,.!?;:]|[&%@#*/\p{S}]",
+        unicode: true,
       ).allMatches(text))
         m[0]!,
     ];
@@ -75,7 +79,9 @@ class G2p {
         continue;
       }
       final lower = token.toLowerCase();
-      var phonemes = weak[lower] ?? word(token, accent)?.phonemes;
+      var phonemes = _isLetterA(tokens, i)
+          ? 'ˈA'
+          : weak[lower] ?? word(token, accent)?.phonemes;
       if (phonemes == null) {
         unknown.add(token);
         continue;
@@ -88,6 +94,13 @@ class G2p {
       out.write(phonemes);
     }
     return SentencePhonemes(out.toString(), unknown);
+  }
+
+  /// Chữ cái A ("Room A is", "The answer is A."), không phải mạo từ.
+  static bool _isLetterA(List<String> tokens, int i) {
+    if (tokens[i].toLowerCase() != 'a') return false;
+    if (i + 1 == tokens.length || ',.!?;:'.contains(tokens[i + 1])) return true;
+    return tokens[i] == 'A' && i > 0 && !',.!?;:'.contains(tokens[i - 1]);
   }
 
   _Entry? _find(String w) {
@@ -418,9 +431,18 @@ final _britishSpelling = <(RegExp, String Function(Match))>[
   (RegExp('metre'), (_) => 'meter'),
 ];
 
+/// Từ mượn có dấu mà bản không dấu trong CMUdict đọc đúng. Từ có dấu khác, nhất
+/// là tên Việt, là từ lạ: bỏ dấu rồi tra sẽ đọc sai mà không báo.
+const _loanwords = {
+  'café': 'cafe', 'cafés': 'cafes', 'naïve': 'naive', 'cliché': 'cliche', //
+  'décor': 'decor', 'façade': 'facade', 'fiancé': 'fiance',
+  'fiancée': 'fiancee', 'entrée': 'entree', 'purée': 'puree',
+};
+
 /// Từ mà mục đầu của CMUdict không hợp với bài nghe. Từ đồng tự (lead, record)
 /// lấy một cách đọc; chọn theo ngữ cảnh là việc của TextPrep hoặc từ điển riêng.
 const _usWords = {
+  'résumé': 'ɹˈɛzəmˌA',
   'a': 'ə',
   'the': 'ðə',
   'subject': 'sˈʌbʤɛkt',
@@ -468,6 +490,7 @@ const _usWords = {
 
 /// Từ mà Anh-Anh đọc khác hẳn, luật ở trên không suy ra được.
 const _ukWords = {
+  'résumé': 'ɹˈɛzjʊmA',
   'a': 'ə',
   'the': 'ðə',
   'subject': 'sˈʌbʤɛkt',

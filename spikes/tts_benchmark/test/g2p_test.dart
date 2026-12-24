@@ -31,6 +31,7 @@ flower F L AW1 ER0
 make M EY1 K
 button B AH1 T AH0 N
 judge JH AH1 JH
+naive N AY2 IY1 V
 ''';
 
 void main() {
@@ -91,6 +92,37 @@ void main() {
   test('từ lạ trả về null để app báo, không im lặng bỏ qua', () {
     expect(us('nguyen'), isNull);
     expect(g2p.sentence('The nguyen water.', Accent.us).unknown, ['nguyen']);
+  });
+
+  test('từ có dấu được giữ nguyên vẹn, không cắt thành mảnh', () {
+    final vi = g2p.sentence('Nguyễn Huệ, water.', Accent.us);
+    expect(vi.unknown, ['Nguyễn', 'Huệ']);
+    expect(vi.phonemes, ', wˈɔɾəɹ.');
+    // Dạng Unicode tách dấu, hay gặp khi dán từ máy Apple.
+    expect(g2p.sentence('Hue\u0323\u0302', Accent.us).unknown, [
+      'Hue\u0323\u0302',
+    ]);
+    final loan = g2p.sentence('A résumé, a naïve café.', Accent.uk);
+    expect(loan.unknown, isEmpty);
+    expect(loan.phonemes, 'ə ɹˈɛzjʊmA, ə nˌIˈiːv kˈafA.');
+    expect(us('résumé'), 'ɹˈɛzəmˌA');
+  });
+
+  test('ký hiệu không đọc được cũng bị báo', () {
+    final s = g2p.sentence(r'Water & home: $5, 10%.', Accent.us);
+    expect(s.unknown, ['&', r'$', '5', '10', '%']);
+  });
+
+  test('chữ cái A khác mạo từ a', () {
+    String say(String t) => g2p.sentence(t, Accent.us).phonemes;
+    expect(say('A car. A home.'), 'ə kˈɑɹ. ə hˈOm.');
+    expect(say('Want a car.'), 'wˈɑnt ə kˈɑɹ.');
+    expect(say('Open A.'), 'ˈOpᵊn ˈA.');
+    expect(say('Home A, water'), 'hˈOm ˈA, wˈɔɾəɹ');
+    expect(say('Stop A near home'), 'stˈɑp ˈA nˈɪɹ hˈOm');
+    expect(say('A, A'), 'ˈA, ˈA');
+    // Lời dẫn trực tiếp: "A" viết hoa vì mở câu.
+    expect(say('Home, "A car."'), 'hˈOm, ə kˈɑɹ.');
   });
 
   test('câu giữ dấu câu và dùng dạng yếu của từ chức năng', () {
