@@ -24,7 +24,7 @@ Không: story, mockup, playbook theo lĩnh vực, diff, log test, `rules.md`, `e
 4. **Review.** Tạo `story-reviewer` mới với story, AC, base, head, vòng 1. Trong lúc chờ, CI đã chạy trên PR nháp.
 5. **Sửa.** `verdict: blocking` thì gửi các phát hiện cho **chính worker đó** (còn ngữ cảnh mã) ở chế độ `fix`. Có head mới thì tạo reviewer mới cho vòng tiếp, kèm phát hiện cũ và head cũ. Tối đa `max_review_rounds` vòng (mặc định 3); quá số vòng thì dừng như bước 3.
 6. **Ghi review.** `verdict: passed` thì ghi patch `{"phase": "ci", "review": {"head_sha": HEAD, "status": "passed", "kind": "independent", "blocking_findings": []}}` qua `checkpoint --brief`, rồi `gh pr ready <PR>`.
-7. **Chờ CI** bằng một lệnh, không hỏi lại nhiều lần: `gh pr checks <PR> --watch --interval 30 > /dev/null 2>&1; echo $?`. Mã khác 0: xem `gh pr checks <PR>` một lần, giao worker sửa nếu là lỗi mã, quay lại bước 4.
+7. **Chờ CI** bằng một lệnh chạy nền, không hỏi lại nhiều lần. CI có thể lâu gần bằng lease 30 phút (hàng đợi, build APK), nên lệnh tự gia hạn lease: `( while sleep 600; do python3 scripts/agents/workflow.py heartbeat --owner OWNER --brief > /dev/null 2>&1; done ) & hb=$!; gh pr checks <PR> --watch --interval 30 > /dev/null 2>&1; rc=$?; kill $hb; echo $rc`. Mã khác 0: xem `gh pr checks <PR>` một lần, giao worker sửa nếu là lỗi mã, quay lại bước 4.
 8. **Kết thúc task.** Chạy `workflow.py gate`.
    - `next`: gate đạt thì `checkpoint` với `phase: awaiting_merge --release`, báo PR sẵn sàng cho chủ dự án merge, dừng.
    - `auto`: `workflow.py merge --owner OWNER`. Merge được xác nhận thì quay lại bước 1. Gate chưa đạt thì làm theo lý do (thường là nhánh cũ hơn `main`: giao worker rebase rồi quay lại bước 4).
@@ -38,10 +38,13 @@ task: <task-id> — <tiêu đề checkbox>
 story: US-XX  ac: 1,2,4,9 (hoặc all)
 branch: agent/<task-id>  base: <base-sha>  pr: <số | none>  phase: <phase hiện tại>
 owner: <OWNER>  flatform: android
+env: <tuỳ máy: lệnh chuẩn bị máy ảo cho check native; máy WSL có `listening-android` thì ghi `listening-android start`; bỏ dòng nếu không cần>
 findings: <chỉ ở chế độ fix: dán nguyên mục findings của reviewer>
 ```
 
 ## Khi chạy trong herdr
+
+Kiểm `echo $HERDR_ENV` trước khi giao worker đầu tiên. Khi `HERDR_ENV=1`, không dùng công cụ tạo subagent trong tiến trình (Agent/Task) cho worker hay reviewer: chủ dự án không thấy chúng, và `/clear` ở phiên điều phối làm mất dấu chúng.
 
 Khi `HERDR_ENV=1` (phiên điều phối đang ở trong một pane herdr), worker và reviewer chạy thành phiên riêng trong pane riêng thay cho subagent trong tiến trình, để chủ dự án thấy và attach được từ danh sách agent của herdr. Vòng làm task giữ nguyên; chỉ cách giao việc và nhận kết quả đổi theo bảng dưới. Không có herdr thì dùng subagent như trên.
 

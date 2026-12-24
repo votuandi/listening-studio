@@ -34,6 +34,7 @@ report actual results, and leave the checkout ready for a story runner.
    python3 scripts/agents/test_workflow.py
    python3 scripts/agents/test_evidence_tools.py
    python3 scripts/agents/test_android.py
+   python3 scripts/agents/test_device_lock.py
    ```
 
    On Windows, `py -3` is an alternative after verifying its version. Generate

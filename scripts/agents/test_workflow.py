@@ -91,7 +91,73 @@ def evidence(scope='logic', path='lib/domain/project.dart', deferred=False):
             'definition_of_done': False, 'pending': []}
 
 
+AUDIO_PATH = 'packages/audio_mix/lib/src/mixer.dart'
+OWNER_DEFERRAL = {'decision_ref': 'docs/gates.md', 'stories': ['US-30']}
+
+
+def allow_owner_deferral():
+    """No shipped check has owner_deferral; tests switch it on for audio-vectors."""
+    return mock.patch.dict(CONFIG['evidence_policy']['checks']['audio-vectors'], owner_deferral=OWNER_DEFERRAL)
+
+
+def owner_deferred(story='US-30', **override):
+    value = evidence('audio', AUDIO_PATH, deferred=True)
+    # packages/audio_mix is also logic scope.
+    value['plan']['scopes'] = ['logic', 'audio']
+    value['plan']['ac_ids'] = [f'{story}-AC1']
+    for m in value['plan']['checks']:
+        m['ac_ids'] = [f'{story}-AC1']
+    check = next(c for c in value['verification']['checks'] if c['id'] == 'audio-vectors')
+    check.update(status='deferred', defer_reason='owner_decision', decision_ref='docs/gates.md',
+                 reason='Owner deferred this gate to before release', method='Run the vectors',
+                 completion_condition='audio-vectors passed', deadline='before_release')
+    check.update(override)
+    return value
+
+
 class WorkflowTests(unittest.TestCase):
+
+    def test_owner_deferral_is_refused_unless_configured(self):
+        self.assertFalse([c for c, spec in CONFIG['evidence_policy']['checks'].items() if 'owner_deferral' in spec])
+        self.assertIn('audio-vectors: deferral forbidden', evidence_gate(owner_deferred(), CONFIG, self.now)['reasons'])
+
+    def test_owner_decision_defers_for_development_only(self):
+        with allow_owner_deferral():
+            self.assertEqual(evidence_gate(owner_deferred(), CONFIG, self.now)['reasons'], [])
+            release = evidence_gate(owner_deferred(), CONFIG, self.now, release=True)
+        self.assertIn('audio-vectors: deferred release validation', release['reasons'])
+
+    def test_owner_deferral_needs_reason_decision_and_named_story(self):
+        refused = [owner_deferred(defer_reason=None), owner_deferred(defer_reason='release_validation'),
+                   owner_deferred(decision_ref=None), owner_deferred(decision_ref='docs/backlog.md'),
+                   owner_deferred(story='US-16'), owner_deferred(reason=''), owner_deferred(method=' '),
+                   owner_deferred(completion_condition=None), owner_deferred(deadline='later')]
+        value = owner_deferred()
+        value['plan']['ac_ids'].append('US-16-AC1')
+        value['plan']['checks'][0]['ac_ids'].append('US-16-AC1')
+        with allow_owner_deferral():
+            for value in [*refused, value]:
+                self.assertFalse(evidence_gate(value, CONFIG, self.now)['ready'])
+
+    def test_failed_check_cannot_become_owner_deferral(self):
+        self.claim_ready()
+        with allow_owner_deferral():
+            self.flow.checkpoint('owner1', owner_deferred(status='failed'))
+            self.assertIn('audio-vectors', self.api.state['active']['unresolved_failures'])
+            with self.assertRaisesRegex(WorkflowError, 'passing rerun'):
+                self.flow.checkpoint('owner1', owner_deferred())
+
+    def test_owner_deferred_check_merges_but_stays_release_debt(self):
+        self.claim_ready()
+        self.api.snapshot['changed_files'] = [AUDIO_PATH]
+        with allow_owner_deferral():
+            self.flow.checkpoint('owner1', owner_deferred())
+            self.assertTrue(self.flow.gate()['ready'])
+            self.assertEqual(self.flow.merge('owner1')['status'], 'merged')
+            task_id = next(iter(self.api.state['tasks']))
+            self.api.state['scope_tasks'] = {'MVP': [task_id]}
+            reasons = release_gate(self.api.state, CONFIG, self.now)['reasons']
+        self.assertIn(f'{task_id}: audio-vectors: deferred release validation', reasons)
 
     def test_platform_selection_and_missing_ios_host(self):
         for target, other in [('android', 'ios'), ('ios', 'android'), ('both', 'ios')]:

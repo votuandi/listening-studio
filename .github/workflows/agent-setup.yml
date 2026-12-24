@@ -33,6 +33,8 @@ jobs:
         run: python3 scripts/agents/test_evidence_tools.py
       - name: Check Android integration-test selection
         run: python3 scripts/agents/test_android.py
+      - name: Test shared emulator lock
+        run: python3 scripts/agents/test_device_lock.py
       - name: Check Herdr pane runner
         run: python3 scripts/agents/test_herdr_agent.py
       - name: Check reproducible adapters and configs

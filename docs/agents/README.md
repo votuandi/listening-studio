@@ -13,6 +13,7 @@ python3 scripts/agents/test_setup.py
 python3 scripts/agents/test_workflow.py
 python3 scripts/agents/test_evidence_tools.py
 python3 scripts/agents/test_android.py
+python3 scripts/agents/test_device_lock.py
 ```
 
 `setup.py` chỉ đồng bộ adapter và cấu hình từ tệp trong repo; không tải gì từ internet. Trên Windows dùng `py -3` nếu cần.

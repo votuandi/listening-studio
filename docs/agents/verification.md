@@ -32,6 +32,11 @@ Story chưa có công cụ cho một check (ví dụ `audio-vectors` trước US
 - Màn hình: widget test với `WidgetTester` cho trạng thái rỗng, đang tải, lỗi, nhập liệu và chuỗi hiển thị. Bọc widget trong `ProviderScope` với override, `MaterialApp` có `AppLocalizations` và theme thật.
 - Drift: migration có test mở DB ở phiên bản cũ rồi nâng cấp (`drift_dev` `SchemaVerifier`).
 - TtsEngine: test với `TtsBackend` giả trả PCM tổng hợp; không nạp model thật trong unit test.
+- Widget test có Drift (kinh nghiệm từ 1001bode, nơi lỗi này đã gây treo nhiều lần; US-05 tạo các helper dưới đây):
+  - Mở DB bằng `openTestDatabase()` hoặc `testDatabaseOverrides()` trong `test/support/test_database.dart` (stream đóng đồng bộ, không để lại timer).
+  - Gọi repository hay đọc DB trong `testWidgets` qua `runDb(tester, () => …)`; `await` thẳng một lời gọi Drift trên đồng hồ giả sẽ treo.
+  - Màn hình đọc stream Drift thì dùng `settle(tester)` (`test/support/layout_checks.dart`), không dùng `pumpAndSettle`.
+  - `test/flutter_test_config.dart` cho mỗi widget test tối đa 30 giây (Flutter mặc định 10 phút). Test treo sẽ báo `TimeoutException` kèm stack; đọc stack, đừng tăng timeout.
 
 ## Kiểm trên máy ảo hoặc thiết bị
 
@@ -56,17 +61,19 @@ Bảng trên là mặc định đề xuất. AC của story quyết định cu�
 | Lệnh | Việc |
 | --- | --- |
 | `android.py doctor` | Kiểm fvm/flutter, `adb`, máy ảo `LISTENSTUDIO_SERIAL` (mặc định `emulator-5554`), app đã scaffold. Chạy trước build. |
-| `android.py build` | `flutter pub get`, `flutter build apk --debug`, cài lên máy ảo. Bỏ qua khi dấu vân tay của `pubspec.yaml`, `pubspec.lock`, `.fvmrc`, `android/` không đổi và app đã cài. `--force` để build lại. |
-| `android.py integration` | Chọn test theo diff so với `origin/main` qua `integration_test/tests.json`, luôn kèm `smoke_test.dart`; chạy từng test bằng `flutter test integration_test/<tệp> -d <serial>`. Báo cáo ở `.agents/evidence/integration/report.json`. `--all` chạy bộ đầy đủ; truyền tên test để chạy riêng. |
+| `android.py build` | `flutter pub get`, `flutter build apk --debug --target-platform` theo ABI của thiết bị (`ro.product.cpu.abi`, máy ảo x86_64 là `android-x64`; ABI lạ thì build mọi ABI), cài lên máy ảo. `sherpa_onnx` có thư viện native cho mọi ABI nên APK đủ ABI rất lớn. Bỏ qua khi dấu vân tay của `pubspec.yaml`, `pubspec.lock`, `.fvmrc`, `android/` và ABI không đổi, app đã cài. `--force` để build lại. |
+| `android.py integration` | Chọn test theo diff so với `origin/main` qua `integration_test/tests.json`, luôn kèm `smoke_test.dart`; gộp các tệp vào `integration_test/bundle.g.dart` (tự sinh, tự xoá, không commit) để build, cài và mở app một lần. `--separate` build và mở app riêng cho từng tệp, dùng khi nghi test này ảnh hưởng test kia. Báo cáo ở `.agents/evidence/integration/report.json`. Chạy trước test đã hỏng ở lượt trước và test vừa sửa; dừng ở test hỏng đầu tiên và ghi các test chưa chạy vào `not_run`. `--keep-going` chạy hết dù có test hỏng. `--all` chạy bộ đầy đủ; truyền tên test để chạy riêng. |
 
 ```
-python3 scripts/agents/workflow.py run-check --id android-build --cmd "python3 scripts/agents/android.py build" --device emulator-5554 --build <head> --build-kind debug --artifact .agents/evidence/android-build.json --dir $W
-python3 scripts/agents/workflow.py run-check --id android-integration --cmd "python3 scripts/agents/android.py integration" --device emulator-5554 --build <head> --build-kind debug --runtime --artifact .agents/evidence/integration/report.json --dir $W
+python3 scripts/agents/workflow.py run-check --id android-build --cmd "python3 scripts/agents/android.py build" --device emulator-5554 --build <head> --build-kind development --artifact .agents/evidence/android-build.json --dir $W
+python3 scripts/agents/workflow.py run-check --id android-integration --cmd "python3 scripts/agents/android.py integration" --device emulator-5554 --build <head> --build-kind development --runtime --artifact .agents/evidence/integration/report.json --dir $W
 ```
 
+- Máy ảo dùng chung với dự án khác trên cùng máy: `build` và `integration` tự giữ khoá `~/.local/state/android-device.lock` (`device_lock.py`, giống hệt ở `listening-studio` và `1001bode`) và chờ tối đa 20 phút (`ANDROID_DEVICE_LOCK_WAIT`, tính bằng giây). `WAIT:` là đang chờ, không phải treo; `FAIL: emulator busy` là chưa chạy gì, chạy lại sau. Lệnh khác có build hoặc thao tác máy ảo (`flutter run`, `adb install`, `adb shell input`) phải đi qua `flock -o ~/.local/state/android-device.lock <lệnh>`. Không `adb kill-server`, không tắt hay wipe máy ảo.
+- Cấu hình riêng của máy (cổng ADB, serial) đặt ở `~/.config/listening-studio/android.env`, mỗi dòng `KEY=VALUE`; `android.py` tự đọc. Khi US-03 tạo `android/`, đặt `org.gradle.jvmargs` tối đa `-Xmx3G` vì máy dev còn chạy build của dự án khác.
 - Mỗi test có `expect` cho AC. Không dùng ảnh chụp màn hình làm bằng chứng.
 - Khởi động app bằng helper chung `integration_test/common/app.dart` (US-03 tạo), dùng DB trong bộ nhớ.
-- Test ngắn, mỗi tệp một nhóm AC. Tệp mới phải có mục trong `tests.json` (`test_android.py` kiểm việc này).
+- Test ngắn, mỗi tệp một nhóm AC. Tệp mới phải có mục trong `tests.json` (`test_android.py` kiểm việc này). Các tệp chạy chung một tiến trình app: dùng DB trong bộ nhớ hoặc thư mục tạm, trả lại mọi trạng thái toàn cục khi xong.
 - Story chỉ chạy test bị ảnh hưởng cộng `smoke`. Bộ đầy đủ chạy trước phát hành, hoặc tự động khi diff đụng `pubspec.*`, `.fvmrc`, `android/`, `lib/main.dart`, `lib/app/`, `integration_test/common/`.
 - Khi lỗi, đọc dòng tóm tắt (tên test, log). Chỉ mở log khi dòng đó không đủ để chẩn đoán. Không chạy lại test đã đạt khi không có thay đổi mới.
 - `android-integration` thuộc cổng phát hành; khi merge được hoãn có ghi lý do nếu chưa có máy ảo, không bao giờ ghi là đạt.

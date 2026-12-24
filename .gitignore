@@ -21,7 +21,7 @@ research/
 build/
 .flutter-plugins
 .flutter-plugins-dependencies
-.fvm/flutter_sdk
+.fvm/
 coverage/
 *.iml
 .idea/
@@ -33,3 +33,6 @@ android/key.properties
 *.p8
 *.key
 *.pem
+
+# Entry point android.py generates for one integration run
+/integration_test/bundle.g.dart
