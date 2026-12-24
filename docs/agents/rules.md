@@ -88,6 +88,7 @@ Mặc định `flatform=android`. Kiểm tra trên máy chủ (analyze, format, 
 ## Gate và dữ liệu chưa xác minh
 
 - Gate 1 (US-01) và Gate 2 (US-41) là điều kiện mở bước sau. Không mở story của Sprint 1 khi Gate 1 chưa có số liệu thật; không phát hành khi Gate 2 chưa đạt.
+- Ngoại lệ do chủ dự án quyết định ngày 2026-12-24: đo máy thật cho Gate 1 (US-01-AC1, US-01-AC3) làm sau; được merge US-01 và mở Sprint 1 trở đi, phát triển và kiểm trên máy ảo. Ngưỡng Gate 1 không đổi, phần đo là nợ `before_release`: không ghi là đạt, không tick US-01, không phát hành khi chưa đo. Model mặc định và ngưỡng chuyển model là tạm thời, đặt ở một chỗ để đổi được sau khi đo.
 - Số liệu RTF, RAM, thời gian tạo bài phải đo trên máy thật do chủ dự án cung cấp; không dùng số của máy ảo hay máy dev để tuyên bố đạt gate hoặc AC hiệu năng.
 - License espeak-ng và LAME theo kết luận của US-02. Không phát hành khi còn thành phần chưa có trong `docs/licenses.md`.
 - Mô hình giá và mã sản phẩm mua trong app (US-42) là quyết định của chủ dự án; không phát hành khi còn giá trị giữ chỗ.
