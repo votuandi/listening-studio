@@ -1,0 +1,29 @@
+name: tts_benchmark
+description: Spike US-01, đo Kokoro và Kitten bằng sherpa_onnx. Không phải mã app.
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.3
+
+dependencies:
+  device_info_plus: ^13.3.0
+  flutter:
+    sdk: flutter
+  just_audio: ^0.10.6
+  material_ui: ^1.1.0
+  path_provider: ^2.1.7
+  share_plus: ^13.3.1
+  sherpa_onnx: ^2.0.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  integration_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/models/
