@@ -1,7 +1,7 @@
 package com.listeningstudio.app
 
+import android.content.ContentResolver
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -17,16 +17,42 @@ import java.util.concurrent.Executors
  * Không ghi log lỗi vì thông báo có thể chứa tên tệp.
  */
 class OpenedFiles(private val context: Context, messenger: BinaryMessenger) {
+    /**
+     * Hàng đợi dùng chung trong tiến trình. Tệp không đi qua intent của MainActivity vì màn đó mở
+     * cho mọi app gọi thẳng, và Android gửi lại intent cũ khi mở từ màn đa nhiệm.
+     */
     companion object {
-        const val ACTION_OPEN_FILE = "com.listeningstudio.app.OPEN_FILE"
+        private val pending = ArrayDeque<Uri>()
+        private var current: OpenedFiles? = null
+
+        /** Trả về false khi [uri] không phải tệp do app khác chia sẻ. */
+        fun open(context: Context, uri: Uri): Boolean {
+            if (!isShared(context, uri)) return false
+            pending.add(uri)
+            current?.channel?.invokeMethod("opened", null)
+            return true
+        }
+
+        /**
+         * Chỉ nhận content:// của app khác. App đọc được mọi tệp của chính nó, nên nhận file://
+         * hay provider của mình là để app ngoài chỉ vào dữ liệu nội bộ.
+         */
+        private fun isShared(context: Context, uri: Uri): Boolean {
+            if (uri.scheme != ContentResolver.SCHEME_CONTENT) return false
+            // Android bỏ phần "<user>@" ở đầu khi tìm provider.
+            val authority = uri.authority?.substringAfterLast('@') ?: return false
+            // Provider của app khác có thể không thấy được (null); của chính app thì luôn thấy.
+            val provider = context.packageManager.resolveContentProvider(authority, 0)
+            return provider?.packageName != context.packageName
+        }
     }
 
     private val channel = MethodChannel(messenger, "listening_studio/opened_files")
-    private val pending = ArrayDeque<Uri>()
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
     init {
+        current = this
         channel.setMethodCallHandler { call, result ->
             when (call.method) {
                 "take" -> take((call.arguments as Number).toLong(), result)
@@ -35,16 +61,8 @@ class OpenedFiles(private val context: Context, messenger: BinaryMessenger) {
         }
     }
 
-    fun add(intent: Intent) {
-        if (intent.action != ACTION_OPEN_FILE) return
-        // Mở lại app từ màn đa nhiệm gửi lại intent cũ, tệp đó đã import rồi.
-        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
-        val uri = intent.clipData?.getItemAt(0)?.uri ?: return
-        pending.add(uri)
-        channel.invokeMethod("opened", null)
-    }
-
     fun close() {
+        if (current === this) current = null
         channel.setMethodCallHandler(null)
         worker.shutdown()
     }

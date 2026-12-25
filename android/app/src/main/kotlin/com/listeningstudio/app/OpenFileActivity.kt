@@ -13,15 +13,13 @@ class OpenFileActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val uri = intent.data
-        if (intent.action == Intent.ACTION_VIEW && uri != null) {
-            // Tệp nằm trong clipData, không nằm trong data, để Flutter không coi là đường dẫn màn hình.
-            val open = Intent(this, MainActivity::class.java)
-                .setAction(OpenedFiles.ACTION_OPEN_FILE)
-                .addFlags(
-                    Intent.FLAG_ACTIVITY_NEW_TASK or
-                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                        Intent.FLAG_ACTIVITY_SINGLE_TOP,
-                )
+        if (intent.action == Intent.ACTION_VIEW && uri != null && OpenedFiles.open(this, uri)) {
+            val open = Intent(this, MainActivity::class.java).addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP,
+            )
+            // Chỉ để quyền đọc còn hiệu lực sau khi màn này đóng; MainActivity không đọc clipData.
             open.clipData = ClipData.newRawUri(null, uri)
             try {
                 startActivity(Intent(open).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
