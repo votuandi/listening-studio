@@ -30,6 +30,10 @@ class NativeDeviceStorage implements DeviceStorage {
   @override
   Future<void> excludeFromBackup(String path) async {
     if (!Platform.isIOS) return;
-    await _channel.invokeMethod<void>('excludeFromBackup', path);
+    try {
+      await _channel.invokeMethod<void>('excludeFromBackup', path);
+    } on PlatformException {
+      // Không được làm app không mở nổi; lần mở sau đặt lại cờ.
+    }
   }
 }
