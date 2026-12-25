@@ -3,6 +3,7 @@
 import json
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 import android
@@ -130,6 +131,43 @@ class BundleTests(unittest.TestCase):
     def test_file_that_never_ran_is_reported_even_with_exit_0(self):
         _, not_run = self.results([("a_test.dart", "success"), ("b_test.dart", "success")], 0)
         self.assertEqual(not_run, ["c_test.dart"])
+
+
+GRADLE = """
+android { defaultConfig { applicationId = "com.x.app" }
+    productFlavors {
+        create("dev") {
+            dimension = "environment"
+            applicationIdSuffix = ".dev"
+        }
+        create("prod") {
+            dimension = "environment"
+        }
+    }
+}
+"""
+
+
+class FlavorTests(unittest.TestCase):
+    def test_default_flavor_comes_from_pubspec(self):
+        self.assertEqual(android.default_flavor("flutter:\n  default-flavor: dev\n"), "dev")
+        self.assertIsNone(android.default_flavor("flutter:\n  # default-flavor: dev\n  generate: true\n"))
+
+    def test_apk_name_follows_the_flavor(self):
+        self.assertTrue(android.apk_path("dev").endswith("/app-dev-debug.apk"))
+        self.assertTrue(android.apk_path(None).endswith("/app-debug.apk"))
+
+    def test_app_id_gets_only_its_own_flavor_suffix(self):
+        self.assertEqual(android.flavored_id(GRADLE, "dev"), "com.x.app.dev")
+        self.assertEqual(android.flavored_id(GRADLE, "prod"), "com.x.app")
+        self.assertEqual(android.flavored_id(GRADLE, None), "com.x.app")
+        self.assertIsNone(android.flavored_id("android {}", "dev"))
+
+    def test_installed_needs_the_exact_package(self):
+        with unittest.mock.patch.object(android, "sh") as sh:
+            sh.return_value.stdout = "package:com.x.app.dev\n"
+            self.assertTrue(android.installed("com.x.app.dev"))
+            self.assertFalse(android.installed("com.x.app"))
 
 
 class BuildTargetTests(unittest.TestCase):

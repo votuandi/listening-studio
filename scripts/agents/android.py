@@ -190,16 +190,43 @@ def fingerprint():
 
 
 def installed(app_id):
-    return app_id and app_id in sh(["adb", "-s", SERIAL, "shell", "pm", "list", "packages", app_id]).stdout
+    packages = sh(["adb", "-s", SERIAL, "shell", "pm", "list", "packages", app_id or ""]).stdout.split()
+    return bool(app_id) and f"package:{app_id}" in packages
+
+
+def default_flavor(pubspec):
+    """Flavor that `flutter build` uses without --flavor (pubspec `default-flavor`), or None."""
+    found = re.search(r"^\s+default-flavor:\s*([\w-]+)", pubspec, re.MULTILINE)
+    return found.group(1) if found else None
+
+
+def apk_path(flavor):
+    """Where `flutter build apk --debug` writes the APK for this flavor."""
+    return f"build/app/outputs/flutter-apk/app-{flavor + '-' if flavor else ''}debug.apk"
+
+
+def flavored_id(gradle, flavor):
+    """applicationId plus the flavor's applicationIdSuffix, from the Gradle file's text."""
+    found = re.search(r"applicationId\s*=?\s*[\"']([^\"']+)[\"']", gradle)
+    if not found:
+        return None
+    suffix = flavor and re.search(rf"\b{re.escape(flavor)}\b[\"')\s]*\{{[^}}]*?applicationIdSuffix\s*=?\s*[\"']([^\"']+)[\"']",
+                                  gradle)
+    return found.group(1) + (suffix.group(1) if suffix else "")
+
+
+def app_flavor():
+    path = ROOT / "pubspec.yaml"
+    return default_flavor(path.read_text(encoding="utf-8")) if path.exists() else None
 
 
 def app_id():
     for gradle in ("android/app/build.gradle.kts", "android/app/build.gradle"):
         path = ROOT / gradle
         if path.exists():
-            found = re.search(r"applicationId\s*=?\s*[\"']([^\"']+)[\"']", path.read_text(encoding="utf-8"))
+            found = flavored_id(path.read_text(encoding="utf-8"), app_flavor())
             if found:
-                return found.group(1)
+                return found
     return None
 
 
@@ -256,7 +283,7 @@ def build(args):
     log = LOGS / "android-build.log"
     with log.open("w", encoding="utf-8") as handle:
         steps = [[*flutter(), "pub", "get"], build_command(platform),
-                 ["adb", "-s", SERIAL, "install", "-r", "build/app/outputs/flutter-apk/app-debug.apk"]]
+                 ["adb", "-s", SERIAL, "install", "-r", apk_path(app_flavor())]]
         for step in steps:
             code = subprocess.run(step, cwd=ROOT, stdout=handle, stderr=subprocess.STDOUT).returncode
             if code:
