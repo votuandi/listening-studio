@@ -49,4 +49,22 @@ void main() {
     expect([...sorted.reversed]..sort(compareVietnamese), sorted);
     expect(compareVietnamese('Hotel', 'hotel'), 0);
   });
+
+  test('số xếp theo giá trị', () {
+    const sorted = [
+      '2 câu',
+      '10 câu',
+      'Bài nghe 14/12 – 1',
+      'Bài nghe 14/12 – 2',
+      'Bài nghe 14/12 – 10',
+      'Unit 0',
+      'Unit 05 – Hotel',
+      'Unit 5 – Market',
+      'Unit 12',
+      'Unit 99999999999999999999',
+      'Unit 100000000000000000000',
+      'Unit A',
+    ];
+    expect([...sorted.reversed]..sort(compareVietnamese), sorted);
+  });
 }

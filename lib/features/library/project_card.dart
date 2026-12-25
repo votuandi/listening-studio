@@ -5,6 +5,7 @@ import '../../app/theme/app_theme_extensions.dart';
 import '../../domain/project.dart';
 import '../../domain/project_summary.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../ui/app_pill.dart';
 import 'library_labels.dart';
 
 extension ProjectTypeIcon on ProjectType {
@@ -127,7 +128,7 @@ class _TypeIcon extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.small),
       ),
       child: SizedBox.square(
-        dimension: 48,
+        dimension: AppSize.iconTile,
         child: Icon(type.icon, color: foreground),
       ),
     );
@@ -142,8 +143,7 @@ class _StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final scheme = Theme.of(context).colorScheme;
     final colors = AppColors.of(context);
     final (label, background, foreground) = switch (status) {
       AudioStatus.notCreated => (
@@ -162,18 +162,10 @@ class _StatusBadge extends StatelessWidget {
         colors.onAudioStale,
       ),
     };
-    return DecoratedBox(
-      decoration: ShapeDecoration(
-        color: background,
-        shape: const StadiumBorder(),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-        child: Text(
-          label,
-          style: theme.textTheme.labelMedium!.copyWith(color: foreground),
-        ),
-      ),
+    return AppPill(
+      label: label,
+      background: background,
+      foreground: foreground,
     );
   }
 }

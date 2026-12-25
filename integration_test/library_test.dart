@@ -37,11 +37,14 @@ void main() {
     await tap(option('Đoạn văn'));
     await waitFor(tester, find.text('Soạn đoạn văn'));
     final title = tester
-        .widget<EditableText>(find.byType(EditableText))
+        .widget<EditableText>(find.byType(EditableText).first)
         .controller;
     expect(title.text, matches(r'^Bài nghe \d\d/\d\d – 1$'));
     expect(title.selection.textInside(title.text), title.text);
-    await tester.enterText(find.byType(EditableText), 'Unit 5 – Chợ sáng');
+    await tester.enterText(
+      find.byType(EditableText).first,
+      'Unit 5 – Chợ sáng',
+    );
     await tap(find.byType(BackButton));
     await waitFor(tester, find.text('Unit 5 – Chợ sáng'));
     expect(find.text('Chưa tạo audio'), findsOneWidget);

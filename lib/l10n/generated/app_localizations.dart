@@ -922,7 +922,7 @@ abstract class AppLocalizations {
   /// Mô tả khi thư viện chưa có bài và đang tải giọng
   ///
   /// In vi, this message translates to:
-  /// **'Tạo đoạn văn hoặc hội thoại đầu tiên. Bạn có thể soạn ngay trong lúc giọng đọc đang tải.'**
+  /// **'Tạo bài nghe đầu tiên. Bạn có thể soạn đoạn văn ngay trong lúc giọng đọc đang tải.'**
   String get libraryEmptyDownloadingMessage;
 
   /// Nút mở mẫu
@@ -1429,11 +1429,125 @@ abstract class AppLocalizations {
   /// **'Chưa lưu được tiêu đề, hãy sửa lại'**
   String get editorTitleNotSaved;
 
-  /// Tạm thời, bỏ khi có khung soạn (US-12, US-18)
+  /// Tạm thời ở bài hội thoại, bỏ khi có khung soạn (US-18)
   ///
   /// In vi, this message translates to:
   /// **'Bản này mới đặt được tiêu đề, chưa soạn được nội dung.'**
   String get editorContentUnavailable;
+
+  /// Nhãn trợ năng của khung soạn
+  ///
+  /// In vi, this message translates to:
+  /// **'Nội dung đoạn văn'**
+  String get editorBodyLabel;
+
+  /// Gợi ý trong khung soạn khi còn trống
+  ///
+  /// In vi, this message translates to:
+  /// **'Gõ hoặc dán đoạn văn tiếng Anh. Để một dòng trống giữa hai đoạn.'**
+  String get editorBodyHint;
+
+  /// Số đoạn và số câu của bài
+  ///
+  /// In vi, this message translates to:
+  /// **'{paragraphs} đoạn · {sentences} câu'**
+  String editorSentenceCount(int paragraphs, int sentences);
+
+  /// Số từ của bài
+  ///
+  /// In vi, this message translates to:
+  /// **'{words} từ'**
+  String editorWordCount(int words);
+
+  /// Thời lượng ước tính, ví dụ ~0:34
+  ///
+  /// In vi, this message translates to:
+  /// **'~{duration}'**
+  String editorDuration(String duration);
+
+  /// Cảnh báo khi bài quá dài, cũng là tooltip của nút Tạo âm thanh
+  ///
+  /// In vi, this message translates to:
+  /// **'Mỗi bài tối đa {max} từ. Hãy bớt {excess} từ để tạo được âm thanh.'**
+  String editorTooLong(int max, int excess);
+
+  /// Mọi chữ đã nằm trong máy
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tự lưu'**
+  String get editorSaved;
+
+  /// Có chữ chưa ghi vào máy
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang lưu…'**
+  String get editorSaving;
+
+  /// Lỗi ghi vào máy, cũng là tiêu đề hộp thoại khi rời màn
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa lưu được nội dung'**
+  String get editorNotSaved;
+
+  /// Hộp thoại khi rời màn soạn mà không lưu được
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy có thể đã hết chỗ trống. Nếu rời đi, phần vừa sửa có thể bị mất.'**
+  String get editorLeaveMessage;
+
+  /// Nút rời màn soạn dù chưa lưu
+  ///
+  /// In vi, this message translates to:
+  /// **'Vẫn rời đi'**
+  String get editorLeave;
+
+  /// Nút bỏ thay đổi vừa gõ
+  ///
+  /// In vi, this message translates to:
+  /// **'Hoàn tác'**
+  String get editorUndo;
+
+  /// Nút lấy lại thay đổi vừa hoàn tác
+  ///
+  /// In vi, this message translates to:
+  /// **'Làm lại'**
+  String get editorRedo;
+
+  /// Nhãn nút ⋮ ở màn soạn
+  ///
+  /// In vi, this message translates to:
+  /// **'Lựa chọn khác'**
+  String get editorMenu;
+
+  /// Nút chính ở màn soạn
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo âm thanh'**
+  String get editorCreateAudio;
+
+  /// Tooltip khi nút Tạo âm thanh bị tắt vì bài trống
+  ///
+  /// In vi, this message translates to:
+  /// **'Hãy nhập nội dung trước khi tạo âm thanh'**
+  String get editorCreateEmpty;
+
+  /// Tạm thời, bỏ khi tạo được bài nghe (US-23)
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản này chưa tạo được âm thanh'**
+  String get editorCreateUnavailable;
+
+  /// Mục trong menu ⋮ và tiêu đề màn xem các câu đã tách
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem trước dạng câu'**
+  String get sentencePreviewTitle;
+
+  /// Tiêu đề một nhóm câu
+  ///
+  /// In vi, this message translates to:
+  /// **'Đoạn {number}'**
+  String sentencePreviewParagraph(int number);
 
   /// Tiêu đề khi không đọc được bài
   ///

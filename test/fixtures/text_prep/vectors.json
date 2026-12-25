@@ -1,0 +1,166 @@
+[
+  {
+    "input": "Mr. Smith arrived at 7 a.m. on Monday.",
+    "sentences": [
+      "Mr. Smith arrived at 7 a.m. on Monday."
+    ]
+  },
+  {
+    "input": "We met Dr. Lee and Mrs. Brown. They live near St. Paul's.",
+    "sentences": [
+      "We met Dr. Lee and Mrs. Brown.",
+      "They live near St. Paul's."
+    ]
+  },
+  {
+    "input": "The shop opens at 9 a.m. It closes at 5 p.m. every day.",
+    "sentences": [
+      "The shop opens at 9 a.m.",
+      "It closes at 5 p.m. every day."
+    ],
+    "note": "Viết tắt vừa kết thúc câu"
+  },
+  {
+    "input": "It costs £2.50 a box. A bag is 3.5 kg.",
+    "sentences": [
+      "It costs £2.50 a box.",
+      "A bag is 3.5 kg."
+    ]
+  },
+  {
+    "input": "Bring fruit, e.g. apples, i.e. something fresh.",
+    "sentences": [
+      "Bring fruit, e.g. apples, i.e. something fresh."
+    ]
+  },
+  {
+    "input": "Look at No. 5 on page 12. No. It is not there.",
+    "sentences": [
+      "Look at No. 5 on page 12.",
+      "No.",
+      "It is not there."
+    ]
+  },
+  {
+    "input": "Well... maybe. I waited... Then he left…  Nobody came.",
+    "sentences": [
+      "Well... maybe.",
+      "I waited...",
+      "Then he left…",
+      "Nobody came."
+    ]
+  },
+  {
+    "input": "“Is it far?” she asked. “No!” It was close.",
+    "sentences": [
+      "“Is it far?” she asked.",
+      "“No!”",
+      "It was close."
+    ]
+  },
+  {
+    "input": "He said, \"I am late.\" Then he ran (very fast.) Nobody saw.",
+    "sentences": [
+      "He said, \"I am late.\"",
+      "Then he ran (very fast.)",
+      "Nobody saw."
+    ]
+  },
+  {
+    "input": "Really?! Yes. ok. fine",
+    "sentences": [
+      "Really?!",
+      "Yes.",
+      "ok.",
+      "fine"
+    ],
+    "note": "Giáo viên gõ thiếu chữ hoa"
+  },
+  {
+    "input": "1. What is your name? 2. Where do you live? A. London B. Paris",
+    "sentences": [
+      "1. What is your name?",
+      "2. Where do you live?",
+      "A. London B. Paris"
+    ],
+    "note": "Số thứ tự câu hỏi không phải một câu"
+  },
+  {
+    "input": "She was born in 1999. He was born in 2001.",
+    "sentences": [
+      "She was born in 1999.",
+      "He was born in 2001."
+    ]
+  },
+  {
+    "input": "J. K. Rowling wrote it. So do I. We agree.",
+    "sentences": [
+      "J. K. Rowling wrote it.",
+      "So do I.",
+      "We agree."
+    ]
+  },
+  {
+    "input": "My name is Tom and I live\nin York. I have\n12 cows,\nMax and a dog.\nBye",
+    "sentences": [
+      "My name is Tom and I live\nin York.",
+      "I have",
+      "12 cows,\nMax and a dog.",
+      "Bye"
+    ],
+    "note": "Xuống dòng là hết câu, trừ khi dòng sau viết thường hoặc dòng trước hết bằng dấu phẩy"
+  },
+  {
+    "input": "Unit 5\nMy name is Tom.",
+    "sentences": [
+      "Unit 5",
+      "My name is Tom."
+    ],
+    "note": "Tiêu đề không có dấu chấm"
+  },
+  {
+    "input": "First one.\n\nSecond one.\n \n\nThird.",
+    "sentences": [
+      "First one.",
+      "Second one.",
+      "Third."
+    ]
+  },
+  {
+    "input": "Hello there. *** Goodbye. ---",
+    "sentences": [
+      "Hello there.",
+      "*** Goodbye. ---"
+    ],
+    "note": "Ký hiệu đứng riêng không thành câu"
+  },
+  {
+    "input": "Visit www.bbc.co.uk now. Bye.",
+    "sentences": [
+      "Visit www.bbc.co.uk now.",
+      "Bye."
+    ]
+  },
+  {
+    "input": "Bạn tên gì? Ông ấy ở Huế. đúng",
+    "sentences": [
+      "Bạn tên gì?",
+      "Ông ấy ở Huế.",
+      "đúng"
+    ]
+  },
+  {
+    "input": "***",
+    "sentences": [
+      "***"
+    ]
+  },
+  {
+    "input": " \n\n ",
+    "sentences": []
+  },
+  {
+    "input": "",
+    "sentences": []
+  }
+]

@@ -87,14 +87,22 @@ Mục tiêu: giáo viên tạo được bài nghe dạng đoạn văn bằng cá
   - Danh sách, tìm, lọc theo loại, sắp xếp, tạo bài và màn soạn tối thiểu (chỉ sửa tiêu đề) đã có. Còn nợ máy thật (`before_release`): cuộn 200 bài trên máy Android và iOS thật.
   - Nhãn audio luôn là "Chưa tạo audio" vì chưa có pipeline; US-23 điền `ProjectSummary.audioStatus`, lúc đó thẻ mới có nút nghe. Menu ⋮ trên thẻ chờ US-38.
   - Bảng ＋ chưa có hai nút "bắt đầu từ file" và mô tả chưa nhắc tới import như mockup B01, L02; thêm lại ở US-13, US-14, US-19.
-  - US-12 và US-18 thay phần thân của `lib/features/editor/editor_screen.dart` và bỏ chuỗi `editorContentUnavailable`.
-  - Thời lượng trên thẻ tính 150 từ/phút ở tốc độ 1×, chưa trừ tag và chưa theo tốc độ của bài (US-12, US-26 dùng chung `estimateDuration`).
+  - US-18 thay `_DialogueEditor` trong `lib/features/editor/editor_screen.dart`, bỏ chuỗi `editorContentUnavailable` và cho `libraryEmptyDownloadingMessage` nhắc cả hội thoại.
+  - Thời lượng trên thẻ và ở màn soạn tính 150 từ/phút ở tốc độ 1×, chưa trừ tag (US-27). Bài chưa có tuỳ chỉnh tốc độ; US-26 thêm tốc độ vào `estimateDuration`, dùng chung hai chỗ.
   - Sửa nhân vật hay lượt thoại nay đổi `projects.updated_at` ngay trong repository.
 - [ ] [US-12](stories/US-12.md) Editor đoạn văn (5 SP, Must)
+  - Khung soạn tự lưu, số liệu, xem trước dạng câu, giới hạn 5.000 từ và hoàn tác/làm lại đã có. Còn nợ máy thật (`before_release`): gõ mượt trong bài 5.000 từ, và tắt app từ màn đa nhiệm ngay sau khi gõ, trên Android và iOS.
+  - Tự lưu trong vòng 1 giây sau khi gõ, kể cả khi gõ liên tục, khi rời màn và khi app rời tiền cảnh. App sập đúng lúc đang gõ thì mất tối đa khoảng 1 giây chữ cuối.
+  - Góp ý nhỏ từ review, chưa sửa: gõ Telex làm chuỗi ngắn lại (`aa` → `â`) bị `TextHistory` coi là xoá nên bước hoàn tác vụn; dán trong nửa giây sau khi gõ thì gộp chung một bước. Mở menu ⋮ đúng lúc đang chờ lưu để rời màn thì `pop()` đóng menu thay vì màn soạn.
+  - Bài mới đặt con trỏ ở khung soạn theo journey US-12; journey US-11 muốn tiêu đề được chọn sẵn, nên chạm vào tiêu đề lần đầu sẽ chọn cả để gõ đè.
+  - Nút "Tạo âm thanh" khi bấm được chỉ báo bản này chưa tạo được âm thanh; US-23 nối vào pipeline và bỏ chuỗi `editorCreateUnavailable`.
+  - Phần của mockup E01 chờ story khác: mục Import file trong ⋮ (US-13), thẻ người đọc, nút cài đặt bài (US-26), nút chèn tag và gạch chân cách đọc (US-16, US-27).
+  - Mỗi đoạn là một dòng `segments`, giữ cả dòng trống ở cuối; đọc và ghi qua `SegmentRepository.readPassage`/`savePassage`.
 - [ ] [US-13](stories/US-13.md) Import .txt (2 SP, Must)
 - [ ] [US-14](stories/US-14.md) Import .docx (3 SP, Must)
 - [ ] [US-15](stories/US-15.md) Xử lý file không hỗ trợ và file lỗi (1 SP, Must)
 - [ ] [US-16](stories/US-16.md) Text normalizer và tách câu (5 SP, Must)
+  - US-12 đã đưa `splitParagraphs`, `splitSentences` vào `packages/text_prep` cùng `vectors.json` (mới có `input`, `sentences`). Còn lại: cắt câu dài, chuẩn hoá, `explain(text)`, và các chỗ tách chưa chắc: `"Where are you?" Anna asked.` đang tách làm hai, `at 9 a.m. Monday` và `the U.S. Army` cũng vậy; `Plan B. Then` thì không tách; dấu chấm dính liền tag hay chữ sau (`animals.[pause 2] We`) không tách; `[pause 2]` đứng riêng một dòng hiện thành một câu trong xem trước (cùng US-27).
   - Việc từ US-08: tên Việt không dấu hay gặp trong đề (Anh, Huong, Tuan, Ngoc, Khanh, Hieu…) phải đọc được, cần từ điển riêng. Hiện engine báo lỗi cả câu khi có một từ lạ; US-16 phải để câu vẫn đọc được mà vẫn báo từ lạ cho giáo viên, không bỏ qua im lặng.
   - Lỗi đã biết từ review US-02, sửa khi đưa G2P vào `packages/text_prep`:
     - `He said "A car is here."` đọc mạo từ "A" thành tên chữ cái.

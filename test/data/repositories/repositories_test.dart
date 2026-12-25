@@ -196,6 +196,60 @@ void main() {
       expect(await projects.findById(other.id), other);
     });
 
+    test('lưu đoạn văn giữ đúng từng ký tự, chỉ ghi đoạn đã đổi', () async {
+      final project = await newProject();
+      final other = await newProject('Khác');
+      final segments = SegmentRepository(db, clock: clock);
+      await segments.savePassage(other.id, 'Khác.');
+
+      for (final text in [
+        'One.\n\nTwo.\n \n\n  Three.\n\n',
+        '\n\nOne.\nHai dòng.\r\n\r\nTwo.',
+        ' \n\n',
+        'Chợ “sáng” 😀',
+        '',
+      ]) {
+        now = now.add(const Duration(minutes: 1));
+        expect(await segments.savePassage(project.id, text), isTrue);
+        expect(await segments.readPassage(project.id), text);
+        expect((await projects.findById(project.id))!.updatedAt, now);
+      }
+      expect(await segments.getByProject(project.id), isEmpty);
+      expect(await segments.readPassage(other.id), 'Khác.');
+
+      await segments.savePassage(project.id, 'One.\n\nTwo.\n\nThree.');
+      final before = await segments.getByProject(project.id);
+      expect([for (final s in before) s.paragraphIndex], [0, 1, 2]);
+      await segments.savePassage(project.id, 'One.\n\nTwo!\n\nThree.\n\n4');
+      final after = await segments.getByProject(project.id);
+      expect(
+        [for (final s in after.take(3)) s.id],
+        [for (final s in before) s.id],
+      );
+      expect(after[1].content, 'Two!\n\n');
+      expect(after.last.paragraphIndex, 3);
+    });
+
+    test('đoạn thêm từ nơi khác vẫn cách nhau một dòng trống', () async {
+      final project = await newProject();
+      final segments = SegmentRepository(db, clock: clock);
+      await segments.create(projectId: project.id, content: 'One.');
+      await segments.create(projectId: project.id, content: 'Two.\n');
+      await segments.create(projectId: project.id, content: 'Three.');
+      expect(
+        await segments.readPassage(project.id),
+        'One.\n\nTwo.\n\n\nThree.',
+      );
+    });
+
+    test('lưu đoạn văn của bài đã xoá trả về false', () async {
+      final project = await newProject();
+      await projects.delete(project.id);
+      final segments = SegmentRepository(db, clock: clock);
+      expect(await segments.savePassage(project.id, 'One.'), isFalse);
+      expect(await segments.getByProject(project.id), isEmpty);
+    });
+
     test('sửa bài đã xoá trả về false', () async {
       final project = await newProject();
       await projects.delete(project.id);

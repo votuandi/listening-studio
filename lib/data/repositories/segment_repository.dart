@@ -1,5 +1,7 @@
 import 'package:drift/drift.dart';
+import 'package:text_prep/text_prep.dart';
 
+import '../../domain/passage.dart';
 import '../../domain/segment.dart';
 import '../database.dart';
 import 'project_repository.dart';
@@ -71,6 +73,54 @@ class SegmentRepository {
       await touchProject(_db, segment.projectId, _clock());
     }
   });
+
+  /// Văn bản của một bài đoạn văn, đúng từng ký tự như lúc lưu.
+  Future<String> readPassage(int projectId) async => joinParagraphs([
+    for (final segment in await getByProject(projectId)) segment.content,
+  ]);
+
+  /// Lưu văn bản, mỗi đoạn một dòng; đoạn không đổi thì không ghi lại. Trả về
+  /// false khi bài không còn.
+  Future<bool> savePassage(int projectId, String text) =>
+      _db.transaction(() async {
+        if (!await touchProject(_db, projectId, _clock())) return false;
+        final paragraphs = splitParagraphs(text);
+        final old = await getByProject(projectId);
+        await _db.batch((batch) {
+          for (final (i, content) in paragraphs.indexed) {
+            if (i >= old.length) {
+              batch.insert(
+                _db.segments,
+                SegmentsCompanion.insert(
+                  projectId: projectId,
+                  content: content,
+                  order: i,
+                  paragraphIndex: i,
+                ),
+              );
+            } else if (old[i].copyWith(
+                  content: content,
+                  order: i,
+                  paragraphIndex: i,
+                ) !=
+                old[i]) {
+              batch.update(
+                _db.segments,
+                SegmentsCompanion(
+                  content: Value(content),
+                  order: Value(i),
+                  paragraphIndex: Value(i),
+                ),
+                where: (s) => s.id.equals(old[i].id),
+              );
+            }
+          }
+          for (final segment in old.skip(paragraphs.length)) {
+            batch.deleteWhere(_db.segments, (s) => s.id.equals(segment.id));
+          }
+        });
+        return true;
+      });
 
   SimpleSelectStatement<$SegmentsTable, Segment> _byProject(int projectId) =>
       _db.select(_db.segments)
