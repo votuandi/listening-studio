@@ -367,6 +367,23 @@ void main() {
     expect(service.status, isA<VoicePackReady>());
   });
 
+  test('gói hỏng: tác vụ cũ chạy lại không đè lên thông báo lỗi', () async {
+    loadManifest = () async => manifest(sha: '0' * 64);
+    await request();
+    await finish();
+    final seen = <VoicePackStatus>[];
+    service.changes.listen(seen.add);
+
+    transfer
+      ..state(TransferState.waiting)
+      ..state(TransferState.running)
+      ..progress(0.3)
+      ..state(TransferState.done);
+    await pumpEventQueue();
+    expect(seen, isEmpty);
+    expect(service.status, failed(VoicePackError.corrupted));
+  });
+
   test('hết dung lượng: chưa tải gì, báo đúng số MB còn thiếu', () async {
     final required = _bytes.length + 3000000;
     storage.free = required - 1500001;
@@ -425,6 +442,17 @@ void main() {
         expect(transfer.started, hasLength(starts));
       });
     }
+
+    test('hệ thống đã bỏ tác vụ, không còn phần dở: tải lại từ đầu', () async {
+      await request();
+      transfer
+        ..progress(0.4)
+        ..saved = null
+        ..canResume = false;
+      await restart();
+      expect(transfer.started, hasLength(2));
+      expect(transfer.started.toSet(), hasLength(2));
+    });
 
     test('đã tải xong lúc app đóng thì cài luôn', () async {
       await request();

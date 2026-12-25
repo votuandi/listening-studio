@@ -59,6 +59,8 @@ abstract interface class ModelTransfer {
   /// Tải tiếp từ chỗ dừng. `false` khi không còn phần tải dở để nối.
   Future<bool> resume(String taskId);
   Future<void> cancel(String taskId);
+
+  /// Trạng thái gần nhất, `null` khi hệ thống không còn giữ tác vụ.
   Future<TransferState?> find(String taskId);
 
   /// `false` thì hệ điều hành chỉ tải qua Wi-Fi, kể cả khi app chạy nền.
@@ -122,7 +124,9 @@ class BackgroundModelTransfer implements ModelTransfer {
         taskStatusCallback: _onStatus,
         taskProgressCallback: _onProgress,
       );
-    await _downloader.start();
+    // Plugin so DB với hàng đợi của hệ thống sau 5 giây; tác vụ tải xong đúng lúc
+    // đó bị tưởng là đã mất và tải lại từ đầu. [find] tự nhận ra tác vụ đã mất.
+    await _downloader.start(doRescheduleKilledTasks: false);
   }
 
   void _onStatus(TaskStatusUpdate update) => _updates.add(
@@ -212,8 +216,18 @@ class BackgroundModelTransfer implements ModelTransfer {
   @override
   Future<TransferState?> find(String taskId) async {
     await open();
+    // Hỏi hệ thống trước DB: tải xong giữa hai lần đọc thì DB đã ghi là xong.
+    final alive = await _downloader.taskForId(taskId) != null;
     final record = await _downloader.database.recordForId(taskId);
-    return record == null ? null : _state(record.status, record.exception);
+    if (record == null) return null;
+    final active = switch (record.status) {
+      TaskStatus.enqueued ||
+      TaskStatus.running ||
+      TaskStatus.waitingToRetry => true,
+      _ => false,
+    };
+    if (active && !alive) return null;
+    return _state(record.status, record.exception);
   }
 
   Future<Task?> _task(String taskId) async {

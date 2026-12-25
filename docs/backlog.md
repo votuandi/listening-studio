@@ -52,6 +52,7 @@ Mục tiêu: app tải được model về, đọc được một câu bất k�
   - Còn nợ máy thật (`before_release`): tải khi tắt màn hình, tắt hẳn app giữa lúc tải rồi mở lại (mới có test với trình tải giả), tắt và bật Wi-Fi giữa chừng trên máy có SIM, và toàn bộ phần iOS (tải nền, cờ không sao lưu iCloud, thông báo).
   - Còn nợ máy thật (`before_release`): cờ `requiresWiFi` khi máy đang dùng 4G thật, với plugin tải thật.
   - Chưa đồng ý dùng dữ liệu di động thì chỉ tải qua Wi-Fi, kể cả khi đang tải mà rớt sang 4G; thẻ ghi "Tạm dừng – chờ mạng · cần Wi-Fi", bấm vào để đổi ý.
+  - Đã sửa: gói tải xong đúng khoảng 5 giây sau khi mở app bị `background_downloader` tưởng là đã mất và tải lại từ đầu (thừa dữ liệu, sót tệp tạm, đè thông báo "File tải về bị hỏng"). App tắt bước tự chạy lại của plugin (`doRescheduleKilledTasks: false`) và tự tải lại khi hệ thống đã bỏ tác vụ. Chưa kiểm trên iOS.
   - Trước khi lên App Store: `background_downloader` có mã đụng tới thư viện ảnh (tắt bằng biến môi trường `BYPASS_PERMISSION_IOS…` lúc build, hoặc khai báo trong `Info.plist`), và đọc dung lượng trống cần khai báo trong privacy manifest.
   - Việc cho story sau: US-08 lấy thư mục model từ `ModelStore.directory`; US-10 thêm tải gói thứ hai, xoá gói và cập nhật phiên bản (cài bản mới đã tự xoá bản cũ).
 - [ ] [US-08](stories/US-08.md) TTS Engine service (isolate, queue, huỷ) (5 SP, Must)
