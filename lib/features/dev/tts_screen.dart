@@ -13,6 +13,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_button.dart';
 import '../../ui/app_text_field.dart';
 
+const _sampleText = 'Hello, my name is Anna.';
 const _stressCount = 50;
 
 const _stressSentences = [
@@ -38,7 +39,7 @@ class TtsScreen extends ConsumerStatefulWidget {
 }
 
 class _TtsScreenState extends ConsumerState<TtsScreen> {
-  final _text = TextEditingController(text: 'Hello, my name is Anna.');
+  final _text = TextEditingController(text: _sampleText);
   final _rows = [for (var i = 0; i < _stressCount; i++) i];
   late final TtsEngine _engine = ref.read(ttsEngineProvider);
   String _voiceId = 'bf_emma';
