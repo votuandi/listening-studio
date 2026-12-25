@@ -57,7 +57,8 @@ Mục tiêu: app tải được model về, đọc được một câu bất k�
 - [ ] [US-08](stories/US-08.md) TTS Engine service (isolate, queue, huỷ) (5 SP, Must)
   - `TtsEngine` (`lib/core/tts/`), backend Kokoro và Kitten, và trang `/dev/tts` (mở từ tab Cài đặt của bản dev) đã có. Cách chạy với gói model cục bộ: `docs/model-manifest.md`.
   - Còn nợ máy thật (`before_release`): đo 60 fps bằng DevTools khi chạy stress test (AC2), RTF, RAM trước và sau khi giải phóng model, và việc giải phóng khi app ở nền quá 5 phút. Chưa chạy trên iOS.
-  - Cần chủ dự án biết: hệ điều hành có thể đóng băng app ở nền (iOS, Android 11 trở lên), khi đó hẹn giờ 5 phút không chạy nên RAM của model chưa được trả. App quay lại sau hạn thì luôn giải phóng rồi nạp lại ở câu kế tiếp; máy báo thiếu bộ nhớ mà engine đang rảnh thì giải phóng ngay.
+  - Cần chủ dự án biết: hệ điều hành có thể đóng băng app ở nền (iOS, Android 11 trở lên), khi đó hẹn giờ 5 phút không chạy nên RAM của model chưa được trả. App quay lại sau hạn thì luôn giải phóng rồi nạp lại ở câu kế tiếp.
+  - Chạy tay trên máy ảo Android (commit 2f6a7fc, model Kitten, không có trong integration test vì test không tự bấm Home được): bấm Home rồi quay lại 3 lần thì model chỉ nạp 1 lần (trước khi sửa là 4 lần). Ở nền 5,5 phút thì hệ điều hành đã đóng băng app: model chỉ được giải phóng lúc app được đánh thức, không phải đúng phút thứ 5.
   - Integration test chứng minh trình phát chạy hết câu trên máy ảo, không chứng minh nghe đúng; cần người nghe thử ở `/dev/tts`.
   - App ở nền mà đang tạo bài thì không giải phóng model; 5 phút tính lại từ khi đọc xong câu cuối.
   - Huỷ: câu đang đọc chạy hết và trả về đủ, các câu sau báo huỷ. Engine không ghi cache; US-24 chỉ ghi âm thanh engine trả về.
@@ -131,6 +132,7 @@ Mục tiêu: app chạy ổn định trên máy yếu, giấy tờ license đầ
 - [ ] [US-37](stories/US-37.md) Fallback TTS hệ điều hành và phát hiện máy yếu (5 SP, Should)
 - [ ] [US-38](stories/US-38.md) Nhân bản, đổi tên, xoá project (2 SP, Should)
 - [ ] [US-39](stories/US-39.md) Tối ưu hiệu năng và dung lượng (3 SP, Must)
+  - Từ US-08: engine TTS không nhả model theo `didHaveMemoryPressure`, vì Flutter trên Android gửi tín hiệu này mỗi lần bấm Home (`TRIM_MEMORY_UI_HIDDEN`), có lúc trước cả `hidden`. Đã thử trên máy ảo: 3 lần bấm Home làm nạp lại model 3 lần. Muốn nhả khi thiếu bộ nhớ thật thì phải chuyển level của `onTrimMemory` từ native sang.
 - [ ] [US-40](stories/US-40.md) Màn Giới thiệu, giấy phép mã nguồn mở, điều khoản (2 SP, Must)
 - [ ] [US-41](stories/US-41.md) QA regression và beta test (5 SP, Must)
   - Gate 2: crash-free ≥ 99,5% trong tuần beta, ≥ 5 giáo viên phản hồi, 0 bug P0/P1. Chưa đạt thì không phát hành.
