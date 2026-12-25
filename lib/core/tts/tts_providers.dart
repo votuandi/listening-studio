@@ -45,9 +45,21 @@ final ttsEngineProvider = Provider<TtsEngine>((ref) {
     onHide: engine.enterBackground,
     onShow: engine.enterForeground,
   );
+  final memory = _MemoryPressureObserver(engine.handleMemoryPressure);
+  WidgetsBinding.instance.addObserver(memory);
   ref.onDispose(() {
     lifecycle.dispose();
+    WidgetsBinding.instance.removeObserver(memory);
     engine.close();
   });
   return engine;
 });
+
+class _MemoryPressureObserver with WidgetsBindingObserver {
+  _MemoryPressureObserver(this._onPressure);
+
+  final VoidCallback _onPressure;
+
+  @override
+  void didHaveMemoryPressure() => _onPressure();
+}

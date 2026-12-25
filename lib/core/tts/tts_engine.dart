@@ -21,10 +21,17 @@ typedef ResolveTtsBackend = Future<TtsBackendSpec> Function(String voiceId);
 /// Dịch vụ TTS của app. Model nằm trong một isolate riêng, nạp ở lần gọi đầu và
 /// giữ lại; mỗi lúc chỉ đọc một câu, các câu khác chờ trong hàng đợi.
 class TtsEngine {
-  TtsEngine(this._resolve, {this._releaseAfter = ttsReleaseAfter});
+  TtsEngine(
+    this._resolve, {
+    this._releaseAfter = ttsReleaseAfter,
+    this._now = DateTime.now,
+  });
 
   final ResolveTtsBackend _resolve;
   final Duration _releaseAfter;
+
+  /// Giờ thật, vẫn chạy khi hệ điều hành đóng băng app; [Timer] thì không.
+  final DateTime Function() _now;
 
   final _queues = [for (final _ in TtsPriority.values) Queue<_Request>()];
   final _cancelledJobs = <String>{};
@@ -32,6 +39,7 @@ class TtsEngine {
   Future<void> _releasing = Future.value();
   Future<void>? _pumping;
   Timer? _releaseTimer;
+  DateTime? _releaseAt;
   bool _inBackground = false;
   bool _closed = false;
 
@@ -75,16 +83,27 @@ class TtsEngine {
     _scheduleRelease();
   }
 
+  /// App trở lại. Đã quá hạn thì luôn giải phóng, kể cả khi app bị đóng băng
+  /// nên hẹn giờ chưa kịp chạy: kết quả không phụ thuộc việc nào tới trước.
   void enterForeground() {
+    final releaseAt = _releaseAt;
     _inBackground = false;
     _scheduleRelease();
+    if (releaseAt != null && !_now().isBefore(releaseAt)) _release();
+  }
+
+  /// Máy thiếu bộ nhớ: giải phóng ngay nếu không có câu nào đang đọc hay chờ.
+  void handleMemoryPressure() {
+    if (_pumping != null) return;
+    _cancelRelease();
+    _release();
   }
 
   Future<void> close() async {
     _closed = true;
     _failQueued((_) => true);
     await _pumping;
-    _releaseTimer?.cancel();
+    _cancelRelease();
     await _release();
   }
 
@@ -99,7 +118,7 @@ class TtsEngine {
   }
 
   Future<void> _pump() async {
-    _releaseTimer?.cancel();
+    _cancelRelease();
     while (true) {
       final queue = _queues.where((queue) => queue.isNotEmpty).firstOrNull;
       if (queue == null) break;
@@ -132,10 +151,16 @@ class TtsEngine {
   }
 
   void _scheduleRelease() {
-    _releaseTimer?.cancel();
+    _cancelRelease();
     if (_inBackground && _pumping == null && _worker != null) {
+      _releaseAt = _now().add(_releaseAfter);
       _releaseTimer = Timer(_releaseAfter, _release);
     }
+  }
+
+  void _cancelRelease() {
+    _releaseTimer?.cancel();
+    _releaseAt = null;
   }
 
   Future<void> _release() {

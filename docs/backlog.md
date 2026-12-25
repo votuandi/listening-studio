@@ -56,7 +56,9 @@ Mục tiêu: app tải được model về, đọc được một câu bất k�
   - Việc cho story sau: US-08 lấy thư mục model từ `ModelStore.directory`; US-10 thêm tải gói thứ hai, xoá gói và cập nhật phiên bản (cài bản mới đã tự xoá bản cũ).
 - [ ] [US-08](stories/US-08.md) TTS Engine service (isolate, queue, huỷ) (5 SP, Must)
   - `TtsEngine` (`lib/core/tts/`), backend Kokoro và Kitten, và trang `/dev/tts` (mở từ tab Cài đặt của bản dev) đã có. Cách chạy với gói model cục bộ: `docs/model-manifest.md`.
-  - Còn nợ máy thật (`before_release`): đo 60 fps bằng DevTools khi chạy stress test (AC2), RTF, RAM trước và sau khi giải phóng model, và việc giải phóng khi app ở nền quá 5 phút. Hệ điều hành có thể đóng băng app ở nền (iOS, Android 11 trở lên), khi đó hẹn giờ không chạy và model chỉ mất khi hệ thống dừng app. Chưa chạy trên iOS.
+  - Còn nợ máy thật (`before_release`): đo 60 fps bằng DevTools khi chạy stress test (AC2), RTF, RAM trước và sau khi giải phóng model, và việc giải phóng khi app ở nền quá 5 phút. Chưa chạy trên iOS.
+  - Cần chủ dự án biết: hệ điều hành có thể đóng băng app ở nền (iOS, Android 11 trở lên), khi đó hẹn giờ 5 phút không chạy nên RAM của model chưa được trả. App quay lại sau hạn thì luôn giải phóng rồi nạp lại ở câu kế tiếp; máy báo thiếu bộ nhớ mà engine đang rảnh thì giải phóng ngay.
+  - Integration test chứng minh trình phát chạy hết câu trên máy ảo, không chứng minh nghe đúng; cần người nghe thử ở `/dev/tts`.
   - App ở nền mà đang tạo bài thì không giải phóng model; 5 phút tính lại từ khi đọc xong câu cuối.
   - Huỷ: câu đang đọc chạy hết và trả về đủ, các câu sau báo huỷ. Engine không ghi cache; US-24 chỉ ghi âm thanh engine trả về.
   - Từ không có cách đọc (tên Việt có dấu, chữ số) làm cả câu báo lỗi kèm danh sách từ, không bỏ qua im lặng. Câu trên 500 âm vị bị từ chối vì Kitten làm sập app từ khoảng 505.
@@ -76,6 +78,7 @@ Mục tiêu: giáo viên tạo được bài nghe dạng đoạn văn bằng cá
 - [ ] [US-14](stories/US-14.md) Import .docx (3 SP, Must)
 - [ ] [US-15](stories/US-15.md) Xử lý file không hỗ trợ và file lỗi (1 SP, Must)
 - [ ] [US-16](stories/US-16.md) Text normalizer và tách câu (5 SP, Must)
+  - Việc từ US-08: tên Việt không dấu hay gặp trong đề (Anh, Huong, Tuan, Ngoc, Khanh, Hieu…) phải đọc được, cần từ điển riêng. Hiện engine báo lỗi cả câu khi có một từ lạ; US-16 phải để câu vẫn đọc được mà vẫn báo từ lạ cho giáo viên, không bỏ qua im lặng.
   - Lỗi đã biết từ review US-02, sửa khi đưa G2P vào `packages/text_prep`:
     - `He said "A car is here."` đọc mạo từ "A" thành tên chữ cái.
     - Chữ dạng NFD (dán từ máy Apple) phải được chuẩn hoá NFC trước G2P.

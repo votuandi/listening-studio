@@ -40,10 +40,12 @@ void main() {
   TtsEngine engineOf(
     FutureOr<TtsBackendSpec> Function(String voiceId) resolve, {
     Duration releaseAfter = ttsReleaseAfter,
+    DateTime Function() now = DateTime.now,
   }) {
     final engine = TtsEngine(
       (voiceId) async => resolve(voiceId),
       releaseAfter: releaseAfter,
+      now: now,
     );
     addTearDown(engine.close);
     return engine;
@@ -132,6 +134,55 @@ void main() {
       expect(events, isNot(contains('dispose fake')));
     });
 
+    // Đồng hồ giả chạy, Timer 5 phút thật thì không: giống app bị đóng băng.
+    for (final (away, released) in [
+      (const Duration(minutes: 4, seconds: 59), false),
+      (const Duration(minutes: 5), true),
+      (const Duration(hours: 2), true),
+    ]) {
+      test(
+        'bị đóng băng ở nền $away: '
+        '${released ? 'luôn giải phóng' : 'giữ model'} khi quay lại',
+        () async {
+          var now = DateTime(2026);
+          final engine = engineOf(
+            (_) => FakeTtsBackendSpec(port.sendPort),
+            now: () => now,
+          );
+          await engine.synthesize('One.', voiceId: 'v');
+          engine.enterBackground();
+          now = now.add(away);
+          engine.enterForeground();
+          // Đọc ngay khi quay lại vẫn được, kể cả lúc model đang giải phóng.
+          await engine.synthesize('Two.', voiceId: 'v');
+          await seen('end Two.');
+          expect(count('dispose fake'), released ? 1 : 0);
+          expect(count('load fake'), released ? 2 : 1);
+        },
+      );
+    }
+
+    test(
+      'hẹn giờ chạy trước rồi mới quay lại: cũng giải phóng đúng một lần',
+      () async {
+        var now = DateTime(2026);
+        final engine = engineOf(
+          (_) => FakeTtsBackendSpec(port.sendPort),
+          releaseAfter: const Duration(milliseconds: 20),
+          now: () => now,
+        );
+        await engine.synthesize('One.', voiceId: 'v');
+        engine.enterBackground();
+        await seen('dispose fake');
+        now = now.add(const Duration(hours: 2));
+        engine.enterForeground();
+        await engine.synthesize('Two.', voiceId: 'v');
+        await seen('end Two.');
+        expect(count('dispose fake'), 1);
+        expect(count('load fake'), 2);
+      },
+    );
+
     test('đang tạo bài thì không giải phóng giữa chừng', () async {
       final engine = engineOf(
         (_) => FakeTtsBackendSpec(
@@ -147,6 +198,30 @@ void main() {
       }
       expect(events, isNot(contains('dispose fake')));
       await seen('dispose fake');
+      expect(count('load fake'), 1);
+    });
+  });
+
+  group('máy thiếu bộ nhớ', () {
+    test('đang rảnh thì giải phóng, gọi lại thì nạp lại', () async {
+      final engine = engineOf((_) => FakeTtsBackendSpec(port.sendPort));
+      engine.handleMemoryPressure();
+      await engine.synthesize('One.', voiceId: 'v');
+      engine.handleMemoryPressure();
+      await seen('dispose fake');
+      await engine.synthesize('Two.', voiceId: 'v');
+      expect(count('load fake'), 2);
+    });
+
+    test('đang đọc thì giữ model, các câu vẫn đủ', () async {
+      final engine = engineOf((_) => FakeTtsBackendSpec(port.sendPort));
+      final first = engine.synthesize('One.', voiceId: 'v');
+      final second = engine.synthesize('Two.', voiceId: 'v');
+      await seen('start One.');
+      engine.handleMemoryPressure();
+      expect((await first).samples, fakeAudio('One.').samples);
+      expect((await second).samples, fakeAudio('Two.').samples);
+      expect(events, isNot(contains('dispose fake')));
       expect(count('load fake'), 1);
     });
   });
