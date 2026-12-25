@@ -88,7 +88,7 @@ void main() {
 
     await tester.tap(find.text('Cài đặt'));
     await tester.pumpAndSettle();
-    expect(find.text('Chưa có mục cài đặt nào'), findsOneWidget);
+    expect(find.text('Gói giọng đọc'), findsOneWidget);
     expect(find.text('Xem component'), findsNothing);
   });
 

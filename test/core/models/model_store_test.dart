@@ -123,4 +123,31 @@ void main() {
     File('${root.path}/request.json').writeAsStringSync('{');
     expect(store.readRequest(), isNull);
   });
+
+  test('mở app dọn bản cài và bản gỡ dở, giữ gói dùng được', () async {
+    final bytes = packModel({'model.onnx': List.filled(5000, 7)});
+    final package = modelPackage(bytes);
+    await download(ModelStore.archiveName(package), bytes);
+    await store.install(package);
+    final base = '${root.path}/installed';
+    for (final path in [
+      '$base/${package.id}/2.partial/package.json',
+      '$base/${package.id}/0/model.onnx',
+      '$base/kitten-nano-int8/1/model.onnx',
+    ]) {
+      await File(path).create(recursive: true);
+    }
+    await store.clearLeftovers();
+    expect(
+      Directory(base)
+          .listSync(recursive: true)
+          .whereType<File>()
+          .map((file) => file.path),
+      unorderedEquals([
+        '${store.directory(package).path}/model.onnx',
+        '${store.directory(package).path}/package.json',
+      ]),
+    );
+    expect(await store.size(package), greaterThan(5000));
+  });
 }

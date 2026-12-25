@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/audio/pcm_player.dart';
+import '../../core/models/voice_pack_status.dart';
 import '../../core/tts/clock_times.dart';
 import '../../core/tts/tts_backend.dart';
 import '../../core/tts/tts_engine.dart';
@@ -26,6 +27,8 @@ class VoicePreview extends Notifier<VoicePreviewState?> {
     // Giữ trình phát sống từ lúc bấm nghe đến khi model đọc xong.
     _player = ref.watch(pcmPlayerProvider);
     final lifecycle = AppLifecycleListener(onHide: stop);
+    // Giọng đang đọc không còn trong danh sách, có khi gói của nó sắp bị xoá.
+    ref.listen(activeVoicePackProvider, (_, _) => stop());
     ref.onDispose(() {
       lifecycle.dispose();
       _cancel();

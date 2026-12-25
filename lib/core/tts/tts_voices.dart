@@ -178,6 +178,35 @@ const ttsVoices = [
 TtsVoice? findTtsVoice(String id) =>
     ttsVoices.where((voice) => voice.id == id).firstOrNull;
 
+/// Giọng của [pack] thật sự đọc cho từng giọng đã gán trong một bài. Đây là chỗ
+/// duy nhất quy đổi giọng: giọng đã gán không bao giờ bị ghi đè, còn khoá cache
+/// phải dùng giọng trả về ở đây.
+///
+/// Giọng thuộc [pack] giữ nguyên. Giọng gói khác được thay theo thứ tự ưu tiên:
+/// cùng giới tính, chưa ai trong bài dùng, cùng accent. Truyền đủ [voiceIds] của
+/// cả bài; thứ tự không ảnh hưởng kết quả. Giọng không biết thì bỏ qua.
+Map<String, TtsVoice> equivalentVoices(
+  Iterable<String> voiceIds,
+  VoicePack pack,
+) {
+  final ids = voiceIds.toSet();
+  final assigned = ttsVoices.where((voice) => ids.contains(voice.id));
+  final candidates = ttsVoices.where((voice) => voice.pack == pack);
+  final result = {
+    for (final voice in assigned)
+      if (voice.pack == pack) voice.id: voice,
+  };
+  for (final old in assigned.where((voice) => voice.pack != pack)) {
+    int score(TtsVoice voice) =>
+        (voice.gender == old.gender ? 4 : 0) +
+        (result.containsValue(voice) ? 0 : 2) +
+        (voice.accent == old.accent ? 1 : 0);
+    // Bằng điểm thì giữ giọng đứng trước.
+    result[old.id] = candidates.reduce((a, b) => score(b) > score(a) ? b : a);
+  }
+  return result;
+}
+
 /// Bộ lọc danh sách giọng; `null` là không lọc theo tiêu chí đó.
 class VoiceFilter {
   const VoiceFilter({this.accent, this.gender});

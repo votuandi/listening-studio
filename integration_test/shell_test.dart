@@ -32,7 +32,7 @@ void main() {
 
     await tester.tap(_tab('Cài đặt'));
     await tester.pumpAndSettle();
-    expect(find.text('Chưa có mục cài đặt nào'), findsOneWidget);
+    expect(find.text('Gói giọng đọc'), findsOneWidget);
 
     await tester.tap(_tab('Thư viện'));
     await tester.pumpAndSettle();

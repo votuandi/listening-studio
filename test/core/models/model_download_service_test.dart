@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:listening_studio/core/device/device_storage.dart';
 import 'package:listening_studio/core/device/network.dart';
 import 'package:listening_studio/core/models/model_download_service.dart';
 import 'package:listening_studio/core/models/model_manifest.dart';
@@ -14,86 +13,12 @@ import 'package:listening_studio/domain/voice_pack.dart';
 import '../../support/fakes.dart';
 import '../../support/model_fixtures.dart';
 
-class _Storage implements DeviceStorage {
-  int? free;
-
-  @override
-  Future<void> excludeFromBackup(String path) async {}
-
-  @override
-  Future<int?> freeBytes(String path) async => free;
-}
-
-/// Trình tải giả: test phát diễn biến và đặt tệp đã tải.
-class _Transfer implements ModelTransfer {
-  final _updates = StreamController<TransferUpdate>.broadcast(sync: true);
-  final started = <String>[];
-  final startedOnMobile = <bool>[];
-  final resumed = <String>[];
-  final paused = <String>[];
-  final canceled = <String>[];
-  bool canResume = true;
-  bool canSetMobile = true;
-  bool? allowMobile;
-  TransferState? saved;
-
-  void progress(double value) =>
-      _updates.add(TransferProgress(started.last, value));
-  void state(TransferState value) =>
-      _updates.add(TransferStateChange(started.last, value));
-
-  @override
-  Stream<TransferUpdate> get updates => _updates.stream;
-
-  @override
-  Future<void> open() async {}
-
-  @override
-  Future<bool> start(
-    String taskId,
-    ModelPackage package, {
-    required bool allowMobile,
-  }) async {
-    startedOnMobile.add(allowMobile);
-    started.add(taskId);
-    return true;
-  }
-
-  @override
-  Future<bool> pause(String taskId) async {
-    paused.add(taskId);
-    return true;
-  }
-
-  @override
-  Future<bool> resume(String taskId) async {
-    resumed.add(taskId);
-    return canResume;
-  }
-
-  @override
-  Future<void> cancel(String taskId) async {
-    canceled.add(taskId);
-    // Bản thật báo đã huỷ trước khi lời gọi này trả về.
-    _updates.add(TransferStateChange(taskId, TransferState.canceled));
-  }
-
-  @override
-  Future<TransferState?> find(String taskId) async => saved;
-
-  @override
-  Future<bool> setAllowMobile(bool allow) async {
-    allowMobile = allow;
-    return canSetMobile;
-  }
-}
-
 final _bytes = packModel({'model.onnx': List.filled(3000000, 7)});
 
 void main() {
   late Directory root;
-  late _Storage storage;
-  late _Transfer transfer;
+  late FakeDeviceStorage storage;
+  late FakeModelTransfer transfer;
   late FakeNetworkMonitor network;
   late Future<ModelManifest> Function() loadManifest;
   late ModelDownloadService service;
@@ -128,8 +53,8 @@ void main() {
   setUp(() async {
     root = Directory.systemTemp.createTempSync('ls_service_');
     addTearDown(() => root.deleteSync(recursive: true));
-    storage = _Storage();
-    transfer = _Transfer();
+    storage = FakeDeviceStorage();
+    transfer = FakeModelTransfer();
     network = FakeNetworkMonitor(NetworkType.wifi);
     loadManifest = () async => manifest();
     await open();
@@ -501,5 +426,259 @@ void main() {
       service.status,
       isA<VoicePackQueued>().having((s) => s.pack, 'pack', VoicePack.light),
     );
+  });
+
+  group('đổi quyền dùng 4G khi đang tải mà không áp dụng được', () {
+    setUp(() async {
+      await request();
+      transfer.progress(0.4);
+      network.change(NetworkType.mobile);
+      await pumpEventQueue();
+      expect(service.status, paused(DownloadWait.wifi));
+    });
+
+    test('cho phép 4G: báo lỗi, thử lại thì tải tiếp', () async {
+      transfer.canSetMobile = false;
+      await request(allowMobile: true);
+      expect(service.status, failed(VoicePackError.connection));
+      expect(transfer.paused, isEmpty);
+
+      transfer.canSetMobile = true;
+      await service.retry();
+      expect(transfer.resumed, transfer.started);
+      expect(service.status, isA<VoicePackDownloading>());
+    });
+
+    test('hệ thống áp dụng muộn: thẻ lỗi nhường cho tiến trình', () async {
+      transfer.canSetMobile = false;
+      await request(allowMobile: true);
+      transfer
+        ..state(TransferState.running)
+        ..progress(0.5);
+      expect(service.status, isA<VoicePackDownloading>());
+    });
+
+    test('bỏ phép 4G: dừng hẳn, có Wi-Fi thì tự tải tiếp', () async {
+      await request(allowMobile: true);
+      transfer
+        ..state(TransferState.running)
+        ..progress(0.5)
+        ..canSetMobile = false;
+      await request();
+      expect(transfer.paused, transfer.started);
+      transfer.state(TransferState.paused);
+      expect(service.status, paused(DownloadWait.wifi, 0.5));
+
+      transfer.canSetMobile = true;
+      network.change(NetworkType.wifi);
+      await pumpEventQueue();
+      expect(transfer.resumed, transfer.started);
+    });
+
+    test('gói bị xoá trong lúc chờ: không báo lỗi của lần tải cũ', () async {
+      transfer
+        ..canSetMobile = false
+        ..settingMobile = Completer();
+      final changing = request(allowMobile: true);
+      await service.remove(VoicePack.standard);
+      transfer.settingMobile!.complete();
+      await changing;
+      expect(service.status, isA<VoicePackMissing>());
+    });
+  });
+
+  group('quản lý gói', () {
+    ModelPackage package(VoicePack pack, [String version = '1']) =>
+        ModelPackage.fromJson(
+          manifestEntry(_bytes, pack: pack, version: version),
+        );
+
+    void serve(List<ModelPackage> packages) =>
+        loadManifest = () async => ModelManifest(packages);
+
+    /// Đặt tệp đã tải rồi báo xong; trả về ngay khi bắt đầu cài.
+    Future<void> deliver(ModelPackage package) async {
+      final file = store.archive(package);
+      await file.create(recursive: true);
+      await file.writeAsBytes(_bytes);
+      transfer.state(TransferState.done);
+    }
+
+    Future<void> install(VoicePack pack, [String version = '1']) async {
+      serve([package(pack, version)]);
+      await service.request(pack, allowMobile: false);
+      await deliver(package(pack, version));
+      await service.changes.firstWhere((s) => s is! VoicePackInstalling);
+      expect(service.status, isA<VoicePackReady>());
+    }
+
+    File model(VoicePack pack, [String version = '1']) =>
+        File('${store.directory(package(pack, version)).path}/model.onnx');
+
+    test('gói cài trước là mặc định; cài thêm không đổi, chọn thì đổi và còn '
+        'sau khi mở lại', () async {
+      await install(VoicePack.light);
+      expect(service.defaultPack, VoicePack.light);
+      await install(VoicePack.standard);
+      expect(service.defaultPack, VoicePack.light);
+      await restart();
+      expect(service.defaultPack, VoicePack.light);
+
+      await service.setDefault(VoicePack.standard);
+      await restart();
+      expect(service.defaultPack, VoicePack.standard);
+    });
+
+    test('không đặt được gói chưa cài làm mặc định', () async {
+      await install(VoicePack.light);
+      await service.setDefault(VoicePack.standard);
+      expect(service.defaultPack, VoicePack.light);
+    });
+
+    test('dung lượng đo từ đĩa, gói đã xoá không còn', () async {
+      await install(VoicePack.standard);
+      await install(VoicePack.light);
+      final sizes = await service.sizes();
+      expect(sizes.keys, VoicePack.values);
+      // model.onnx 3 MB cộng package.json.
+      for (final size in sizes.values) {
+        expect(size, inInclusiveRange(3000001, 3010000));
+      }
+      await service.remove(VoicePack.light);
+      expect((await service.sizes()).keys, [VoicePack.standard]);
+    });
+
+    test('xoá gói mặc định: mất tệp, chuyển sang gói còn lại', () async {
+      await install(VoicePack.standard);
+      await install(VoicePack.light);
+      await service.remove(VoicePack.standard);
+      expect(service.defaultPack, VoicePack.light);
+      expect(service.installed, {VoicePack.light});
+      expect(service.status, isA<VoicePackReady>());
+      expect(model(VoicePack.standard).parent.parent.existsSync(), isFalse);
+      expect(model(VoicePack.light).existsSync(), isTrue);
+
+      await restart();
+      expect(service.defaultPack, VoicePack.light);
+      // Cài lại gói cũ thì nó không tự giành lại vị trí mặc định.
+      await install(VoicePack.standard);
+      expect(service.defaultPack, VoicePack.light);
+    });
+
+    test('xoá gói cuối cùng rồi cài gói khác', () async {
+      await install(VoicePack.standard);
+      await service.remove(VoicePack.standard);
+      expect(service.status, isA<VoicePackMissing>());
+      expect(service.defaultPack, isNull);
+      await restart();
+      expect(service.status, isA<VoicePackMissing>());
+      await install(VoicePack.light);
+      expect(service.defaultPack, VoicePack.light);
+    });
+
+    test(
+      'gói rời danh sách trước, tệp chỉ mất sau khi model được trả',
+      () async {
+        await install(VoicePack.standard);
+        final released = Completer<void>();
+        var calls = 0;
+        service.releaseModel = () {
+          calls++;
+          expect(service.installed, isEmpty);
+          return released.future;
+        };
+        final removing = service.remove(VoicePack.standard);
+        await service.changes.firstWhere((s) => s is VoicePackMissing);
+        await pumpEventQueue();
+        expect(calls, 1);
+        expect(model(VoicePack.standard).existsSync(), isTrue);
+        released.complete();
+        await removing;
+        expect(model(VoicePack.standard).existsSync(), isFalse);
+      },
+    );
+
+    test('app bị tắt khi đang xoá: mở lại thì dọn nốt', () async {
+      await install(VoicePack.standard);
+      service.releaseModel = () => Completer<void>().future;
+      unawaited(service.remove(VoicePack.standard));
+      await service.changes.firstWhere((s) => s is VoicePackMissing);
+      expect(model(VoicePack.standard).existsSync(), isTrue);
+      await restart();
+      expect(service.status, isA<VoicePackMissing>());
+      expect(model(VoicePack.standard).existsSync(), isFalse);
+    });
+
+    test(
+      'có bản mới: bản cũ dùng được đến khi cài xong rồi mới bị xoá',
+      () async {
+        await install(VoicePack.standard);
+        await install(VoicePack.light);
+        serve([package(VoicePack.standard, '1.1')]);
+        await request();
+        transfer.progress(0.4);
+        expect(service.installed, VoicePack.values.toSet());
+        expect(service.installedPackage(VoicePack.standard)!.version, '1');
+        var released = false;
+        service.releaseModel = () async {
+          released = true;
+          expect(service.installedPackage(VoicePack.standard)!.version, '1.1');
+          expect(model(VoicePack.standard).existsSync(), isTrue);
+        };
+        await deliver(package(VoicePack.standard, '1.1'));
+        await service.changes.firstWhere((s) => s is VoicePackReady);
+        expect(released, isTrue);
+        expect(service.defaultPack, VoicePack.standard);
+        expect(model(VoicePack.standard).existsSync(), isFalse);
+        expect(model(VoicePack.standard, '1.1').existsSync(), isTrue);
+      },
+    );
+
+    test('manifest cũ hơn hoặc bằng bản đang cài thì không tải', () async {
+      await install(VoicePack.standard, '1.10');
+      for (final version in ['1.9', '1.10']) {
+        serve([package(VoicePack.standard, version)]);
+        await request();
+        expect(service.status, isA<VoicePackReady>(), reason: version);
+      }
+      expect(transfer.started, hasLength(1));
+    });
+
+    test('xoá khi đang tải bản mới của chính nó: bỏ cả lần tải', () async {
+      await install(VoicePack.standard);
+      serve([package(VoicePack.standard, '2')]);
+      await request();
+      transfer.progress(0.4);
+      await service.remove(VoicePack.standard);
+      expect(service.status, isA<VoicePackMissing>());
+      expect(transfer.canceled, contains(transfer.started.last));
+      expect(store.readRequest(), isNull);
+      expect(model(VoicePack.standard).existsSync(), isFalse);
+    });
+
+    test('xoá khi đang tải gói khác: lần tải vẫn chạy', () async {
+      await install(VoicePack.standard);
+      serve([package(VoicePack.light)]);
+      await service.request(VoicePack.light, allowMobile: false);
+      transfer.progress(0.4);
+      await service.remove(VoicePack.standard);
+      expect(service.status, isA<VoicePackDownloading>());
+      expect(service.defaultPack, isNull);
+      await deliver(package(VoicePack.light));
+      await service.changes.firstWhere((s) => s is VoicePackReady);
+      expect(service.defaultPack, VoicePack.light);
+    });
+
+    test('xoá đúng lúc đang cài bản mới: cài xong rồi xoá hết', () async {
+      await install(VoicePack.standard);
+      serve([package(VoicePack.standard, '2')]);
+      await request();
+      await deliver(package(VoicePack.standard, '2'));
+      expect(service.status, isA<VoicePackInstalling>());
+      await service.remove(VoicePack.standard);
+      expect(service.status, isA<VoicePackMissing>());
+      expect(await store.installed(), isEmpty);
+      expect(model(VoicePack.standard, '2').existsSync(), isFalse);
+    });
   });
 }

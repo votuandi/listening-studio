@@ -44,13 +44,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get settingsTitle => 'Cài đặt';
 
   @override
-  String get settingsEmptyTitle => 'Chưa có mục cài đặt nào';
-
-  @override
-  String get settingsEmptyMessage =>
-      'Các tuỳ chọn cho bài nghe mới sẽ hiện ở đây.';
-
-  @override
   String get actionCancel => 'Huỷ';
 
   @override
@@ -564,4 +557,130 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get ttsFailed => 'Không tạo được giọng đọc, thử lại';
+
+  @override
+  String get packsTitle => 'Gói giọng đọc';
+
+  @override
+  String get packsSubtitle => 'Tải, cập nhật hoặc xoá model';
+
+  @override
+  String get packsStorageTitle => 'Dung lượng app đang dùng';
+
+  @override
+  String packsSizeMb(int size) {
+    final intl.NumberFormat sizeNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String sizeString = sizeNumberFormat.format(size);
+
+    return '$sizeString MB';
+  }
+
+  @override
+  String packsStorageVoices(int size) {
+    final intl.NumberFormat sizeNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String sizeString = sizeNumberFormat.format(size);
+
+    return 'Giọng đọc $sizeString MB';
+  }
+
+  @override
+  String packsStorageCache(int size) {
+    final intl.NumberFormat sizeNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String sizeString = sizeNumberFormat.format(size);
+
+    return 'Cache audio $sizeString MB';
+  }
+
+  @override
+  String get packsDefault => 'Mặc định';
+
+  @override
+  String get packsNotInstalled => 'Chưa tải';
+
+  @override
+  String packsVersion(String version) {
+    return 'Bản $version';
+  }
+
+  @override
+  String get packsDownload => 'Tải';
+
+  @override
+  String get packsSetDefault => 'Đặt làm mặc định';
+
+  @override
+  String packsSetDefaultDialogTitle(String pack) {
+    return 'Đặt gói $pack làm mặc định?';
+  }
+
+  @override
+  String packsSetDefaultDialogMessage(String from, String to) {
+    return 'Bài nghe đã gán giọng của gói $from sẽ được đọc bằng giọng tương đương của gói $to. Giọng đã gán vẫn được giữ: đổi lại gói $from là về đúng giọng cũ.';
+  }
+
+  @override
+  String get packsSetDefaultConfirm => 'Đổi gói';
+
+  @override
+  String packsUpdateAvailable(String version) {
+    return 'Có bản mới $version';
+  }
+
+  @override
+  String get packsUpdate => 'Cập nhật';
+
+  @override
+  String get packsDelete => 'Xoá gói';
+
+  @override
+  String packsDeleteDialogTitle(String pack) {
+    return 'Xoá gói $pack?';
+  }
+
+  @override
+  String get packsDeleteMessage => 'Muốn dùng lại gói này thì phải tải lại.';
+
+  @override
+  String packsDeleteDefaultMessage(String other, String pack) {
+    return 'Đây là gói mặc định. App sẽ chuyển sang gói $other, bài nghe đã gán giọng của gói $pack được đọc bằng giọng tương đương. Giọng đã gán vẫn được giữ cho khi bạn dùng lại gói $pack.';
+  }
+
+  @override
+  String get packsDeleteLastMessage =>
+      'Đây là gói duy nhất trên máy. Chưa tải lại thì không nghe thử và không tạo bài nghe được. Nếu bạn cài gói khác, bài nghe được đọc bằng giọng tương đương; giọng đã gán vẫn được giữ.';
+
+  @override
+  String get packsDeleteFailed => 'Không xoá được gói, thử lại';
+
+  @override
+  String get cacheClear => 'Xoá cache audio';
+
+  @override
+  String cacheClearSize(int size) {
+    final intl.NumberFormat sizeNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String sizeString = sizeNumberFormat.format(size);
+
+    return 'Xoá cache audio ($sizeString MB)';
+  }
+
+  @override
+  String get cacheClearDialogTitle => 'Xoá cache audio?';
+
+  @override
+  String get cacheClearDialogMessage =>
+      'Các câu đã tạo phải tạo lại khi bạn mở bài nghe. Bài nghe và file đã lưu ra máy vẫn giữ nguyên.';
+
+  @override
+  String get cacheClearConfirm => 'Xoá';
+
+  @override
+  String get cacheClearFailed => 'Không xoá được cache audio, thử lại';
 }

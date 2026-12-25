@@ -4,9 +4,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:listening_studio/core/models/voice_pack_status.dart';
 import 'package:listening_studio/core/tts/tts_providers.dart';
 
 import '../../support/fake_tts_backend.dart';
+import '../../support/fakes.dart';
 
 /// Android gửi tín hiệu này mỗi lần bấm Home (`TRIM_MEMORY_UI_HIDDEN`), không
 /// chỉ khi thiếu bộ nhớ.
@@ -29,6 +31,9 @@ void main() {
       port.listen(events.add);
       final container = ProviderContainer(
         overrides: [
+          voicePackDownloadsProvider.overrideWithValue(
+            FakeVoicePackDownloads(),
+          ),
           ttsBackendsProvider.overrideWithValue(
             (_) async => FakeTtsBackendSpec(port.sendPort),
           ),
@@ -70,6 +75,7 @@ void main() {
     port.listen(events.add);
     final container = ProviderContainer(
       overrides: [
+        voicePackDownloadsProvider.overrideWithValue(FakeVoicePackDownloads()),
         ttsBackendsProvider.overrideWithValue(
           (_) async => FakeTtsBackendSpec(port.sendPort),
         ),

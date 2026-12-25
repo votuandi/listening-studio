@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -77,6 +78,23 @@ class ModelPackage {
 
   /// Nội dung gốc, giữ cả các trường mà lớp này chưa đọc.
   final Map<String, Object?> json;
+
+  /// So từng phần của `version` theo số: 1.10 mới hơn 1.9, 1 bằng 1.0.
+  bool isNewerThan(ModelPackage other) {
+    final (mine, theirs) = (_parts(version), _parts(other.version));
+    for (var i = 0; i < max(mine.length, theirs.length); i++) {
+      final a = i < mine.length ? mine[i] : '0';
+      final b = i < theirs.length ? theirs[i] : '0';
+      final order = switch ((int.tryParse(a), int.tryParse(b))) {
+        (final x?, final y?) => x.compareTo(y),
+        _ => a.compareTo(b),
+      };
+      if (order != 0) return order > 0;
+    }
+    return false;
+  }
+
+  static List<String> _parts(String version) => version.split(RegExp('[._-]'));
 }
 
 class ModelManifest {

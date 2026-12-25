@@ -402,4 +402,73 @@ void main() {
     expect(fakeAudio('x' * 24000).durationMs, 1000);
     expect(fakeAudio('x' * 36).durationMs, 2);
   });
+
+  group('gói giọng bị gỡ', () {
+    /// Gói còn trên máy; giọng trùng tên gói.
+    late Set<String> packs;
+    late TtsEngine engine;
+    setUp(() {
+      packs = {'a', 'b'};
+      engine = engineOf((voice) {
+        if (!packs.contains(voice)) throw const TtsVoiceUnavailableException();
+        return FakeTtsBackendSpec(
+          port.sendPort,
+          key: voice,
+          loadTime: const Duration(milliseconds: 100),
+          sentenceTime: const Duration(milliseconds: 100),
+        );
+      });
+    });
+
+    test('model đang rảnh được trả ngay, đọc tiếp báo thiếu gói', () async {
+      await engine.synthesize('One.', voiceId: 'a');
+      packs.remove('a');
+      await engine.releaseRemoved();
+      await seen('dispose a');
+      await expectLater(
+        engine.synthesize('Two.', voiceId: 'a'),
+        throwsA(isA<TtsVoiceUnavailableException>()),
+      );
+      expect(count('load a'), 1);
+    });
+
+    for (final during in ['load a', 'start One.']) {
+      test('gỡ lúc "$during": câu đang đọc vẫn đủ, câu sau báo thiếu, xong mới '
+          'trả model', () async {
+        final first = engine.synthesize('One.', voiceId: 'a');
+        final second = expectLater(
+          engine.synthesize('Two.', voiceId: 'a'),
+          throwsA(isA<TtsVoiceUnavailableException>()),
+        );
+        await seen(during);
+        packs.remove('a');
+        await engine.releaseRemoved();
+        await pumpEventQueue();
+        expect(events, ['load a', 'start One.', 'end One.', 'dispose a']);
+        expect((await first).samples, fakeAudio('One.').samples);
+        await second;
+      });
+    }
+
+    test('gỡ gói khác: model đang dùng không bị nạp lại', () async {
+      await engine.synthesize('One.', voiceId: 'a');
+      packs.remove('b');
+      await engine.releaseRemoved();
+      await engine.synthesize('Two.', voiceId: 'a');
+      expect(count('load a'), 1);
+      expect(count('dispose a'), 0);
+    });
+
+    test('câu của gói còn lại đang chờ vẫn được đọc', () async {
+      final first = engine.synthesize('One.', voiceId: 'a');
+      final second = engine.synthesize('Two.', voiceId: 'b');
+      await seen('start One.');
+      packs.remove('a');
+      await engine.releaseRemoved();
+      await seen('dispose a');
+      await first;
+      expect((await second).samples, fakeAudio('Two.').samples);
+      expect(count('dispose b'), 0);
+    });
+  });
 }

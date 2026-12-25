@@ -157,18 +157,6 @@ abstract class AppLocalizations {
   /// **'Cài đặt'**
   String get settingsTitle;
 
-  /// Tiêu đề khi màn Cài đặt chưa có mục, US-36 thay bằng danh sách thật
-  ///
-  /// In vi, this message translates to:
-  /// **'Chưa có mục cài đặt nào'**
-  String get settingsEmptyTitle;
-
-  /// Mô tả khi màn Cài đặt chưa có mục
-  ///
-  /// In vi, this message translates to:
-  /// **'Các tuỳ chọn cho bài nghe mới sẽ hiện ở đây.'**
-  String get settingsEmptyMessage;
-
   /// Nút huỷ mặc định trong hộp thoại xác nhận
   ///
   /// In vi, this message translates to:
@@ -1062,6 +1050,174 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Không tạo được giọng đọc, thử lại'**
   String get ttsFailed;
+
+  /// Tiêu đề màn quản lý gói và mục ở Cài đặt
+  ///
+  /// In vi, this message translates to:
+  /// **'Gói giọng đọc'**
+  String get packsTitle;
+
+  /// Dòng phụ của packsTitle
+  ///
+  /// In vi, this message translates to:
+  /// **'Tải, cập nhật hoặc xoá model'**
+  String get packsSubtitle;
+
+  /// Thẻ dung lượng
+  ///
+  /// In vi, this message translates to:
+  /// **'Dung lượng app đang dùng'**
+  String get packsStorageTitle;
+
+  /// Dung lượng đo từ đĩa
+  ///
+  /// In vi, this message translates to:
+  /// **'{size} MB'**
+  String packsSizeMb(int size);
+
+  /// Chú thích của thanh dung lượng
+  ///
+  /// In vi, this message translates to:
+  /// **'Giọng đọc {size} MB'**
+  String packsStorageVoices(int size);
+
+  /// Chú thích của thanh dung lượng
+  ///
+  /// In vi, this message translates to:
+  /// **'Cache audio {size} MB'**
+  String packsStorageCache(int size);
+
+  /// Nhãn của gói đang dùng để đọc
+  ///
+  /// In vi, this message translates to:
+  /// **'Mặc định'**
+  String get packsDefault;
+
+  /// Trong dòng chi tiết của gói chưa có trên máy
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa tải'**
+  String get packsNotInstalled;
+
+  /// Phiên bản gói đã cài
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản {version}'**
+  String packsVersion(String version);
+
+  /// Nút tải gói chưa có
+  ///
+  /// In vi, this message translates to:
+  /// **'Tải'**
+  String get packsDownload;
+
+  /// Nút của gói đã cài mà chưa phải mặc định
+  ///
+  /// In vi, this message translates to:
+  /// **'Đặt làm mặc định'**
+  String get packsSetDefault;
+
+  /// Hộp thoại đổi gói mặc định
+  ///
+  /// In vi, this message translates to:
+  /// **'Đặt gói {pack} làm mặc định?'**
+  String packsSetDefaultDialogTitle(String pack);
+
+  /// Hộp thoại đổi gói mặc định
+  ///
+  /// In vi, this message translates to:
+  /// **'Bài nghe đã gán giọng của gói {from} sẽ được đọc bằng giọng tương đương của gói {to}. Giọng đã gán vẫn được giữ: đổi lại gói {from} là về đúng giọng cũ.'**
+  String packsSetDefaultDialogMessage(String from, String to);
+
+  /// Nút xác nhận đổi gói mặc định
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi gói'**
+  String get packsSetDefaultConfirm;
+
+  /// Máy chủ có phiên bản mới hơn bản đang cài
+  ///
+  /// In vi, this message translates to:
+  /// **'Có bản mới {version}'**
+  String packsUpdateAvailable(String version);
+
+  /// Nút tải phiên bản mới của gói
+  ///
+  /// In vi, this message translates to:
+  /// **'Cập nhật'**
+  String get packsUpdate;
+
+  /// Nút xoá gói và nút xác nhận
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá gói'**
+  String get packsDelete;
+
+  /// Hộp thoại xoá gói
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá gói {pack}?'**
+  String packsDeleteDialogTitle(String pack);
+
+  /// Xoá gói không phải mặc định
+  ///
+  /// In vi, this message translates to:
+  /// **'Muốn dùng lại gói này thì phải tải lại.'**
+  String get packsDeleteMessage;
+
+  /// Xoá gói mặc định khi còn gói khác
+  ///
+  /// In vi, this message translates to:
+  /// **'Đây là gói mặc định. App sẽ chuyển sang gói {other}, bài nghe đã gán giọng của gói {pack} được đọc bằng giọng tương đương. Giọng đã gán vẫn được giữ cho khi bạn dùng lại gói {pack}.'**
+  String packsDeleteDefaultMessage(String other, String pack);
+
+  /// Xoá gói cuối cùng
+  ///
+  /// In vi, this message translates to:
+  /// **'Đây là gói duy nhất trên máy. Chưa tải lại thì không nghe thử và không tạo bài nghe được. Nếu bạn cài gói khác, bài nghe được đọc bằng giọng tương đương; giọng đã gán vẫn được giữ.'**
+  String get packsDeleteLastMessage;
+
+  /// Thông báo lỗi
+  ///
+  /// In vi, this message translates to:
+  /// **'Không xoá được gói, thử lại'**
+  String get packsDeleteFailed;
+
+  /// Nút khi chưa đo xong dung lượng
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá cache audio'**
+  String get cacheClear;
+
+  /// Nút xoá cache
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá cache audio ({size} MB)'**
+  String cacheClearSize(int size);
+
+  /// Hộp thoại xoá cache
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá cache audio?'**
+  String get cacheClearDialogTitle;
+
+  /// Hộp thoại xoá cache
+  ///
+  /// In vi, this message translates to:
+  /// **'Các câu đã tạo phải tạo lại khi bạn mở bài nghe. Bài nghe và file đã lưu ra máy vẫn giữ nguyên.'**
+  String get cacheClearDialogMessage;
+
+  /// Nút xác nhận xoá cache
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá'**
+  String get cacheClearConfirm;
+
+  /// Thông báo lỗi
+  ///
+  /// In vi, this message translates to:
+  /// **'Không xoá được cache audio, thử lại'**
+  String get cacheClearFailed;
 }
 
 class _AppLocalizationsDelegate

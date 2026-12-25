@@ -63,7 +63,9 @@ class DownloadRequest {
 /// request.json                 yêu cầu tải đang dở
 /// partial/                     tệp tải dở (Android)
 /// downloads/<id>-<version>.zip tệp đã tải đủ, chờ kiểm và giải nén
-/// installed/<id>/<version>/    gói dùng được, kèm package.json
+/// installed/<id>/<version>/    gói dùng được; package.json ghi sau cùng khi
+///                              cài và xoá trước tiên khi gỡ
+/// default                      gói mặc định
 /// ```
 class ModelStore {
   ModelStore(this.root, this._storage);
@@ -80,6 +82,7 @@ class ModelStore {
   Directory get _downloads => Directory(p.join(root.path, downloadsName));
   Directory get _installed => Directory(p.join(root.path, 'installed'));
   File get _request => File(p.join(root.path, 'request.json'));
+  File get _default => File(p.join(root.path, 'default'));
 
   static String archiveName(ModelPackage package) =>
       '${package.id}-${package.version}.zip';
@@ -118,9 +121,77 @@ class ModelStore {
     return packages;
   }
 
-  /// Kiểm SHA256 rồi giải nén tệp đã tải, thay bản cũ của cùng model. Ném
-  /// [ModelCorruptedException] và xoá tệp khi tệp hỏng.
-  Future<void> install(ModelPackage package) async {
+  /// Số byte [package] đang chiếm trên máy.
+  Future<int> size(ModelPackage package) => directorySize(directory(package));
+
+  /// Dọn phần còn lại của lần cài hoặc gỡ bị ngắt giữa chừng. Chỉ gọi khi mở
+  /// app, lúc chưa có gì đang cài.
+  Future<void> clearLeftovers() async {
+    if (!await _installed.exists()) return;
+    await for (final model in _installed.list()) {
+      if (model is! Directory) continue;
+      await for (final version in model.list()) {
+        final marker = File(p.join(version.path, _packageFile));
+        if (version.path.endsWith('.partial') || !await marker.exists()) {
+          await _deleteIfExists(version);
+        }
+      }
+    }
+  }
+
+  /// Gỡ mọi phiên bản của model [id]. Gói rời khỏi [installed] ngay; tệp của nó
+  /// chỉ bị xoá sau khi [beforeDelete] xong, để model đang nạp dở không mất tệp.
+  Future<void> uninstall(
+    String id, {
+    required Future<void> Function() beforeDelete,
+  }) async {
+    final directory = Directory(p.join(_installed.path, id));
+    if (!await directory.exists()) return;
+    await _retire(await directory.list().toList(), beforeDelete);
+    await _deleteIfExists(directory);
+  }
+
+  static Future<void> _retire(
+    List<FileSystemEntity> versions,
+    Future<void> Function() beforeDelete,
+  ) async {
+    if (versions.isEmpty) return;
+    for (final version in versions) {
+      await _deleteIfExists(File(p.join(version.path, _packageFile)));
+    }
+    await beforeDelete();
+    for (final version in versions) {
+      await _deleteIfExists(version);
+    }
+  }
+
+  VoicePack? readDefault() {
+    try {
+      return VoicePack.values.asNameMap()[_default.readAsStringSync()];
+    } on FileSystemException {
+      return null;
+    }
+  }
+
+  void writeDefault(VoicePack? pack) {
+    try {
+      if (pack != null) {
+        _default.writeAsStringSync(pack.name, flush: true);
+      } else if (_default.existsSync()) {
+        _default.deleteSync();
+      }
+    } on FileSystemException {
+      // Máy hết chỗ: lựa chọn vẫn dùng được đến khi đóng app.
+    }
+  }
+
+  /// Kiểm SHA256 rồi giải nén tệp đã tải, thay bản cũ của cùng model; tệp bản cũ
+  /// chỉ bị xoá sau khi [beforeDelete] xong. Ném [ModelCorruptedException] và
+  /// xoá tệp khi tệp hỏng.
+  Future<void> install(
+    ModelPackage package, {
+    Future<void> Function()? beforeDelete,
+  }) async {
     final source = archive(package);
     final target = directory(package);
     final temporary = Directory('${target.path}.partial');
@@ -141,10 +212,12 @@ class ModelStore {
       await _deleteIfExists(temporary);
       rethrow;
     }
+    await _retire([
+      await for (final other in target.parent.list())
+        if (other.path != target.path) other,
+    ], beforeDelete ?? () async {});
+    // Sau cùng, để app bị tắt giữa chừng thì lần mở sau cài lại từ tệp này.
     await _deleteIfExists(source);
-    await for (final other in target.parent.list()) {
-      if (other.path != target.path) await other.delete(recursive: true);
-    }
   }
 
   DownloadRequest? readRequest() {

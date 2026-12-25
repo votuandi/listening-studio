@@ -54,6 +54,9 @@ class _FakeEngine implements TtsEngine {
   void cancel(String jobId) => cancelled.add(jobId);
 
   @override
+  Future<void> releaseRemoved() async {}
+
+  @override
   void enterBackground() {}
 
   @override
@@ -466,4 +469,44 @@ void main() {
       },
     );
   }
+
+  testWidgets('có cả hai gói: danh sách theo gói mặc định, đổi gói khi đang '
+      'nghe thì dừng', (tester) async {
+    useTallScreen(tester);
+    final downloads = FakeVoicePackDownloads(
+      const VoicePackReady(),
+      VoicePack.values.toSet(),
+    );
+    await open(tester, downloads: downloads);
+    expect(find.textContaining('Gói Chuẩn'), findsOneWidget);
+    await press(tester, find.byTooltip('Nghe Emma'));
+    engine.finish();
+    await settle(tester);
+    expect(player().isPlaying, isTrue);
+
+    await downloads.setDefault(VoicePack.light);
+    await settle(tester);
+    expect(player().isPlaying, isFalse);
+    expect(find.textContaining('Gói Nhẹ'), findsOneWidget);
+    expect(names(tester), isNot(contains('Emma')));
+    expect(names(tester), contains('Jasper'));
+  });
+
+  testWidgets('gói bị xoá khi model đang tạo câu: huỷ câu, không phát', (
+    tester,
+  ) async {
+    final downloads = FakeVoicePackDownloads(const VoicePackReady(), {
+      VoicePack.standard,
+    });
+    await open(tester, downloads: downloads);
+    await press(tester, find.byTooltip('Nghe Emma'));
+    await downloads.remove(VoicePack.standard);
+    await settle(tester);
+    expect(engine.cancelled, contains(engine.requests.single.jobId));
+    engine.finish();
+    await settle(tester);
+    expect(players.any((player) => player.isPlaying), isFalse);
+    expect(find.text('Chưa có giọng đọc nào'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
+  });
 }

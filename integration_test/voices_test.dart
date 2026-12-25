@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:listening_studio/app/ui_preferences.dart';
 import 'package:listening_studio/core/audio/pcm_player.dart';
-import 'package:listening_studio/core/models/voice_pack_status.dart';
 import 'package:listening_studio/core/tts/tts_providers.dart';
 import 'package:listening_studio/core/tts/tts_voices.dart';
 import 'package:listening_studio/domain/voice_pack.dart';
@@ -66,7 +65,7 @@ void main() {
         tester,
         openConnection: () => NativeDatabase(file),
         preferences: _Onboarded(await StoredUiPreferences.load()),
-        downloads: const _Installed(VoicePack.standard),
+        downloads: const StaticDownloads({VoicePack.standard}),
       );
       await openVoices(tester);
     }
@@ -91,7 +90,7 @@ void main() {
       await installPack(store, VoicePack.standard);
       await openApp(
         tester,
-        downloads: const _Installed(VoicePack.standard),
+        downloads: const StaticDownloads({VoicePack.standard}),
         ttsBackends: installedPackBackends(() async => store),
       );
       await openVoices(tester);
@@ -169,35 +168,4 @@ class _Onboarded implements UiPreferences {
   @override
   Future<void> saveVoiceFilter(VoiceFilter filter) =>
       _stored.saveVoiceFilter(filter);
-}
-
-/// Máy đã cài [pack] và không tải gì.
-class _Installed implements VoicePackDownloads {
-  const _Installed(this.pack);
-
-  final VoicePack pack;
-
-  @override
-  Set<VoicePack> get installed => {pack};
-
-  @override
-  VoicePackStatus get status => const VoicePackReady();
-
-  @override
-  Stream<VoicePackStatus> get changes => const Stream.empty();
-
-  @override
-  Future<void> request(VoicePack pack, {required bool allowMobile}) async {}
-
-  @override
-  Future<void> cancelRequest() async {}
-
-  @override
-  Future<void> pause() async {}
-
-  @override
-  Future<void> resume() async {}
-
-  @override
-  Future<void> retry() async {}
 }

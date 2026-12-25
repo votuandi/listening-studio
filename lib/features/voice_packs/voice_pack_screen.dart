@@ -15,9 +15,9 @@ import '../../domain/voice_pack.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_button.dart';
 import '../../ui/app_toast.dart';
-import '../../ui/confirm_dialog.dart';
 import 'voice_pack_controller.dart';
 import 'voice_pack_labels.dart';
+import 'voice_pack_parts.dart';
 
 /// Chọn gói giọng để tải. Mở ở bước cuối của giới thiệu và từ banner ở Thư
 /// viện.
@@ -39,25 +39,12 @@ class _VoicePackScreenState extends ConsumerState<VoicePackScreen> {
     _starting = true;
     try {
       final pack = _selected;
-      // Hỏi lại lúc bấm vì mạng có thể vừa đổi.
-      final network = await ref.read(networkMonitorProvider).current();
-      if (!mounted) return;
-      // Chưa có mạng hoặc không rõ loại mạng thì chưa ai đồng ý dùng dữ liệu di
-      // động, nên chỉ tải khi có Wi-Fi.
-      var allowMobile = false;
-      if (network == NetworkType.mobile) {
-        final l10n = AppLocalizations.of(context);
-        final choice = await showChoiceDialog(
-          context,
-          icon: Icons.signal_cellular_alt,
-          title: l10n.voicePackMobileDialogTitle(_info(pack).sizeMb),
-          message: l10n.voicePackMobileDialogMessage,
-          primary: (label: l10n.voicePackMobileDialogWait, value: false),
-          secondary: (label: l10n.voicePackMobileDialogNow, value: true),
-        );
-        if (choice == null || !mounted) return;
-        allowMobile = choice;
-      }
+      final allowMobile = await askAllowMobile(
+        context,
+        ref.read(networkMonitorProvider),
+        sizeMb: _info(pack).sizeMb,
+      );
+      if (allowMobile == null || !mounted) return;
       final downloads = ref.read(voicePackDownloadsProvider);
       final askPermission = ref.read(requestNotificationPermissionProvider);
       context.go(AppRoutes.library);
@@ -71,16 +58,8 @@ class _VoicePackScreenState extends ConsumerState<VoicePackScreen> {
     }
   }
 
-  /// Số của manifest, hoặc số ghi sẵn khi chưa đọc được.
-  ({int sizeMb, int voiceCount}) _info(VoicePack pack) {
-    final package = ref.read(modelManifestProvider).value?.find(pack.modelId);
-    return package == null
-        ? (sizeMb: pack.sizeMb, voiceCount: pack.voiceCount)
-        : (
-            sizeMb: (package.size / bytesPerMb).ceil(),
-            voiceCount: package.voiceIds.length,
-          );
-  }
+  ({int sizeMb, int voiceCount}) _info(VoicePack pack) =>
+      pack.info(ref.read(modelManifestProvider).value);
 
   Future<void> _postpone() async {
     final canceled = ref.read(voicePackDownloadsProvider).cancelRequest();
@@ -215,16 +194,7 @@ class _PackCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final (soft, onSoft) = switch (pack) {
-      VoicePack.standard => (
-        scheme.primaryContainer,
-        scheme.onPrimaryContainer,
-      ),
-      VoicePack.light => (
-        scheme.secondaryContainer,
-        scheme.onSecondaryContainer,
-      ),
-    };
+    final (background: soft, foreground: onSoft) = pack.colors(scheme);
     final radius = BorderRadius.circular(AppRadius.card);
     return Stack(
       clipBehavior: Clip.none,
@@ -258,18 +228,7 @@ class _PackCard extends StatelessWidget {
                       child: Row(
                         spacing: AppSpacing.sm,
                         children: [
-                          DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: soft,
-                              borderRadius: BorderRadius.circular(
-                                AppRadius.small,
-                              ),
-                            ),
-                            child: SizedBox.square(
-                              dimension: 48,
-                              child: Icon(Icons.graphic_eq, color: onSoft),
-                            ),
-                          ),
+                          VoicePackIcon(pack),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -306,7 +265,7 @@ class _PackCard extends StatelessWidget {
                               l10n.voicePackVoices(info.voiceCount),
                               pack.accentLabel(l10n),
                             ])
-                              _Pill(
+                              VoicePackPill(
                                 label: label,
                                 background: soft,
                                 foreground: onSoft,
@@ -339,7 +298,7 @@ class _PackCard extends StatelessWidget {
               // Nhãn nằm trên mép thẻ, lớn quá sẽ che tên gói.
               child: MediaQuery.withClampedTextScaling(
                 maxScaleFactor: 1.3,
-                child: _Pill(
+                child: VoicePackPill(
                   label: l10n.voicePackRecommended,
                   background: scheme.tertiaryContainer,
                   foreground: scheme.onTertiaryContainer,
@@ -348,39 +307,6 @@ class _PackCard extends StatelessWidget {
             ),
           ),
       ],
-    );
-  }
-}
-
-class _Pill extends StatelessWidget {
-  const _Pill({
-    required this.label,
-    required this.background,
-    required this.foreground,
-  });
-
-  final String label;
-  final Color background;
-  final Color foreground;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: ShapeDecoration(
-        color: background,
-        shape: const StadiumBorder(),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 10,
-          vertical: AppSpacing.xxs,
-        ),
-        child: Text(
-          label,
-          style: Theme.of(context).textTheme.labelSmall!
-              .copyWith(color: foreground, letterSpacing: 0),
-        ),
-      ),
     );
   }
 }
