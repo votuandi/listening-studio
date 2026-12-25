@@ -1,8 +1,34 @@
 {
   "schema_version": 2,
   "repository": "votuandi/listening-studio",
-  "generation": 172,
-  "active": null,
+  "generation": 173,
+  "active": {
+    "run_id": "73bea53a-9e7b-4f80-95c5-6fb273e3ab7d",
+    "task": {
+      "id": "us-11-eb6e4166f1",
+      "title": "[US-11](stories/US-11.md) Màn Thư viện project (3 SP, Must)",
+      "section": "Sprint 2 · Thư viện project & đoạn văn (tuần 5–6, 19 SP)",
+      "release": "MVP",
+      "line": 86,
+      "done": false
+    },
+    "base_sha": "db5887e35632c381f5cbec6f96cfcb8cb9addd60",
+    "branch": "agent/us-11-eb6e4166f1",
+    "phase": "scope",
+    "pr_number": null,
+    "head_sha": null,
+    "evidence_version": 2,
+    "pending": [],
+    "definition_of_done": false,
+    "flatform": "android",
+    "mode": "auto",
+    "session_ref": "",
+    "lease": {
+      "owner": "3153b697-93c5-440c-bb06-86b65e374ff7",
+      "expires_at": 1798197974.0198183
+    },
+    "updated_at": 1798196174.0198183
+  },
   "history": [
     {
       "run_id": "adfaedc6-dfcb-4348-bec5-2c4c934eac2e",
