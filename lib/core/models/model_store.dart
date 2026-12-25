@@ -173,17 +173,21 @@ class ModelStore {
   }
 
   /// Ghi đồng bộ để các lần ghi liên tiếp không chồng nhau; tệp chỉ vài KB.
-  void writeRequest(DownloadRequest request) => _request.writeAsStringSync(
-    jsonEncode({
+  void writeRequest(DownloadRequest request) {
+    final json = jsonEncode({
       'pack': request.pack.name,
       'allow_mobile': request.allowMobile,
       'paused': request.paused,
       'progress': request.progress,
       'package': ?request.package?.json,
       'task_id': ?request.taskId,
-    }),
-    flush: true,
-  );
+    });
+    try {
+      _request.writeAsStringSync(json, flush: true);
+    } on FileSystemException {
+      // Máy hết chỗ: vẫn tải được, chỉ không nối tiếp qua lần mở app sau.
+    }
+  }
 
   void clearRequest() {
     if (_request.existsSync()) _request.deleteSync();

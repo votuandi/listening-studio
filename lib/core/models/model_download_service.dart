@@ -172,10 +172,12 @@ class ModelDownloadService implements VoicePackDownloads {
     final run = ++_run;
     _phase = _Phase.preparing;
     _timeRemaining = null;
-    if (_request!.taskId case final old?) await _transfer.cancel(old);
-    if (run != _run) return;
+    final old = _request!.taskId;
+    // Bỏ mã cũ trước khi huỷ, để sự kiện huỷ không bị hiểu là giáo viên bấm Huỷ.
     _save(DownloadRequest(_request!.pack, allowMobile: _request!.allowMobile));
     _emit();
+    if (old != null) await _transfer.cancel(old);
+    if (run != _run) return;
     // Có mạng lại thì _onNetwork gọi tiếp.
     if (_wait == DownloadWait.network) return;
 

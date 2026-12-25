@@ -65,7 +65,11 @@ class _Transfer implements ModelTransfer {
   }
 
   @override
-  Future<void> cancel(String taskId) async => canceled.add(taskId);
+  Future<void> cancel(String taskId) async {
+    canceled.add(taskId);
+    // Bản thật báo đã huỷ trước khi lời gọi này trả về.
+    _updates.add(TransferStateChange(taskId, TransferState.canceled));
+  }
 
   @override
   Future<TransferState?> find(String taskId) async => saved;
