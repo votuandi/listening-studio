@@ -61,7 +61,6 @@ class _TtsScreenState extends ConsumerState<TtsScreen> {
 
   Future<void> _speak() async {
     final l10n = AppLocalizations.of(context);
-    final player = ref.read(pcmPlayerProvider);
     setState(() {
       _speaking = true;
       _speakResult = null;
@@ -91,7 +90,7 @@ class _TtsScreenState extends ConsumerState<TtsScreen> {
     });
     if (audio == null) return;
     try {
-      await player.play(audio);
+      await ref.read(pcmPlayerProvider).play(audio);
     } on Exception {
       if (mounted) setState(() => _speakResult = l10n.devTtsPlayFailed);
     }
@@ -132,6 +131,8 @@ class _TtsScreenState extends ConsumerState<TtsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    // Giữ trình phát sống từ lúc bấm Đọc đến khi model đọc xong.
+    ref.watch(pcmPlayerProvider);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.devTtsTitle)),
       body: ReorderableListView.builder(

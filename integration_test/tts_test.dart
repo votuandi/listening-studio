@@ -4,8 +4,10 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:listening_studio/core/audio/pcm_player.dart';
 import 'package:listening_studio/core/device/device_storage.dart';
 import 'package:listening_studio/core/models/model_manifest.dart';
 import 'package:listening_studio/core/models/model_store.dart';
@@ -13,6 +15,7 @@ import 'package:listening_studio/core/tts/tts_backend.dart';
 import 'package:listening_studio/core/tts/tts_engine.dart';
 import 'package:listening_studio/core/tts/tts_providers.dart';
 import 'package:listening_studio/domain/voice_pack.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'common/app.dart';
@@ -115,7 +118,8 @@ void main() {
         expect(fast.durationMs, lessThan(audio.durationMs));
         final energy = audio.samples.fold(0.0, (sum, s) => sum + s * s);
         expect(sqrt(energy / audio.samples.length), greaterThan(0.01));
-        expect(longestGap, lessThan(firstMs ~/ 2));
+        // Model chạy hàng giây; chạy nhầm ở isolate này thì vượt xa mức đây.
+        expect(longestGap, lessThan(300));
 
         for (final (input, error) in [
           ('?!', isA<TtsNothingToReadException>()),
@@ -160,9 +164,47 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Đọc'));
       await waitFor(tester, find.textContaining('RTF'));
+      final metrics = tester.widget<Text>(find.textContaining('RTF')).data!;
+      final length = Duration(
+        milliseconds: int.parse(
+          RegExp(r'dài (\d+) ms').firstMatch(metrics)![1]!,
+        ),
+      );
+
+      // Chứng minh trình phát của máy đã chạy hết câu, không chứng minh được
+      // loa phát ra đúng nội dung.
+      final player = ProviderScope.containerOf(tester.element(find.text('Đọc')))
+          .read(pcmPlayerProvider);
+      Future<void> until(bool Function() test, String what) async {
+        final end = DateTime.now().add(const Duration(seconds: 20));
+        while (!test()) {
+          if (DateTime.now().isAfter(end)) fail('$what: ${player.position}');
+          await tester.pump(const Duration(milliseconds: 20));
+        }
+      }
+
+      await until(() => player.isPlaying, 'không phát');
+      final start = player.position;
+      await until(
+        () => player.position > start + const Duration(milliseconds: 300),
+        'vị trí phát không tiến',
+      );
+      await until(() => !player.isPlaying, 'không phát hết');
+      expect(
+        (player.position - length).inMilliseconds.abs(),
+        lessThan(200),
+        reason: '${player.position} so với $length',
+      );
       // Phát lỗi thì dòng số đo bị thay bằng thông báo lỗi.
-      await tester.pump(const Duration(seconds: 2));
-      expect(find.textContaining('RTF'), findsOneWidget);
+      expect(find.text(metrics), findsOneWidget);
+
+      // Trang đã đóng mà còn gọi phát thì phải báo lỗi, không im lặng.
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await expectLater(
+        player.play(PcmAudio(Float32List(2400))),
+        throwsException,
+      );
     },
     skip: !hasPacks,
     timeout: const Timeout(Duration(minutes: 5)),

@@ -45,21 +45,31 @@ class _FakeEngine implements TtsEngine {
   void enterForeground() {}
 
   @override
+  void handleMemoryPressure() {}
+
+  @override
   Future<void> close() async {}
 }
 
 class _FakePlayer implements PcmPlayer {
   final played = <PcmAudio>[];
   bool broken = false;
+  bool disposed = false;
+
+  @override
+  bool get isPlaying => false;
+
+  @override
+  Duration get position => Duration.zero;
 
   @override
   Future<void> play(PcmAudio audio) async {
-    if (broken) throw Exception('hỏng');
+    if (broken || disposed) throw Exception('hỏng');
     played.add(audio);
   }
 
   @override
-  Future<void> dispose() async {}
+  Future<void> dispose() async => disposed = true;
 }
 
 void main() {
@@ -77,7 +87,11 @@ void main() {
       flavor: Flavor.dev,
       overrides: [
         ttsEngineProvider.overrideWithValue(engine),
-        pcmPlayerProvider.overrideWithValue(player),
+        // Giữ autoDispose như player thật: không ai theo dõi là bị huỷ.
+        pcmPlayerProvider.overrideWith((ref) {
+          ref.onDispose(player.dispose);
+          return player;
+        }),
       ],
     );
     await tester.tap(find.text('Cài đặt'));
@@ -110,6 +124,9 @@ void main() {
     final button = find.widgetWithText(AppButton, 'Đang tạo…');
     expect(tester.widget<AppButton>(button).onPressed, isNull);
 
+    // Model thật mất vài giây; trình phát phải còn sống khi đọc xong.
+    await tester.pump(const Duration(seconds: 3));
+    expect(player.disposed, isFalse);
     engine.finish();
     await tester.pumpAndSettle();
     expect(player.played.single.durationMs, 1000);
@@ -201,6 +218,7 @@ void main() {
     await tap(tester, 'Stress test 50 câu');
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
+    expect(player.disposed, isTrue);
     engine.finish();
     await tester.pumpAndSettle();
     expect(engine.requests, hasLength(1));
