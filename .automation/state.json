@@ -1,8 +1,34 @@
 {
   "schema_version": 2,
   "repository": "votuandi/listening-studio",
-  "generation": 142,
-  "active": null,
+  "generation": 143,
+  "active": {
+    "run_id": "78fb3d64-3767-4630-8e44-28806365cb8a",
+    "task": {
+      "id": "us-09-f67207a303",
+      "title": "[US-09](stories/US-09.md) Màn Giọng đọc: danh sách và nghe thử (3 SP, Must)",
+      "section": "Sprint 1 · Engine TTS & quản lý model (tuần 3–4, 18 SP)",
+      "release": "MVP",
+      "line": 69,
+      "done": false
+    },
+    "base_sha": "d8482b14de762636a733cbc6eb42780dc8666fba",
+    "branch": "agent/us-09-f67207a303",
+    "phase": "scope",
+    "pr_number": null,
+    "head_sha": null,
+    "evidence_version": 2,
+    "pending": [],
+    "definition_of_done": false,
+    "flatform": "android",
+    "mode": "auto",
+    "session_ref": "",
+    "lease": {
+      "owner": "3153b697-93c5-440c-bb06-86b65e374ff7",
+      "expires_at": 1798192931.638859
+    },
+    "updated_at": 1798191131.638859
+  },
   "history": [
     {
       "run_id": "adfaedc6-dfcb-4348-bec5-2c4c934eac2e",
