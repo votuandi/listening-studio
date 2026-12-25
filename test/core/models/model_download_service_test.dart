@@ -17,12 +17,15 @@ import '../../support/model_fixtures.dart';
 class _GatedStore extends ModelStore {
   _GatedStore(super.root, super.storage);
 
-  bool gated = false;
+  /// `null` là xoá trên đĩa thật; `true` là chờ [finishClearing]; `false` là
+  /// xong ngay, để test không phụ thuộc tốc độ đĩa.
+  bool? gated;
   final _clearing = <Completer<void>>[];
 
   @override
   Future<void> clearDownloads() {
-    if (!gated) return super.clearDownloads();
+    if (gated == null) return super.clearDownloads();
+    if (!gated!) return Future.value();
     final clearing = Completer<void>();
     _clearing.add(clearing);
     return clearing.future;
@@ -456,6 +459,8 @@ void main() {
   });
 
   group('rút lại đồng ý 4G trước khi tác vụ chạy: chờ chặn xong mới chạy', () {
+    setUp(() => store.gated = false);
+
     /// Đồng ý 4G rồi rút lại khi lệnh đầu chưa có hiệu lực.
     Future<void> revoke(Future<void> Function() begin) async {
       final allowing = transfer.settingMobile = Completer();
