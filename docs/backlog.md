@@ -153,6 +153,7 @@ Mục tiêu: app chạy ổn định trên máy yếu, giấy tờ license đầ
 - [ ] [US-39](stories/US-39.md) Tối ưu hiệu năng và dung lượng (3 SP, Must)
   - Từ US-08: engine TTS không nhả model theo `didHaveMemoryPressure`, vì Flutter trên Android gửi tín hiệu này mỗi lần bấm Home (`TRIM_MEMORY_UI_HIDDEN`), có lúc trước cả `hidden`. Đã thử trên máy ảo: 3 lần bấm Home làm nạp lại model 3 lần. Muốn nhả khi thiếu bộ nhớ thật thì phải chuyển level của `onTrimMemory` từ native sang.
   - Từ review US-10: `lib/core/models/model_transfer.dart:280`, sau khi quá hạn, lệnh `forNoTasks` còn chờ có thể mở 4G trong khoảnh khắc trước khi `forAllTasks` được áp dụng.
+  - Từ US-11: `test/core/models/model_download_service_test.dart`, nhóm "mở lại app khi đang tải dở", chập chờn khi máy bận (hỏng 6/12 lượt có tải CPU): `restart()` chỉ `pumpEventQueue()` trong khi service còn xoá tệp trên đĩa. Nên chờ trạng thái đổi như `finish()`.
 - [ ] [US-40](stories/US-40.md) Màn Giới thiệu, giấy phép mã nguồn mở, điều khoản (2 SP, Must)
 - [ ] [US-41](stories/US-41.md) QA regression và beta test (5 SP, Must)
   - Gate 2: crash-free ≥ 99,5% trong tuần beta, ≥ 5 giáo viên phản hồi, 0 bug P0/P1. Chưa đạt thì không phát hành.
