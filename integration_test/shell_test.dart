@@ -52,4 +52,13 @@ void main() {
       );
     }
   });
+
+  testWidgets('bản dev mở trang component từ tab Cài đặt', (tester) async {
+    await openApp(tester);
+    await tester.tap(_tab('Cài đặt'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Xem component'));
+    await tester.pumpAndSettle();
+    expect(find.text('Component dùng chung'), findsOneWidget);
+  });
 }

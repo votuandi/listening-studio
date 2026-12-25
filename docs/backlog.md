@@ -27,6 +27,7 @@ Mục tiêu: có số liệu thật để chốt model TTS và license trước 
   - Mã dữ liệu đặt ở `lib/data/` theo `docs/agents/rules.md`, không phải `core/data` như mô tả story.
 - [ ] [US-04](stories/US-04.md) App shell: điều hướng, theme, l10n (3 SP, Must)
   - Khung 3 tab, theme sáng/tối, l10n và widget dùng chung (`lib/ui/`) đã có. Còn nợ kiểm trên máy Android thật và iOS (`before_release`).
+  - Trang `/dev/components` mở từ tab Cài đặt, chỉ có ở bản dev; thêm widget vào `lib/ui/` thì thêm mẫu vào trang này.
   - Cần chủ dự án xem: bảng màu tối do agent chọn vì `design/tokens.json` chỉ có màu sáng (`AppPalette.dark`).
   - Tab Giọng đọc và Cài đặt mới có trạng thái rỗng (US-09, US-36). Nút "Tạo bài nghe" ở Thư viện trống chờ US-11.
 - [ ] [US-05](stories/US-05.md) Data layer: schema drift và repository (3 SP, Must)

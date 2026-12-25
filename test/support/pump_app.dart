@@ -1,13 +1,19 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:listening_studio/app/app.dart';
+import 'package:listening_studio/app/flavor.dart';
 import 'package:listening_studio/app/theme/app_theme.dart';
 import 'package:listening_studio/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Mở cả app với theme, router và l10n thật.
-Future<void> pumpApp(WidgetTester tester) async {
-  await tester.pumpWidget(const ProviderScope(child: App()));
+Future<void> pumpApp(WidgetTester tester, {Flavor flavor = Flavor.prod}) async {
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [flavorProvider.overrideWithValue(flavor)],
+      child: const App(),
+    ),
+  );
   await tester.pumpAndSettle();
 }
 

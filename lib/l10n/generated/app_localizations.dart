@@ -180,6 +180,216 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Đóng'**
   String get actionClose;
+
+  /// Nút ở tab Cài đặt, chỉ có ở bản dev
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem component'**
+  String get devComponentsOpen;
+
+  /// Tiêu đề trang /dev/components, chỉ có ở bản dev
+  ///
+  /// In vi, this message translates to:
+  /// **'Component dùng chung'**
+  String get devComponentsTitle;
+
+  /// Nhóm trong trang component
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểu nút'**
+  String get devButtonVariants;
+
+  /// Nhóm trong trang component
+  ///
+  /// In vi, this message translates to:
+  /// **'Cỡ nút'**
+  String get devButtonSizes;
+
+  /// Nhóm trong trang component
+  ///
+  /// In vi, this message translates to:
+  /// **'Ô nhập'**
+  String get devTextFields;
+
+  /// Nhóm trong trang component
+  ///
+  /// In vi, this message translates to:
+  /// **'Bảng trượt, hộp thoại, thông báo'**
+  String get devOverlays;
+
+  /// Nhóm trong trang component
+  ///
+  /// In vi, this message translates to:
+  /// **'Trạng thái rỗng'**
+  String get devEmptyState;
+
+  /// Mẫu nút
+  ///
+  /// In vi, this message translates to:
+  /// **'Nút chính'**
+  String get devVariantPrimary;
+
+  /// Mẫu nút
+  ///
+  /// In vi, this message translates to:
+  /// **'Nút phụ nổi bật'**
+  String get devVariantSecondary;
+
+  /// Mẫu nút
+  ///
+  /// In vi, this message translates to:
+  /// **'Nút thành công'**
+  String get devVariantSuccess;
+
+  /// Mẫu nút
+  ///
+  /// In vi, this message translates to:
+  /// **'Nút nguy hiểm'**
+  String get devVariantDanger;
+
+  /// Mẫu nút
+  ///
+  /// In vi, this message translates to:
+  /// **'Nút viền'**
+  String get devVariantOutline;
+
+  /// Mẫu nút
+  ///
+  /// In vi, this message translates to:
+  /// **'Nút nền nhạt'**
+  String get devVariantSoft;
+
+  /// Mẫu nút
+  ///
+  /// In vi, this message translates to:
+  /// **'Nút chữ'**
+  String get devVariantGhost;
+
+  /// Mẫu nút
+  ///
+  /// In vi, this message translates to:
+  /// **'Nút bị tắt'**
+  String get devButtonDisabled;
+
+  /// Mẫu nút
+  ///
+  /// In vi, this message translates to:
+  /// **'Cỡ lớn'**
+  String get devSizeLarge;
+
+  /// Mẫu nút
+  ///
+  /// In vi, this message translates to:
+  /// **'Cỡ thường'**
+  String get devSizeRegular;
+
+  /// Mẫu nút
+  ///
+  /// In vi, this message translates to:
+  /// **'Cỡ vừa'**
+  String get devSizeMedium;
+
+  /// Mẫu nút
+  ///
+  /// In vi, this message translates to:
+  /// **'Cỡ nhỏ'**
+  String get devSizeSmall;
+
+  /// Mẫu ô nhập
+  ///
+  /// In vi, this message translates to:
+  /// **'Ô thường'**
+  String get devFieldNormal;
+
+  /// Mẫu ô nhập
+  ///
+  /// In vi, this message translates to:
+  /// **'Ô có lỗi'**
+  String get devFieldError;
+
+  /// Mẫu ô nhập
+  ///
+  /// In vi, this message translates to:
+  /// **'Ô bị tắt'**
+  String get devFieldDisabled;
+
+  /// Mẫu ô nhập
+  ///
+  /// In vi, this message translates to:
+  /// **'Ô nhiều dòng'**
+  String get devFieldMultiline;
+
+  /// Chữ gợi ý trong ô mẫu
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập nội dung'**
+  String get devFieldHint;
+
+  /// Mẫu ô nhập
+  ///
+  /// In vi, this message translates to:
+  /// **'Dòng giải thích dưới ô'**
+  String get devFieldHelper;
+
+  /// Lỗi mẫu
+  ///
+  /// In vi, this message translates to:
+  /// **'Không được để trống'**
+  String get devFieldErrorText;
+
+  /// Nút mở mẫu
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở bảng trượt'**
+  String get devOpenSheet;
+
+  /// Nút mở mẫu
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở hộp thoại xác nhận'**
+  String get devOpenConfirm;
+
+  /// Nút mở mẫu
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở hộp thoại xoá'**
+  String get devOpenDestructive;
+
+  /// Nút mở mẫu
+  ///
+  /// In vi, this message translates to:
+  /// **'Hiện thông báo'**
+  String get devOpenToast;
+
+  /// Nút mở mẫu
+  ///
+  /// In vi, this message translates to:
+  /// **'Hiện thông báo có nút'**
+  String get devOpenToastAction;
+
+  /// Tiêu đề dùng trong các mẫu
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiêu đề mẫu'**
+  String get devSampleTitle;
+
+  /// Nội dung dùng trong các mẫu
+  ///
+  /// In vi, this message translates to:
+  /// **'Nội dung mẫu để xem chữ, màu và khoảng cách.'**
+  String get devSampleMessage;
+
+  /// Nút dùng trong các mẫu
+  ///
+  /// In vi, this message translates to:
+  /// **'Đồng ý'**
+  String get devSampleConfirm;
+
+  /// Nội dung thông báo mẫu
+  ///
+  /// In vi, this message translates to:
+  /// **'Đây là thông báo mẫu'**
+  String get devSampleToast;
 }
 
 class _AppLocalizationsDelegate
