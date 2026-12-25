@@ -1,8 +1,34 @@
 {
   "schema_version": 2,
   "repository": "votuandi/listening-studio",
-  "generation": 223,
-  "active": null,
+  "generation": 224,
+  "active": {
+    "run_id": "8fb62b2a-44f2-4b1f-ae85-fe4f04965a3a",
+    "task": {
+      "id": "us-14-e7afa4102b",
+      "title": "[US-14](stories/US-14.md) Import .docx (3 SP, Must)",
+      "section": "Sprint 2 · Thư viện project & đoạn văn (tuần 5–6, 19 SP)",
+      "release": "MVP",
+      "line": 108,
+      "done": false
+    },
+    "base_sha": "da9c94227c8a7dbf138ad9e525c0a50928460d41",
+    "branch": "agent/us-14-e7afa4102b",
+    "phase": "scope",
+    "pr_number": null,
+    "head_sha": null,
+    "evidence_version": 2,
+    "pending": [],
+    "definition_of_done": false,
+    "flatform": "android",
+    "mode": "auto",
+    "session_ref": "",
+    "lease": {
+      "owner": "3153b697-93c5-440c-bb06-86b65e374ff7",
+      "expires_at": 1798210955.5524125
+    },
+    "updated_at": 1798209155.5524125
+  },
   "history": [
     {
       "run_id": "adfaedc6-dfcb-4348-bec5-2c4c934eac2e",
