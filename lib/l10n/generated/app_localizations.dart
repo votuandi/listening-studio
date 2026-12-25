@@ -1218,6 +1218,240 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Không xoá được cache audio, thử lại'**
   String get cacheClearFailed;
+
+  /// Nút ở Thư viện trống
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo bài nghe đầu tiên'**
+  String get libraryCreateFirst;
+
+  /// Tiêu đề đặt sẵn cho bài mới, ví dụ Bài nghe 14/12 – 1
+  ///
+  /// In vi, this message translates to:
+  /// **'Bài nghe {date} – {number}'**
+  String libraryDefaultTitle(String date, int number);
+
+  /// Lỗi khi ghi bài mới vào máy
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tạo được bài nghe, thử lại'**
+  String get libraryCreateFailed;
+
+  /// Tiêu đề khi không đọc được dữ liệu
+  ///
+  /// In vi, this message translates to:
+  /// **'Không mở được thư viện'**
+  String get libraryErrorTitle;
+
+  /// Mô tả khi không đọc được dữ liệu, dùng cả ở màn soạn
+  ///
+  /// In vi, this message translates to:
+  /// **'Không đọc được dữ liệu trên máy. Hãy thử lại.'**
+  String get libraryErrorMessage;
+
+  /// Gợi ý trong ô tìm theo tiêu đề
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm bài nghe…'**
+  String get librarySearchHint;
+
+  /// Nhãn nút xoá chữ trong ô tìm
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá từ khoá'**
+  String get librarySearchClear;
+
+  /// Chip hiện mọi loại bài
+  ///
+  /// In vi, this message translates to:
+  /// **'Tất cả'**
+  String get libraryFilterAll;
+
+  /// Loại bài một người đọc
+  ///
+  /// In vi, this message translates to:
+  /// **'Đoạn văn'**
+  String get projectTypePassage;
+
+  /// Loại bài nhiều nhân vật
+  ///
+  /// In vi, this message translates to:
+  /// **'Hội thoại'**
+  String get projectTypeDialogue;
+
+  /// Số bài đang hiện
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} bài nghe'**
+  String libraryCount(int count);
+
+  /// Nhãn trợ năng của nút sắp xếp
+  ///
+  /// In vi, this message translates to:
+  /// **'Sắp xếp: {order}'**
+  String librarySortLabel(String order);
+
+  /// Thứ tự: sửa gần nhất nằm trên
+  ///
+  /// In vi, this message translates to:
+  /// **'Mới sửa'**
+  String get librarySortEdited;
+
+  /// Thứ tự: theo tiêu đề
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên A–Z'**
+  String get librarySortTitle;
+
+  /// Thứ tự: tạo gần nhất nằm trên
+  ///
+  /// In vi, this message translates to:
+  /// **'Mới tạo'**
+  String get librarySortCreated;
+
+  /// Khi từ khoá hoặc bộ lọc loại hết các bài
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có bài nghe nào khớp'**
+  String get libraryNoMatch;
+
+  /// Dòng phụ trên thẻ đoạn văn, thời lượng là ước tính
+  ///
+  /// In vi, this message translates to:
+  /// **'Đoạn văn · {words} từ · ~{duration}'**
+  String libraryPassageDetail(int words, String duration);
+
+  /// Dòng phụ trên thẻ hội thoại, thời lượng là ước tính
+  ///
+  /// In vi, this message translates to:
+  /// **'Hội thoại · {characters} nhân vật · ~{duration}'**
+  String libraryDialogueDetail(int characters, String duration);
+
+  /// Sửa chưa tới một phút trước
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa vừa xong'**
+  String get libraryEditedNow;
+
+  /// Sửa trong vòng một giờ
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa {minutes} phút trước'**
+  String libraryEditedMinutes(int minutes);
+
+  /// Sửa trong ngày hôm nay
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa {hours} giờ trước'**
+  String libraryEditedHours(int hours);
+
+  /// Sửa vào ngày hôm qua
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa hôm qua'**
+  String get libraryEditedYesterday;
+
+  /// Sửa trước hôm qua, date dạng 12/12 hoặc 12/12/2025
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa {date}'**
+  String libraryEditedOn(String date);
+
+  /// Trạng thái: bài chưa có âm thanh
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa tạo audio'**
+  String get audioStatusNotCreated;
+
+  /// Trạng thái: âm thanh khớp với nội dung
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tạo'**
+  String get audioStatusReady;
+
+  /// Trạng thái: nội dung đã sửa sau khi tạo âm thanh
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần tạo lại'**
+  String get audioStatusStale;
+
+  /// Tiêu đề bảng chọn loại bài, cũng là nhãn nút ＋
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo bài nghe mới'**
+  String get newProjectTitle;
+
+  /// Dòng phụ của bảng chọn loại bài
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn loại bài nghe'**
+  String get newProjectSubtitle;
+
+  /// Mô tả lựa chọn Đoạn văn
+  ///
+  /// In vi, this message translates to:
+  /// **'Một người đọc từ đầu đến cuối'**
+  String get newProjectPassageDescription;
+
+  /// Mô tả lựa chọn Hội thoại
+  ///
+  /// In vi, this message translates to:
+  /// **'2–4 nhân vật nói chuyện với nhau'**
+  String get newProjectDialogueDescription;
+
+  /// Tiêu đề màn soạn đoạn văn
+  ///
+  /// In vi, this message translates to:
+  /// **'Soạn đoạn văn'**
+  String get editorPassageTitle;
+
+  /// Tiêu đề màn soạn hội thoại
+  ///
+  /// In vi, this message translates to:
+  /// **'Soạn hội thoại'**
+  String get editorDialogueTitle;
+
+  /// Nhãn ô tiêu đề bài
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiêu đề'**
+  String get editorTitleLabel;
+
+  /// Lỗi khi xoá hết tiêu đề
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiêu đề không được để trống'**
+  String get editorTitleEmpty;
+
+  /// Lỗi khi ghi tiêu đề vào máy
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa lưu được tiêu đề, hãy sửa lại'**
+  String get editorTitleNotSaved;
+
+  /// Tạm thời, bỏ khi có khung soạn (US-12, US-18)
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản này mới đặt được tiêu đề, chưa soạn được nội dung.'**
+  String get editorContentUnavailable;
+
+  /// Tiêu đề khi không đọc được bài
+  ///
+  /// In vi, this message translates to:
+  /// **'Không mở được bài nghe'**
+  String get editorErrorTitle;
+
+  /// Tiêu đề khi mở bài đã bị xoá
+  ///
+  /// In vi, this message translates to:
+  /// **'Bài nghe không còn'**
+  String get editorMissingTitle;
+
+  /// Mô tả khi mở bài đã bị xoá
+  ///
+  /// In vi, this message translates to:
+  /// **'Bài này đã bị xoá khỏi thư viện.'**
+  String get editorMissingMessage;
 }
 
 class _AppLocalizationsDelegate

@@ -33,7 +33,7 @@ Mục tiêu: có số liệu thật để chốt model TTS và license trước 
 - [ ] [US-05](stories/US-05.md) Data layer: schema drift và repository (3 SP, Must)
   - Sáu bảng, repository, trang `/dev/db` (mở từ tab Cài đặt của bản dev) và test đã có. Còn nợ kiểm trên máy Android thật và iOS (`before_release`).
   - Đổi bảng: tăng `schemaVersion` ở `lib/data/database.dart`, chạy các lệnh ghi ở đầu `lib/data/tables.dart`, viết bước migration và test giữ dữ liệu. v1 → v2 thêm chỉ mục cho khoá ngoại.
-  - Việc cho story sau: sửa nhân vật hay lượt thoại chưa đổi `projects.updated_at` (US-11, US-12, US-18); xoá nhân vật còn lượt thoại bị DB chặn, phải chuyển hoặc xoá lượt trước (US-17); xoá bài chỉ xoá bản ghi, chưa xoá tệp (US-38).
+  - Việc cho story sau: xoá nhân vật còn lượt thoại bị DB chặn, phải chuyển hoặc xoá lượt trước (US-17); xoá bài chỉ xoá bản ghi, chưa xoá tệp (US-38).
   - Cần chủ dự án chốt trước khi phát hành: Android Auto Backup và iCloud mặc định sao lưu DB, tức là nội dung bài nghe, lên tài khoản đám mây của người dùng. Tắt thì đúng quy tắc 1 theo nghĩa hẹp, nhưng đổi máy sẽ mất bài.
 
 ### Sprint 1 · Engine TTS & quản lý model (tuần 3–4, 18 SP)
@@ -84,6 +84,12 @@ Mục tiêu: app tải được model về, đọc được một câu bất k�
 Mục tiêu: giáo viên tạo được bài nghe dạng đoạn văn bằng cách gõ tay hoặc import .txt/.docx, và văn bản đã được chuẩn hoá sẵn cho TTS.
 
 - [ ] [US-11](stories/US-11.md) Màn Thư viện project (3 SP, Must)
+  - Danh sách, tìm, lọc theo loại, sắp xếp, tạo bài và màn soạn tối thiểu (chỉ sửa tiêu đề) đã có. Còn nợ máy thật (`before_release`): cuộn 200 bài trên máy Android và iOS thật.
+  - Nhãn audio luôn là "Chưa tạo audio" vì chưa có pipeline; US-23 điền `ProjectSummary.audioStatus`, lúc đó thẻ mới có nút nghe. Menu ⋮ trên thẻ chờ US-38.
+  - Bảng ＋ chưa có hai nút "bắt đầu từ file" và mô tả chưa nhắc tới import như mockup B01, L02; thêm lại ở US-13, US-14, US-19.
+  - US-12 và US-18 thay phần thân của `lib/features/editor/editor_screen.dart` và bỏ chuỗi `editorContentUnavailable`.
+  - Thời lượng trên thẻ tính 150 từ/phút ở tốc độ 1×, chưa trừ tag và chưa theo tốc độ của bài (US-12, US-26 dùng chung `estimateDuration`).
+  - Sửa nhân vật hay lượt thoại nay đổi `projects.updated_at` ngay trong repository.
 - [ ] [US-12](stories/US-12.md) Editor đoạn văn (5 SP, Must)
 - [ ] [US-13](stories/US-13.md) Import .txt (2 SP, Must)
 - [ ] [US-14](stories/US-14.md) Import .docx (3 SP, Must)
@@ -146,6 +152,7 @@ Mục tiêu: app chạy ổn định trên máy yếu, giấy tờ license đầ
 - [ ] [US-38](stories/US-38.md) Nhân bản, đổi tên, xoá project (2 SP, Should)
 - [ ] [US-39](stories/US-39.md) Tối ưu hiệu năng và dung lượng (3 SP, Must)
   - Từ US-08: engine TTS không nhả model theo `didHaveMemoryPressure`, vì Flutter trên Android gửi tín hiệu này mỗi lần bấm Home (`TRIM_MEMORY_UI_HIDDEN`), có lúc trước cả `hidden`. Đã thử trên máy ảo: 3 lần bấm Home làm nạp lại model 3 lần. Muốn nhả khi thiếu bộ nhớ thật thì phải chuyển level của `onTrimMemory` từ native sang.
+  - Từ review US-10: `lib/core/models/model_transfer.dart:280`, sau khi quá hạn, lệnh `forNoTasks` còn chờ có thể mở 4G trong khoảnh khắc trước khi `forAllTasks` được áp dụng.
 - [ ] [US-40](stories/US-40.md) Màn Giới thiệu, giấy phép mã nguồn mở, điều khoản (2 SP, Must)
 - [ ] [US-41](stories/US-41.md) QA regression và beta test (5 SP, Must)
   - Gate 2: crash-free ≥ 99,5% trong tuần beta, ≥ 5 giáo viên phản hồi, 0 bug P0/P1. Chưa đạt thì không phát hành.

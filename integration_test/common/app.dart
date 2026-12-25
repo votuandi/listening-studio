@@ -47,6 +47,9 @@ Future<void> openApp(
     ),
   );
   await tester.pumpAndSettle();
+  // Thư viện đọc DB xong thì vẽ thêm một lần.
+  await tester.pump(const Duration(milliseconds: 300));
+  await tester.pumpAndSettle();
 }
 
 class _OnboardedPreferences implements UiPreferences {

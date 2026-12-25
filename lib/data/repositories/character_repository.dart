@@ -2,11 +2,14 @@ import 'package:drift/drift.dart';
 
 import '../../domain/character.dart';
 import '../database.dart';
+import 'project_repository.dart';
 
+/// Mọi thay đổi ở đây cũng đặt lại thời gian sửa của bài.
 class CharacterRepository {
-  CharacterRepository(this._db);
+  CharacterRepository(this._db, {this._clock = DateTime.now});
 
   final AppDatabase _db;
+  final DateTime Function() _clock;
 
   /// Thêm nhân vật vào cuối danh sách của bài.
   Future<Character> create({
@@ -21,6 +24,7 @@ class CharacterRepository {
               ..where(_db.characters.projectId.equals(projectId)))
             .map((row) => row.read(last))
             .getSingle();
+    await touchProject(_db, projectId, _clock());
     return _db
         .into(_db.characters)
         .insertReturning(
@@ -40,7 +44,7 @@ class CharacterRepository {
       _byProject(projectId).get();
 
   /// Trả về false khi nhân vật không còn.
-  Future<bool> update(Character character) async {
+  Future<bool> update(Character character) => _db.transaction(() async {
     final rows =
         await (_db.update(
           _db.characters,
@@ -51,12 +55,20 @@ class CharacterRepository {
             order: Value(character.order),
           ),
         );
-    return rows > 0;
-  }
+    if (rows == 0) return false;
+    await touchProject(_db, character.projectId, _clock());
+    return true;
+  });
 
   /// Báo lỗi khoá ngoại khi nhân vật còn lượt thoại.
-  Future<void> delete(int id) =>
-      (_db.delete(_db.characters)..where((c) => c.id.equals(id))).go();
+  Future<void> delete(int id) => _db.transaction(() async {
+    final deleted = await (_db.delete(
+      _db.characters,
+    )..where((c) => c.id.equals(id))).goAndReturn();
+    for (final character in deleted) {
+      await touchProject(_db, character.projectId, _clock());
+    }
+  });
 
   SimpleSelectStatement<$CharactersTable, Character> _byProject(
     int projectId,

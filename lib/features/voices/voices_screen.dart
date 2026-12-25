@@ -12,6 +12,7 @@ import '../../data/providers.dart';
 import '../../domain/project.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_button.dart';
+import '../../ui/app_filter_chip.dart';
 import '../../ui/app_text_field.dart';
 import '../../ui/app_toast.dart';
 import '../../ui/empty_state.dart';
@@ -224,20 +225,12 @@ class _Filters extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
-    Widget chip(String label, bool selected, VoiceFilter next) => FilterChip(
-      label: Text(label),
+    Widget chip(String label, bool selected, VoiceFilter next) => AppFilterChip(
+      label: label,
       selected: selected,
-      showCheckmark: false,
-      shape: const StadiumBorder(),
-      side: BorderSide(
-        color: selected ? scheme.tertiary : scheme.outlineVariant,
-        width: 1.5,
-      ),
-      backgroundColor: scheme.surface,
-      selectedColor: scheme.tertiary,
-      labelStyle: Theme.of(context).textTheme.labelMedium!
-          .copyWith(color: selected ? scheme.onTertiary : scheme.onSurface),
-      onSelected: (_) => ref.read(voiceFilterProvider.notifier).set(next),
+      color: scheme.tertiary,
+      onColor: scheme.onTertiary,
+      onSelected: () => ref.read(voiceFilterProvider.notifier).set(next),
     );
     return Wrap(
       spacing: AppSpacing.xs,

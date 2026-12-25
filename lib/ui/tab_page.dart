@@ -14,7 +14,21 @@ class TabPage extends StatelessWidget {
     this.banner,
     this.centerBody = true,
     super.key,
-  });
+  }) : slivers = null,
+       controller = null;
+
+  /// Nội dung là danh sách dài, chỉ dựng những dòng đang thấy.
+  const TabPage.slivers({
+    required this.title,
+    required this.background,
+    required List<Widget> this.slivers,
+    this.eyebrow,
+    this.subtitle,
+    this.banner,
+    this.controller,
+    super.key,
+  }) : body = null,
+       centerBody = false;
 
   final String title;
 
@@ -28,7 +42,11 @@ class TabPage extends StatelessWidget {
   /// Thông báo nằm giữa tiêu đề và nội dung.
   final Widget? banner;
 
-  final Widget body;
+  final Widget? body;
+
+  /// Thay cho [body]; lề ngang và lề đáy do màn này thêm.
+  final List<Widget>? slivers;
+  final ScrollController? controller;
 
   /// Căn giữa [body] trong phần còn lại của màn hình; `false` cho nội dung dài
   /// bắt đầu ngay dưới tiêu đề.
@@ -38,19 +56,24 @@ class TabPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final padding = MediaQuery.paddingOf(context);
+    // Thanh điều hướng nổi nằm trong padding đáy của Scaffold.
+    final bodyPadding = EdgeInsets.fromLTRB(
+      AppSpacing.screen,
+      centerBody ? AppSpacing.md : AppSpacing.xxs,
+      AppSpacing.screen,
+      padding.bottom + AppSpacing.lg,
+    );
     final paddedBody = Padding(
-      // Thanh điều hướng nổi nằm trong padding đáy của Scaffold.
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.screen,
-        centerBody ? AppSpacing.md : AppSpacing.xxs,
-        AppSpacing.screen,
-        padding.bottom + AppSpacing.lg,
-      ),
+      padding: bodyPadding,
       child: centerBody ? Center(child: body) : body,
     );
     return DecoratedBox(
       decoration: BoxDecoration(gradient: background),
       child: CustomScrollView(
+        controller: controller,
+        keyboardDismissBehavior: slivers == null
+            ? null
+            : ScrollViewKeyboardDismissBehavior.onDrag,
         slivers: [
           SliverPadding(
             padding: EdgeInsets.fromLTRB(
@@ -66,9 +89,8 @@ class TabPage extends StatelessWidget {
                   if (eyebrow case final eyebrow?)
                     Text(
                       eyebrow,
-                      style: theme.textTheme.bodySmall!.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                      // Màu chữ phụ trên nền tím không đủ tương phản 4,5.
+                      style: theme.textTheme.bodySmall,
                     ),
                   Semantics(
                     header: true,
@@ -97,7 +119,12 @@ class TabPage extends StatelessWidget {
               ),
               sliver: SliverToBoxAdapter(child: banner),
             ),
-          if (centerBody)
+          if (slivers case final slivers?)
+            SliverPadding(
+              padding: bodyPadding,
+              sliver: SliverMainAxisGroup(slivers: slivers),
+            )
+          else if (centerBody)
             SliverFillRemaining(hasScrollBody: false, child: paddedBody)
           else
             SliverToBoxAdapter(child: paddedBody),
