@@ -509,12 +509,14 @@
   "@importAppend": {"description": "Nút đưa nội dung file vào sau nội dung đang có"},
   "importReplace": "Thay thế nội dung",
   "@importReplace": {"description": "Nút bỏ nội dung đang có, dùng nội dung file"},
-  "importTooLarge": "File lớn hơn 1 MB nên không import được. Hãy chia thành file nhỏ hơn.",
-  "@importTooLarge": {"description": "Lỗi import"},
+  "importTooLarge": "File lớn hơn {megabytes} MB nên không import được. Hãy chia thành file nhỏ hơn.",
+  "@importTooLarge": {"description": "Lỗi import", "placeholders": {"megabytes": {"type": "int"}}},
   "importTooLong": "File có {words} từ, mỗi bài tối đa {max} từ. Hãy chia thành nhiều file.",
   "@importTooLong": {"description": "Lỗi import", "placeholders": {"words": {"type": "int", "format": "decimalPattern"}, "max": {"type": "int", "format": "decimalPattern"}}},
   "importEmpty": "File này không có chữ nào",
   "@importEmpty": {"description": "Lỗi import"},
   "importUnreadable": "Không đọc được file này",
-  "@importUnreadable": {"description": "Lỗi import khi file hỏng, không phải văn bản hoặc không có quyền đọc"}
+  "@importUnreadable": {"description": "Lỗi import khi file hỏng, không phải văn bản hoặc không có quyền đọc. Cũng là tiêu đề hộp thoại khi file có mật khẩu"},
+  "importPasswordProtected": "File này được đặt mật khẩu. Hãy bỏ mật khẩu rồi thử lại.",
+  "@importPasswordProtected": {"description": "Nội dung hộp thoại khi import file có mật khẩu"}
 }

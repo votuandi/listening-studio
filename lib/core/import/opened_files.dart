@@ -22,7 +22,7 @@ Stream<ImportFile> _nativeOpenedFiles() {
       try {
         final file = await channel.invokeMapMethod<String, String>(
           'take',
-          maxImportBytes,
+          maxDocxBytes,
         );
         if (file == null) return;
         controller.add(ImportFile(path: file['path']!, name: file['name']!));

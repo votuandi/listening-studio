@@ -140,7 +140,7 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
       showAppToast(context, l10n.importDone(wordCount));
     } on ImportException catch (error) {
       if (!mounted) return;
-      showAppToast(context, error.message(AppLocalizations.of(context)));
+      showImportFailure(context, error);
     } finally {
       if (mounted) setState(() => _importing = false);
     }

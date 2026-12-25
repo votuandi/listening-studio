@@ -155,7 +155,7 @@ void main() {
   for (final (name, content, message) in [
     (
       'quá 1 MB',
-      'a' * (maxImportBytes + 1),
+      'a' * (maxTxtBytes + 1),
       'File lớn hơn 1 MB nên không import được. Hãy chia thành file nhỏ hơn.',
     ),
     (
@@ -180,6 +180,51 @@ void main() {
       await waitForImport(tester, dialog);
     });
   }
+
+  testWidgets('.docx có bảng: mỗi ô một dòng, lưu lại đủ', (tester) async {
+    pick = () async => copyImportFixture('word_table.docx');
+    final id = await open(tester, '');
+    await import(tester);
+    await waitForImport(tester, find.text('Đã import 16 từ'));
+    const expected =
+        'Look at the timetable.\n\n'
+        'Day\nLesson\nMonday\nEnglish\nTuesday\nMaths and art\n\n'
+        'Now answer the questions.';
+    expect(text(tester), expected);
+    await settle(tester);
+    expect(await runDb(tester, () => segments.readPassage(id)), expected);
+  });
+
+  testWidgets('.docx có mật khẩu: hộp thoại chỉ cách sửa, chữ cũ giữ nguyên', (
+    tester,
+  ) async {
+    pick = () async => copyImportFixture('word_password.docx');
+    await open(tester, 'Old text.');
+    setScreen(tester, const Size(320, 568), textScale: 2);
+    await import(tester);
+    await waitForImport(
+      tester,
+      find.text('File này được đặt mật khẩu. Hãy bỏ mật khẩu rồi thử lại.'),
+    );
+    await settle(tester);
+    expect(find.text('Không đọc được file này'), findsOneWidget);
+    await tester.ensureVisible(find.text('Đóng'));
+    await settle(tester);
+    await tester.tap(find.text('Đóng'));
+    await settle(tester);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(text(tester), 'Old text.');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('.docx hỏng: báo lỗi, chữ cũ giữ nguyên', (tester) async {
+    pick = () async => writeImportFile('PK hỏng', name: 'unit7.docx');
+    await open(tester, 'Old text.');
+    await import(tester);
+    await waitForImport(tester, find.text('Không đọc được file này'));
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(text(tester), 'Old text.');
+  });
 
   testWidgets('không lấy được file từ hệ thống thì báo lỗi', (tester) async {
     pick = () => throw const ImportException(ImportFailure.unreadable);

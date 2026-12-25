@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:listening_studio/core/import/import_file.dart';
 import 'package:listening_studio/core/import/opened_files.dart';
+import 'package:listening_studio/core/import/passage_import.dart';
 import 'package:listening_studio/data/database.dart';
 import 'package:listening_studio/data/providers.dart';
 import 'package:listening_studio/domain/project.dart';
@@ -114,6 +115,30 @@ void main() {
     expect(await projects(tester), isEmpty);
   });
 
+  testWidgets('mở .docx thành bài mới; file có mật khẩu thì mở hộp thoại', (
+    tester,
+  ) async {
+    await open(tester);
+    opened.add(copyImportFixture('word_password.docx'));
+    await waitForImport(
+      tester,
+      find.text('File này được đặt mật khẩu. Hãy bỏ mật khẩu rồi thử lại.'),
+    );
+    await settle(tester);
+    expect(find.text('Không đọc được file này'), findsOneWidget);
+    await tester.tap(find.text('Đóng'));
+    await settle(tester);
+    expect(await projects(tester), isEmpty);
+
+    opened.add(copyImportFixture('word_image.docx'));
+    await waitForImport(tester, editor);
+    await settle(tester);
+    expect(fields(tester), [
+      'word_image',
+      'This is my school.\n\nIt is near the park.',
+    ]);
+  });
+
   testWidgets('lấy hết hàng đợi của native, lúc mở app và khi có file mới', (
     tester,
   ) async {
@@ -122,7 +147,7 @@ void main() {
     final queue = <ImportFile?>[writeImportFile('A.', name: 'a.txt')];
     messenger.setMockMethodCallHandler(channel, (call) async {
       expect(call.method, 'take');
-      expect(call.arguments, 1024 * 1024);
+      expect(call.arguments, maxDocxBytes);
       if (queue.isEmpty) return null;
       final file = queue.removeAt(0);
       if (file == null) throw PlatformException(code: 'unreadable');

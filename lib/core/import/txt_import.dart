@@ -7,12 +7,14 @@ String? parseTxt(Uint8List bytes) {
   final controls = _controls.allMatches(text).length;
   // Tệp nhị phân đổi đuôi có hơn 10% ký tự điều khiển.
   if (controls * 100 > text.length) return null;
-  return normalizeImportedText(text.replaceAll(_controls, ''));
+  return normalizeImportedText(text);
 }
 
 /// Mọi kiểu xuống dòng thành `\n`, bỏ khoảng trắng thừa trong dòng và dòng
-/// trống thừa. Dòng trống giữa hai đoạn được giữ.
+/// trống thừa. Dòng trống giữa hai đoạn được giữ. Ký tự điều khiển, dấu gạch nối
+/// mềm và ký tự không độ rộng bị bỏ.
 String normalizeImportedText(String text) => text
+    .replaceAll(_controls, '')
     .replaceAll(_invisible, '')
     .replaceAll(_lineBreaks, '\n')
     .replaceAll(_spaces, ' ')
@@ -23,7 +25,7 @@ String normalizeImportedText(String text) => text
     .trim();
 
 final _controls = RegExp(r'[\x00-\x08\x0E-\x1F\x7F-\x9F]');
-final _invisible = RegExp('[\u200B\uFEFF]');
+final _invisible = RegExp('[\u00AD\u200B\uFEFF]');
 final _lineBreaks = RegExp('\r\n|[\r\u000B\f\u2028\u2029]');
 final _spaces = RegExp(r'[^\S\n]+');
 final _extraBlankLines = RegExp(r'\n{3,}');

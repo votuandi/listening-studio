@@ -87,7 +87,7 @@ Mục tiêu: giáo viên tạo được bài nghe dạng đoạn văn bằng cá
 - [ ] [US-11](stories/US-11.md) Màn Thư viện project (3 SP, Must)
   - Danh sách, tìm, lọc theo loại, sắp xếp, tạo bài và màn soạn tối thiểu (chỉ sửa tiêu đề) đã có. Còn nợ máy thật (`before_release`): cuộn 200 bài trên máy Android và iOS thật.
   - Nhãn audio luôn là "Chưa tạo audio" vì chưa có pipeline; US-23 điền `ProjectSummary.audioStatus`, lúc đó thẻ mới có nút nghe. Menu ⋮ trên thẻ chờ US-38.
-  - Bảng ＋ chưa có hai nút "bắt đầu từ file" và mô tả chưa nhắc tới import như mockup B01, L02; thêm lại ở US-14, US-19. US-13 không có AC nào đòi nút này.
+  - Bảng ＋ chưa có hai nút "bắt đầu từ file" và mô tả chưa nhắc tới import như mockup B01, L02; thêm lại cùng US-19. US-13 và US-14 không có AC nào đòi nút này.
   - US-18 thay `_DialogueEditor` trong `lib/features/editor/editor_screen.dart`, bỏ chuỗi `editorContentUnavailable` và cho `libraryEmptyDownloadingMessage` nhắc cả hội thoại.
   - Thời lượng trên thẻ và ở màn soạn tính 150 từ/phút ở tốc độ 1×, chưa trừ tag (US-27). Bài chưa có tuỳ chỉnh tốc độ; US-26 thêm tốc độ vào `estimateDuration`, dùng chung hai chỗ.
   - Sửa nhân vật hay lượt thoại nay đổi `projects.updated_at` ngay trong repository.
@@ -102,10 +102,17 @@ Mục tiêu: giáo viên tạo được bài nghe dạng đoạn văn bằng cá
 - [ ] [US-13](stories/US-13.md) Import .txt (2 SP, Must)
   - Import từ ⋮ và "Mở bằng" đã có trên Android. Còn nợ máy thật (`before_release`): mở file .txt từ Zalo và Files trên Android, iPhone. Phần iOS (`AppDelegate.swift`, `SceneDelegate.swift`, `Info.plist`) chưa build lần nào vì cần Mac.
   - "Mở bằng" chỉ nhận tệp mà app kia khai là `text/plain`. Nếu Zalo gửi .txt với kiểu khác thì app không hiện trong danh sách; kiểm khi có máy thật.
-  - Trình chọn tệp mới cho chọn .txt. US-14 thêm `docx` vào `_passageExtensions`, chọn cách đọc theo đuôi trong `_read` (`lib/core/import/passage_import.dart`), và thêm kiểu docx vào `OpenFileActivity` cùng `Info.plist`. US-15 cần cho chọn cả .doc, .xls thì mới hiện được hướng dẫn.
+  - Trình chọn tệp cho chọn .txt và .docx. US-15 cần thêm .doc, .xls vào `_passageExtensions` (`lib/core/import/passage_import.dart`) thì mới hiện được hướng dẫn.
+  - Lớp chặn URI ở native (`OpenedFiles.isShared`) chưa có test tự động; US-14 không sửa lớp này.
   - File không phải UTF-8 hay UTF-16 được đọc theo Windows-1252 như story ghi. File tiếng Việt cũ lưu bằng Windows-1258, TCVN3 hay VNI sẽ ra sai dấu; tiếng Anh không ảnh hưởng.
   - Giới hạn 5.000 từ tính trên file. Chèn vào cuối mà cả bài vượt 5.000 từ thì vẫn chèn, màn soạn hiện cảnh báo sẵn có.
 - [ ] [US-14](stories/US-14.md) Import .docx (3 SP, Must)
+  - Import và "Mở bằng" .docx đã có trên Android. Còn nợ (`before_release`): đo file 50 trang dưới 2 giây trên máy tầm trung; import một file do Google Docs xuất thật, vì mẫu trong `test/fixtures/import/` là dựng tay; "Mở bằng" trên máy thật và iOS.
+  - Dấu nháy cong, gạch ngang dài giữ nguyên trong khung soạn vì chữ hiển thị là bản gốc; đổi cho TTS là việc của `TextPrep` (US-16).
+  - Cách xử lý phần AC không nói: dấu đầu dòng (•) bị bỏ, chữ trong text box được lấy và đứng trước đoạn chứa nó, ngắt dòng mềm thành xuống dòng, chữ đã xoá khi bật Track Changes không được lấy, footnote bị bỏ.
+  - Giới hạn: file .docx 20 MB, `document.xml` 16 MB sau giải nén; quá mức sau báo "Không đọc được file này".
+  - Mất mà không báo cho giáo viên: ký hiệu chèn bằng Insert → Symbol (`w:sym`) và công thức toán.
+  - Chưa làm: chữ ẩn (Hidden) vẫn được lấy; file có phần chính không tên `word/document.xml` (một số bản Word trên web) báo không đọc được.
 - [ ] [US-15](stories/US-15.md) Xử lý file không hỗ trợ và file lỗi (1 SP, Must)
 - [ ] [US-16](stories/US-16.md) Text normalizer và tách câu (5 SP, Must)
   - US-12 đã đưa `splitParagraphs`, `splitSentences` vào `packages/text_prep` cùng `vectors.json` (mới có `input`, `sentences`). Còn lại: cắt câu dài, chuẩn hoá, `explain(text)`, và các chỗ tách chưa chắc: `"Where are you?" Anna asked.` đang tách làm hai, `at 9 a.m. Monday` và `the U.S. Army` cũng vậy; `Plan B. Then` thì không tách; dấu chấm dính liền tag hay chữ sau (`animals.[pause 2] We`) không tách; `[pause 2]` đứng riêng một dòng hiện thành một câu trong xem trước (cùng US-27).

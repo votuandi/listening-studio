@@ -122,7 +122,7 @@ App chính, theo `pubspec.lock` ở gốc repo:
 | `audio_session`, `rxdart` (kéo theo bởi `just_audio`) | 0.2.4, 0.28.0 | MIT, Apache-2.0 |
 | AndroidX Media3 ExoPlayer (qua `just_audio`) | 1.4.1 | Apache-2.0 |
 | `synchronized` (kéo theo bởi `just_audio`) | 3.6.1+3 | MIT |
-| `xml`, `petitparser` (kéo theo bởi `dbus`) | 7.2.0, 7.3.0 | MIT |
+| `xml`, `petitparser` (kéo theo bởi `xml` và `dbus`) | 7.2.0, 7.3.0 | MIT |
 | `background_downloader` | 9.8.1 | BSD-3-Clause và MIT |
 | AndroidX WorkManager, Preference, Core và kotlinx-serialization (qua `background_downloader`) | 2.11.0, 1.2.1, 1.17.0, 1.9.0 | Apache-2.0 |
 | `archive`, `posix` | 4.8.0, 6.5.4 | MIT |

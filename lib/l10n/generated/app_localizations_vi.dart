@@ -935,8 +935,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get importReplace => 'Thay thế nội dung';
 
   @override
-  String get importTooLarge =>
-      'File lớn hơn 1 MB nên không import được. Hãy chia thành file nhỏ hơn.';
+  String importTooLarge(int megabytes) {
+    return 'File lớn hơn $megabytes MB nên không import được. Hãy chia thành file nhỏ hơn.';
+  }
 
   @override
   String importTooLong(int words, int max) {
@@ -956,4 +957,8 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get importUnreadable => 'Không đọc được file này';
+
+  @override
+  String get importPasswordProtected =>
+      'File này được đặt mật khẩu. Hãy bỏ mật khẩu rồi thử lại.';
 }
