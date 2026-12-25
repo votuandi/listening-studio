@@ -33,3 +33,14 @@ Uint8List zip(Map<String, String> parts, {String? password}) {
 /// Đoạn văn có một run.
 String p(String text, {String properties = ''}) =>
     '<w:p><w:pPr>$properties</w:pPr><w:r><w:t>$text</w:t></w:r></w:p>';
+
+/// Tệp OLE (định dạng Office 97–2003) tối giản, chỉ có một mục tên [entry].
+Uint8List ole(String entry) {
+  final bytes = Uint8List(1024)
+    ..setAll(0, [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1]);
+  final data = ByteData.sublistView(bytes);
+  for (final (i, unit) in entry.codeUnits.indexed) {
+    data.setUint16(512 + i * 2, unit, Endian.little);
+  }
+  return bytes;
+}

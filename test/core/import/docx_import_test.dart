@@ -286,9 +286,25 @@ void main() {
       );
     });
 
-    test('.doc đổi đuôi, zip khác, rỗng, XML hỏng', () {
+    test('.doc và .xls cũ đổi đuôi: nhận theo mục trong tệp OLE', () {
+      expect(
+        () => parseDocx(_fixture('word97_renamed')),
+        fails(ImportFailure.unsupportedDoc),
+      );
+      for (final (entry, failure) in [
+        ('Workbook', ImportFailure.unsupportedXls),
+        ('Book', ImportFailure.unsupportedXls),
+        ('WordDocument', ImportFailure.unsupportedDoc),
+        ('EncryptedPackage', ImportFailure.passwordProtected),
+        ('PowerPoint Document', ImportFailure.unreadable),
+        ('Bookmarks', ImportFailure.unreadable),
+      ]) {
+        expect(() => parseDocx(ole(entry)), fails(failure), reason: entry);
+      }
+    });
+
+    test('zip khác, rỗng, XML hỏng', () {
       for (final (name, bytes) in [
-        ('.doc', _fixture('word97_renamed')),
         ('rỗng', Uint8List(0)),
         ('chữ thường', utf8.encode('Hello there.')),
         ('zip không phải Word', zip({'xl/workbook.xml': '<a/>'})),

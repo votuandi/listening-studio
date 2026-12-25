@@ -139,6 +139,7 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
       _history.startStep();
       showAppToast(context, l10n.importDone(wordCount));
     } on ImportException catch (error) {
+      logImportError(ImportSource.picker, error);
       if (!mounted) return;
       showImportFailure(context, error);
     } finally {

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
@@ -18,8 +19,13 @@ const maxTxtBytes = _megabyte;
 /// Tệp Word có ảnh nên thường lớn hơn nhiều so với phần chữ.
 const maxDocxBytes = 20 * _megabyte;
 
-/// Đuôi tệp chọn được cho đoạn văn.
-const _passageExtensions = ['txt', 'docx'];
+/// Đuôi tệp chọn được cho đoạn văn. Không đọc được .doc và .xls, nhưng phải chọn
+/// được thì app mới hướng dẫn cách chuyển.
+const _passageExtensions = ['txt', 'docx', 'doc', 'xls'];
+
+/// Các byte đầu của PDF, RTF, PNG, JPEG: không phải chữ của bài, dù có tệp chỉ
+/// gồm ký tự in được.
+const _notTextSignatures = ['%PDF-', r'{\rtf', '\x89PNG', '\xFF\xD8\xFF'];
 
 typedef ImportedPassage = ({String text, int wordCount});
 
@@ -41,8 +47,8 @@ Future<ImportFile?> _pickPassageFile() async {
     if (file.path case final path?) {
       return ImportFile(path: path, name: file.name);
     }
-  } on PlatformException {
-    // Thông báo của hệ điều hành có thể chứa tên tệp nên không giữ lại.
+  } on Exception catch (error) {
+    throw ImportException.unreadable(error);
   }
   throw const ImportException(ImportFailure.unreadable);
 }
@@ -58,8 +64,10 @@ ImportedPassage _read(File file, String name) {
   final String text;
   try {
     text = _readText(file, name);
-  } on FileSystemException {
-    throw const ImportException(ImportFailure.unreadable);
+  } on ImportException {
+    rethrow;
+  } on Object catch (error) {
+    throw ImportException.unreadable(error);
   } finally {
     try {
       file.deleteSync();
@@ -76,10 +84,22 @@ ImportedPassage _read(File file, String name) {
 }
 
 String _readText(File file, String name) {
+  final head = _readHead(file);
+  if (head.isEmpty) throw const ImportException(ImportFailure.empty);
+  final extension = p.extension(name.trim()).toLowerCase();
+  if (extension == '.xls') {
+    throw const ImportException(ImportFailure.unsupportedXls);
+  }
+  // Có tệp Word mới mang đuôi .doc; tệp đó đọc được.
+  if (extension == '.doc' && !looksLikeZip(head)) {
+    throw const ImportException(ImportFailure.unsupportedDoc);
+  }
   // App khác có thể gửi tệp Word mà không kèm đuôi.
   final isDocx =
-      p.extension(name.trim()).toLowerCase() == '.docx' ||
-      looksLikeOffice(_readHead(file));
+      extension == '.docx' || looksLikeZip(head) || looksLikeOle(head);
+  if (!isDocx && _notTextSignatures.any(latin1.decode(head).startsWith)) {
+    throw const ImportException(ImportFailure.unreadable);
+  }
   final maxBytes = isDocx ? maxDocxBytes : maxTxtBytes;
   if (file.lengthSync() > maxBytes) {
     throw ImportException(

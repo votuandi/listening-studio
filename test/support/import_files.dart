@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:listening_studio/core/import/import_file.dart';
 
@@ -19,6 +20,20 @@ ImportFile writeImportBytes(List<int> bytes, {required String name}) {
   addTearDown(() => directory.deleteSync(recursive: true));
   final file = File('${directory.path}/$name')..writeAsBytesSync(bytes);
   return ImportFile(path: file.path, name: name);
+}
+
+/// Chạy [action] và trả về các dòng log nó ghi. Test phải trả lại [debugPrint]
+/// trước khi kết thúc nên không dùng `addTearDown`.
+Future<List<String>> captureLog(Future<void> Function() action) async {
+  final lines = <String>[];
+  final original = debugPrint;
+  debugPrint = (message, {wrapWidth}) => lines.add('$message');
+  try {
+    await action();
+  } finally {
+    debugPrint = original;
+  }
+  return lines;
 }
 
 /// Đợi [finder]. Tệp được đọc trong isolate thật nên đồng hồ giả không đủ.
