@@ -17,6 +17,7 @@ abstract final class AppRadius {
   static const double small = 12;
   static const double button = 16;
   static const double card = 20;
+  static const double fab = 22;
   static const double navBar = 24;
   static const double dialog = 28;
   static const double sheetTop = 30;
@@ -30,6 +31,7 @@ abstract final class AppSize {
   static const double iconButton = 44;
   static const double input = 52;
   static const double navBar = 68;
+  static const double fab = 64;
   static const double dialogMaxWidth = 290;
 
   /// Độ dày gờ đáy của nút nổi, cũng là quãng nút lún xuống khi nhấn.

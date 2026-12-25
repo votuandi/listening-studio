@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../domain/project.dart';
+import '../../domain/project_summary.dart';
 import '../database.dart';
 
 class ProjectRepository {
@@ -30,17 +31,58 @@ class ProjectRepository {
         );
   }
 
+  /// Tạo bài với số thứ tự nhỏ nhất mà tiêu đề [titleFor] chưa bài nào dùng.
+  Future<Project> createNumbered({
+    required String Function(int number) titleFor,
+    required ProjectType type,
+    required Accent accent,
+  }) => _db.transaction(() async {
+    final title = _db.projects.title;
+    final titles = await (_db.selectOnly(
+      _db.projects,
+    )..addColumns([title])).map((row) => row.read(title)!).get();
+    final used = titles.toSet();
+    var number = 1;
+    while (used.contains(titleFor(number))) {
+      number++;
+    }
+    return create(title: titleFor(number), type: type, accent: accent);
+  });
+
   Future<Project?> findById(int id) => (_db.select(
     _db.projects,
   )..where((p) => p.id.equals(id))).getSingleOrNull();
 
   /// Mới sửa nằm trước. Thời gian lưu tới giây nên bài cùng giây xếp theo id.
-  Stream<List<Project>> watchAll() =>
-      (_db.select(_db.projects)..orderBy([
-            (p) => OrderingTerm.desc(p.updatedAt),
-            (p) => OrderingTerm.desc(p.id),
-          ]))
-          .watch();
+  Stream<List<ProjectSummary>> watchAll() {
+    final projects = _db.projects;
+    final segments = _db.segments;
+    final characters = _db.characters;
+    final text = subqueryExpression<String>(
+      _db.selectOnly(segments)
+        ..addColumns([segments.content.groupConcat(separator: '\n')])
+        ..where(segments.projectId.equalsExp(projects.id)),
+    );
+    final characterCount = subqueryExpression<int>(
+      _db.selectOnly(characters)
+        ..addColumns([countAll()])
+        ..where(characters.projectId.equalsExp(projects.id)),
+    );
+    final query = _db.select(projects).addColumns([text, characterCount])
+      ..orderBy([
+        OrderingTerm.desc(projects.updatedAt),
+        OrderingTerm.desc(projects.id),
+      ]);
+    return query
+        .map(
+          (row) => ProjectSummary(
+            project: row.readTable(projects),
+            characterCount: row.read(characterCount)!,
+            wordCount: countWords(row.read(text) ?? ''),
+          ),
+        )
+        .watch();
+  }
 
   /// Lưu tiêu đề, accent, tuỳ chỉnh và đặt lại thời gian sửa. Trả về false khi
   /// bài không còn.
@@ -63,3 +105,9 @@ class ProjectRepository {
   Future<void> delete(int id) =>
       (_db.delete(_db.projects)..where((p) => p.id.equals(id))).go();
 }
+
+/// Đặt lại thời gian sửa của bài khi nhân vật hoặc lượt thoại của nó đổi.
+Future<void> touchProject(AppDatabase db, int projectId, DateTime now) =>
+    (db.update(db.projects)..where((p) => p.id.equals(projectId))).write(
+      ProjectsCompanion(updatedAt: Value(now)),
+    );

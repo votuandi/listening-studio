@@ -5,6 +5,7 @@ import '../core/models/voice_pack_status.dart';
 import '../features/dev/components_screen.dart';
 import '../features/dev/database_screen.dart';
 import '../features/dev/tts_screen.dart';
+import '../features/editor/editor_screen.dart';
 import '../features/library/library_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import '../features/settings/settings_screen.dart';
@@ -29,6 +30,11 @@ abstract final class AppRoutes {
 
   /// Quản lý gói đã tải, mở từ Cài đặt.
   static const manageVoicePacks = '/settings/voice-packs';
+
+  /// Màn soạn của một bài; [isNew] thì chọn sẵn tiêu đề mặc định để gõ đè.
+  static String editor(int projectId, {bool isNew = false}) =>
+      '/projects/$projectId${isNew ? '?$_newProject' : ''}';
+  static const _newProject = 'new';
 
   /// Ba trang dưới chỉ có ở flavor dev.
   static const devComponents = '/dev/components';
@@ -93,6 +99,18 @@ final routerProvider = Provider<GoRouter>((ref) {
                 const VoicePackScreen(isOnboarding: true),
           ),
         ],
+      ),
+      GoRoute(
+        path: '/projects/:id',
+        // Id hỏng thì về Thư viện như đường dẫn không tồn tại.
+        redirect: (context, state) =>
+            int.tryParse(state.pathParameters['id']!) == null
+            ? AppRoutes.library
+            : null,
+        builder: (context, state) => EditorScreen(
+          projectId: int.parse(state.pathParameters['id']!),
+          isNew: state.uri.queryParameters.containsKey(AppRoutes._newProject),
+        ),
       ),
       GoRoute(
         path: AppRoutes.voicePacks,

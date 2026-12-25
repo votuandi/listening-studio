@@ -683,4 +683,140 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get cacheClearFailed => 'Không xoá được cache audio, thử lại';
+
+  @override
+  String get libraryCreateFirst => 'Tạo bài nghe đầu tiên';
+
+  @override
+  String libraryDefaultTitle(String date, int number) {
+    return 'Bài nghe $date – $number';
+  }
+
+  @override
+  String get libraryCreateFailed => 'Không tạo được bài nghe, thử lại';
+
+  @override
+  String get libraryErrorTitle => 'Không mở được thư viện';
+
+  @override
+  String get libraryErrorMessage =>
+      'Không đọc được dữ liệu trên máy. Hãy thử lại.';
+
+  @override
+  String get librarySearchHint => 'Tìm bài nghe…';
+
+  @override
+  String get librarySearchClear => 'Xoá từ khoá';
+
+  @override
+  String get libraryFilterAll => 'Tất cả';
+
+  @override
+  String get projectTypePassage => 'Đoạn văn';
+
+  @override
+  String get projectTypeDialogue => 'Hội thoại';
+
+  @override
+  String libraryCount(int count) {
+    return '$count bài nghe';
+  }
+
+  @override
+  String librarySortLabel(String order) {
+    return 'Sắp xếp: $order';
+  }
+
+  @override
+  String get librarySortEdited => 'Mới sửa';
+
+  @override
+  String get librarySortTitle => 'Tên A–Z';
+
+  @override
+  String get librarySortCreated => 'Mới tạo';
+
+  @override
+  String get libraryNoMatch => 'Không có bài nghe nào khớp';
+
+  @override
+  String libraryPassageDetail(int words, String duration) {
+    return 'Đoạn văn · $words từ · ~$duration';
+  }
+
+  @override
+  String libraryDialogueDetail(int characters, String duration) {
+    return 'Hội thoại · $characters nhân vật · ~$duration';
+  }
+
+  @override
+  String get libraryEditedNow => 'Sửa vừa xong';
+
+  @override
+  String libraryEditedMinutes(int minutes) {
+    return 'Sửa $minutes phút trước';
+  }
+
+  @override
+  String libraryEditedHours(int hours) {
+    return 'Sửa $hours giờ trước';
+  }
+
+  @override
+  String get libraryEditedYesterday => 'Sửa hôm qua';
+
+  @override
+  String libraryEditedOn(String date) {
+    return 'Sửa $date';
+  }
+
+  @override
+  String get audioStatusNotCreated => 'Chưa tạo audio';
+
+  @override
+  String get audioStatusReady => 'Đã tạo';
+
+  @override
+  String get audioStatusStale => 'Cần tạo lại';
+
+  @override
+  String get newProjectTitle => 'Tạo bài nghe mới';
+
+  @override
+  String get newProjectSubtitle => 'Chọn loại bài nghe';
+
+  @override
+  String get newProjectPassageDescription => 'Một người đọc từ đầu đến cuối';
+
+  @override
+  String get newProjectDialogueDescription =>
+      '2–4 nhân vật nói chuyện với nhau';
+
+  @override
+  String get editorPassageTitle => 'Soạn đoạn văn';
+
+  @override
+  String get editorDialogueTitle => 'Soạn hội thoại';
+
+  @override
+  String get editorTitleLabel => 'Tiêu đề';
+
+  @override
+  String get editorTitleEmpty => 'Tiêu đề không được để trống';
+
+  @override
+  String get editorTitleNotSaved => 'Chưa lưu được tiêu đề, hãy sửa lại';
+
+  @override
+  String get editorContentUnavailable =>
+      'Bản này mới đặt được tiêu đề, chưa soạn được nội dung.';
+
+  @override
+  String get editorErrorTitle => 'Không mở được bài nghe';
+
+  @override
+  String get editorMissingTitle => 'Bài nghe không còn';
+
+  @override
+  String get editorMissingMessage => 'Bài này đã bị xoá khỏi thư viện.';
 }

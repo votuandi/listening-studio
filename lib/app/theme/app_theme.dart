@@ -218,6 +218,49 @@ abstract final class AppTheme {
         errorBorder: inputBorder(palette.danger),
         focusedErrorBorder: inputBorder(palette.danger),
       ),
+      searchBarTheme: SearchBarThemeData(
+        constraints: const BoxConstraints(minHeight: AppSize.input),
+        elevation: const WidgetStatePropertyAll(0),
+        backgroundColor: WidgetStatePropertyAll(palette.surface),
+        overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.button),
+          ),
+        ),
+        side: WidgetStateProperty.resolveWith(
+          (states) => BorderSide(
+            color: states.contains(WidgetState.focused)
+                ? palette.primary
+                : palette.line,
+            width: 2,
+          ),
+        ),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.only(left: AppSpacing.md, right: AppSpacing.xxs),
+        ),
+        textStyle: WidgetStatePropertyAll(
+          _textTheme.bodyLarge!.copyWith(color: palette.ink),
+        ),
+        hintStyle: WidgetStatePropertyAll(
+          _textTheme.bodyLarge!.copyWith(color: palette.muted),
+        ),
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: palette.orange,
+        foregroundColor: palette.onOrange,
+        elevation: 0,
+        focusElevation: 0,
+        hoverElevation: 0,
+        highlightElevation: 0,
+        sizeConstraints: const BoxConstraints.tightFor(
+          width: AppSize.fab,
+          height: AppSize.fab,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.fab),
+        ),
+      ),
       navigationBarTheme: NavigationBarThemeData(
         height: AppSize.navBar,
         backgroundColor: Colors.transparent,

@@ -87,7 +87,9 @@ void main() {
       final first = await newProject('Một');
       final second = await newProject('Hai');
       final titles = StreamIterator(
-        projects.watchAll().map((all) => [for (final p in all) p.title]),
+        projects.watchAll().map(
+          (all) => [for (final p in all) p.project.title],
+        ),
       );
       addTearDown(titles.cancel);
       expect(await titles.moveNext(), isTrue);
@@ -101,6 +103,97 @@ void main() {
       await projects.delete(second.id);
       expect(await titles.moveNext(), isTrue);
       expect(titles.current, ['Một sửa']);
+    });
+
+    test('số nhân vật và số từ đi theo từng bài, phát lại khi lượt thoại '
+        'đổi', () async {
+      final empty = await newProject('Trống');
+      final hotel = await newProject('Hotel');
+      final characters = CharacterRepository(db, clock: clock);
+      final segments = SegmentRepository(db, clock: clock);
+      final guest = await characters.create(projectId: hotel.id, name: 'Guest');
+      await characters.create(projectId: hotel.id, name: 'Clerk');
+      final line = await segments.create(
+        projectId: hotel.id,
+        characterId: guest.id,
+        content: 'Good morning.',
+      );
+      await segments.create(projectId: hotel.id, content: 'How are\nyou?');
+
+      final counts = StreamIterator(
+        projects.watchAll().map(
+          (all) => {
+            for (final p in all) p.project.id: (p.characterCount, p.wordCount),
+          },
+        ),
+      );
+      addTearDown(counts.cancel);
+      expect(await counts.moveNext(), isTrue);
+      expect(counts.current, {empty.id: (0, 0), hotel.id: (2, 5)});
+
+      await segments.update(line.copyWith(content: 'Good morning, sir.'));
+      expect(await counts.moveNext(), isTrue);
+      expect(counts.current[hotel.id], (2, 6));
+    });
+
+    test('đánh số bài mới theo số nhỏ nhất chưa dùng', () async {
+      Future<Project> add() => projects.createNumbered(
+        titleFor: (number) => 'Bài nghe 14/12 – $number',
+        type: ProjectType.passage,
+        accent: Accent.us,
+      );
+
+      final first = await add();
+      expect(first.title, 'Bài nghe 14/12 – 1');
+      expect(first.type, ProjectType.passage);
+      expect((await add()).title, 'Bài nghe 14/12 – 2');
+      // Hai lần tạo cùng lúc không được trùng tên.
+      final both = await Future.wait([add(), add()]);
+      expect(
+        {for (final p in both) p.title},
+        {'Bài nghe 14/12 – 3', 'Bài nghe 14/12 – 4'},
+      );
+
+      await projects.update(first.copyWith(title: 'Hotel'));
+      expect((await add()).title, 'Bài nghe 14/12 – 1');
+    });
+
+    test('thêm, sửa, xoá nhân vật hay lượt thoại đổi thời gian sửa của đúng '
+        'bài đó', () async {
+      final project = await newProject();
+      final other = await newProject('Khác');
+      final characters = CharacterRepository(db, clock: clock);
+      final segments = SegmentRepository(db, clock: clock);
+
+      Future<T> expectTouched<T>(Future<T> Function() change) async {
+        now = now.add(const Duration(minutes: 1));
+        final result = await change();
+        expect((await projects.findById(project.id))!.updatedAt, now);
+        return result;
+      }
+
+      final guest = await expectTouched(
+        () => characters.create(projectId: project.id, name: 'Guest'),
+      );
+      final line = await expectTouched(
+        () => segments.create(projectId: project.id, content: 'Hello.'),
+      );
+      await expectTouched(
+        () => characters.update(guest.copyWith(voiceId: () => 'bf_emma')),
+      );
+      await expectTouched(() => segments.update(line.copyWith(content: 'Hi.')));
+      await expectTouched(() => segments.delete(line.id));
+      await expectTouched(() => characters.delete(guest.id));
+
+      final edited = now;
+      now = now.add(const Duration(minutes: 1));
+      expect(await segments.update(line), isFalse);
+      expect(await characters.update(guest), isFalse);
+      await segments.delete(line.id);
+      final read = (await projects.findById(project.id))!;
+      expect(read.updatedAt, edited);
+      expect(read.createdAt, project.createdAt);
+      expect(await projects.findById(other.id), other);
     });
 
     test('sửa bài đã xoá trả về false', () async {

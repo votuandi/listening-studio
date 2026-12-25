@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'common/app.dart';
@@ -13,7 +12,7 @@ double _offset(WidgetTester tester) => tester
     .pixels;
 
 void main() {
-  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  initIntegrationTest();
 
   testWidgets('đi qua 3 tab, tab Thư viện giữ vị trí cuộn', (tester) async {
     // Chữ rất lớn để nội dung hiện có dài hơn màn hình và cuộn được.

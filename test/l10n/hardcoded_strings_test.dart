@@ -27,6 +27,14 @@ const _visibleArguments = {
   'cancelLabel',
 };
 
+/// Tệp có chữ có dấu nhưng không hiển thị cho người dùng.
+const _letterTables = {
+  // Bảng phát âm có từ mượn như "café".
+  'lib/core/tts/g2p.dart',
+  // Bảng chữ cái dùng để tìm và sắp xếp.
+  'lib/domain/vietnamese_text.dart',
+};
+
 final _vietnamese = RegExp(
   '[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợ'
   'ùúủũụưừứửữựỳýỷỹỵđ]',
@@ -117,8 +125,7 @@ final h = Text('$count / $total');
         .whereType<File>()
         .where((f) => f.path.endsWith('.dart'))
         .where((f) => !f.path.startsWith('lib/l10n/generated/'))
-        // Bảng phát âm có từ mượn như "café", không hiển thị cho người dùng.
-        .where((f) => f.path != 'lib/core/tts/g2p.dart')
+        .where((f) => !_letterTables.contains(f.path))
         .toList();
     expect(files, isNotEmpty);
 
