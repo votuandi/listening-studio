@@ -257,12 +257,17 @@ class WifiRequirement {
   final Future<void> Function(RequireWiFi) _write;
   final Duration _timeout;
 
-  /// Yêu cầu gửi gần nhất, `null` khi không biết nó có được áp dụng không.
+  /// Yêu cầu gửi gần nhất.
   RequireWiFi? _sent;
+
+  /// Lệnh gần nhất quá hạn: có thể đã mất, cũng có thể còn trong hàng đợi và áp
+  /// dụng sau. Giá trị đọc được lúc này không đáng tin.
+  bool _unsure = false;
 
   /// Trả về khi thay đổi đã có hiệu lực, `false` khi quá hạn.
   Future<bool> set(RequireWiFi requirement) async {
-    final previous = _sent ?? await _read();
+    final previous = _unsure ? null : _sent ?? await _read();
+    _unsure = false;
     _sent = requirement;
     if (previous != requirement) {
       // Android tạm dừng rồi tải tiếp với điều kiện mới; iOS phải tải lại từ đầu.
@@ -273,8 +278,7 @@ class WifiRequirement {
     final clock = Stopwatch()..start();
     while (await _read() != _sent) {
       if (clock.elapsed > _timeout) {
-        // Lần sau phải gửi lại thay vì chờ một lệnh có thể đã mất.
-        if (_sent == requirement) _sent = null;
+        if (_sent == requirement) _unsure = true;
         return false;
       }
       await Future<void>.delayed(const Duration(milliseconds: 50));

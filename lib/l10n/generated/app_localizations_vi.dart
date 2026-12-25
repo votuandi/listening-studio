@@ -621,7 +621,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String packsSetDefaultDialogMessage(String from, String to) {
-    return 'Bài nghe đã gán giọng của gói $from sẽ được chuyển sang giọng tương đương của gói $to. Đổi lại sau này có thể không ra đúng giọng cũ.';
+    return 'Bài nghe đã gán giọng của gói $from sẽ được đọc bằng giọng tương đương của gói $to. Giọng đã gán vẫn được giữ: đổi lại gói $from là về đúng giọng cũ.';
   }
 
   @override
@@ -648,12 +648,12 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String packsDeleteDefaultMessage(String other, String pack) {
-    return 'Đây là gói mặc định. App sẽ chuyển sang gói $other, bài nghe đã gán giọng của gói $pack được đổi sang giọng tương đương.';
+    return 'Đây là gói mặc định. App sẽ chuyển sang gói $other, bài nghe đã gán giọng của gói $pack được đọc bằng giọng tương đương. Giọng đã gán vẫn được giữ cho khi bạn dùng lại gói $pack.';
   }
 
   @override
   String get packsDeleteLastMessage =>
-      'Đây là gói duy nhất trên máy. Chưa tải lại thì không nghe thử và không tạo bài nghe được.';
+      'Đây là gói duy nhất trên máy. Chưa tải lại thì không nghe thử và không tạo bài nghe được. Nếu bạn cài gói khác, bài nghe được đọc bằng giọng tương đương; giọng đã gán vẫn được giữ.';
 
   @override
   String get packsDeleteFailed => 'Không xoá được gói, thử lại';

@@ -54,33 +54,6 @@ class CharacterRepository {
     return rows > 0;
   }
 
-  /// Đổi giọng đã gán trong mọi bài. [replacements] nhận các giọng của một bài,
-  /// theo thứ tự nhân vật, và trả về giọng mới cho những giọng cần đổi.
-  Future<void> replaceVoices(
-    Map<String, String> Function(List<String> voiceIds) replacements,
-  ) => _db.transaction(() async {
-    final characters =
-        await (_db.select(_db.characters)
-              ..where((c) => c.voiceId.isNotNull())
-              ..orderBy([
-                (c) => OrderingTerm.asc(c.order),
-                (c) => OrderingTerm.asc(c.id),
-              ]))
-            .get();
-    final voices = <int, List<String>>{};
-    for (final character in characters) {
-      (voices[character.projectId] ??= []).add(character.voiceId!);
-    }
-    final changes = voices.map(
-      (projectId, voiceIds) => MapEntry(projectId, replacements(voiceIds)),
-    );
-    for (final character in characters) {
-      final voiceId = changes[character.projectId]![character.voiceId];
-      if (voiceId == null) continue;
-      await update(character.copyWith(voiceId: () => voiceId));
-    }
-  });
-
   /// Báo lỗi khoá ngoại khi nhân vật còn lượt thoại.
   Future<void> delete(int id) =>
       (_db.delete(_db.characters)..where((c) => c.id.equals(id))).go();

@@ -16,6 +16,7 @@ import 'package:listening_studio/core/models/model_download_service.dart';
 import 'package:listening_studio/core/models/model_manifest.dart';
 import 'package:listening_studio/core/models/model_store.dart';
 import 'package:listening_studio/core/models/model_transfer.dart';
+import 'package:listening_studio/core/tts/assigned_voices.dart';
 import 'package:listening_studio/core/tts/tts_backend.dart';
 import 'package:listening_studio/core/tts/tts_providers.dart';
 import 'package:listening_studio/core/tts/tts_voices.dart';
@@ -165,9 +166,11 @@ void main() {
       () => service.defaultPack == VoicePack.light,
       () => 'chưa đổi gói mặc định',
     );
-    Future<TtsVoice> voice() async => findTtsVoice(
-      (await characters.getByProject(project.id)).single.voiceId!,
-    )!;
+    final spoken = container.listen(
+      spokenVoicesProvider(project.id).future,
+      (_, _) {},
+    );
+    Future<TtsVoice> voice() async => (await spoken.read()).values.single;
     expect((await voice()).pack, VoicePack.light);
 
     // Gói mặc định giờ là gói Nhẹ, ở thẻ thứ hai.
@@ -178,7 +181,11 @@ void main() {
     await waitUntil(tester, () => !light.existsSync(), () => 'còn tệp gói Nhẹ');
     await waitFor(tester, find.text('Giọng đọc 3 MB'));
     expect(service.defaultPack, VoicePack.standard);
-    expect((await voice()).pack, VoicePack.standard);
+    expect((await voice()).id, 'bf_emma');
+    expect(
+      (await characters.getByProject(project.id)).single.voiceId,
+      'bf_emma',
+    );
 
     await tap(find.text('Xoá cache audio (2 MB)'));
     await confirm('Xoá');

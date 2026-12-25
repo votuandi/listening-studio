@@ -178,28 +178,31 @@ const ttsVoices = [
 TtsVoice? findTtsVoice(String id) =>
     ttsVoices.where((voice) => voice.id == id).firstOrNull;
 
-/// Giọng của [pack] thay cho các giọng gói khác trong [voiceIds], là giọng của
-/// các nhân vật trong một bài. Giữ giới tính trước, rồi không để hai nhân vật
-/// trùng giọng, rồi mới đến accent. Giọng đã thuộc [pack] không có trong kết quả.
-Map<String, String> equivalentVoices(
+/// Giọng của [pack] thật sự đọc cho từng giọng đã gán trong một bài. Đây là chỗ
+/// duy nhất quy đổi giọng: giọng đã gán không bao giờ bị ghi đè, còn khoá cache
+/// phải dùng giọng trả về ở đây.
+///
+/// Giọng thuộc [pack] giữ nguyên. Giọng gói khác được thay theo thứ tự ưu tiên:
+/// cùng giới tính, chưa ai trong bài dùng, cùng accent. Truyền đủ [voiceIds] của
+/// cả bài; thứ tự không ảnh hưởng kết quả. Giọng không biết thì bỏ qua.
+Map<String, TtsVoice> equivalentVoices(
   Iterable<String> voiceIds,
   VoicePack pack,
 ) {
-  final voices = voiceIds.toSet().map(findTtsVoice).nonNulls.toList();
+  final ids = voiceIds.toSet();
+  final assigned = ttsVoices.where((voice) => ids.contains(voice.id));
   final candidates = ttsVoices.where((voice) => voice.pack == pack);
-  final used = {
-    for (final voice in voices)
-      if (voice.pack == pack) voice.id,
+  final result = {
+    for (final voice in assigned)
+      if (voice.pack == pack) voice.id: voice,
   };
-  final result = <String, String>{};
-  for (final old in voices.where((voice) => voice.pack != pack)) {
+  for (final old in assigned.where((voice) => voice.pack != pack)) {
     int score(TtsVoice voice) =>
         (voice.gender == old.gender ? 4 : 0) +
-        (used.contains(voice.id) ? 0 : 2) +
+        (result.containsValue(voice) ? 0 : 2) +
         (voice.accent == old.accent ? 1 : 0);
     // Bằng điểm thì giữ giọng đứng trước.
-    final best = candidates.reduce((a, b) => score(b) > score(a) ? b : a);
-    used.add(result[old.id] = best.id);
+    result[old.id] = candidates.reduce((a, b) => score(b) > score(a) ? b : a);
   }
   return result;
 }

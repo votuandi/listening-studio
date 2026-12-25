@@ -74,8 +74,8 @@ Mục tiêu: app tải được model về, đọc được một câu bất k�
   - Góp ý từ review, chưa làm: đổi bộ lọc làm ẩn giọng đang phát thì không còn nút dừng giọng đó trên màn hình.
 - [ ] [US-10](stories/US-10.md) Quản lý model: dung lượng, xoá, đổi mặc định (2 SP, Should)
   - Màn Gói giọng đọc (mở từ Cài đặt) đã có đủ 4 AC: dung lượng đo từ đĩa, tải thêm, cập nhật, đặt mặc định, xoá gói, xoá cache. Đã xử lý hai việc chuyển từ review US-07 về `setAllowMobile`: quá hạn thì thẻ tải báo lỗi và thử lại được, bỏ phép 4G mà chưa áp dụng được thì dừng tải.
-  - Gói cài trước là mặc định. Gói mặc định đổi (do chọn, do xoá, do cài gói khác khi không còn gói nào) thì `assignedVoicesProvider` ghi giọng tương đương vào `characters.voice_id` của mọi bài: giữ giới tính, không để hai nhân vật trùng giọng, rồi mới đến accent. Gói Nhẹ không có giọng Anh-Anh, và đổi lại không khôi phục được giọng cũ; hộp thoại có nói.
-  - Việc cho story sau: US-24 ghi tệp vào `AudioCacheStore.directory` (thư mục cache của hệ điều hành, có thể bị hệ điều hành dọn, nên phải kiểm tệp còn hay không). US-21 chỉ cho chọn giọng của gói mặc định; giọng của đoạn văn nếu lưu ngoài `characters` thì phải thêm vào bước đổi giọng.
+  - Gói cài trước là mặc định. Giọng đã gán (`characters.voice_id`) không bao giờ bị ghi đè; giọng thật sự đọc được quy đổi lúc dùng bằng `equivalentVoices` (`lib/core/tts/tts_voices.dart`) theo gói mặc định: giữ giới tính, không để hai nhân vật trùng giọng, rồi mới đến accent. Đổi về gói cũ thì ra đúng giọng cũ.
+  - Việc cho story sau: US-24 ghi tệp vào `AudioCacheStore.directory` (thư mục cache của hệ điều hành, có thể bị hệ điều hành dọn, nên phải kiểm tệp còn hay không). Khoá cache dùng giọng và model đã quy đổi, không dùng giọng đã gán.
   - Công tắc "Giọng hệ thống làm dự phòng" trong mockup T02 thuộc US-37, chưa làm.
   - Còn nợ máy thật (`before_release`): chạy lại hành trình trên máy Android và iOS thật.
 
@@ -110,8 +110,10 @@ Mục tiêu: có bản demo end-to-end. Giáo viên soạn bài, gán giọng, b
 
 - [ ] [US-21](stories/US-21.md) Gán giọng cho nhân vật và đoạn văn (3 SP, Must)
   - Từ review US-09: journey của US-07 nêu 28 giọng, journey của US-21 nêu Lily và Lewis, nhưng gói Chuẩn chỉ có 10 giọng (US-01) và không có hai giọng này. Khi làm US-21 thì dùng giọng có thật trong `ttsVoices`.
+  - Từ US-10: lấy giọng đang đọc qua `spokenVoicesProvider` (hoặc `equivalentVoices` cho giọng của đoạn văn), không đọc thẳng `characters.voice_id`. Màn gán giọng hiện giọng đang dùng, và giọng đã gán nếu khác.
 - [ ] [US-22](stories/US-22.md) Nghe thử từng câu / lượt thoại (3 SP, Must)
 - [ ] [US-23](stories/US-23.md) Pipeline tạo bài nghe (render, ghép, tiến trình) (8 SP, Must)
+  - Từ US-10: pipeline lấy giọng qua `equivalentVoices`, truyền đủ giọng của cả bài, và tính khoá cache (US-24) theo giọng và model đã quy đổi.
 - [ ] [US-24](stories/US-24.md) Cache audio theo câu (3 SP, Must)
 - [ ] [US-25](stories/US-25.md) Trình phát bài nghe trong app (3 SP, Must)
 

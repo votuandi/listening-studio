@@ -11,6 +11,7 @@ import 'package:listening_studio/core/models/model_manifest.dart';
 import 'package:listening_studio/core/models/model_store.dart';
 import 'package:listening_studio/core/models/model_transfer.dart';
 import 'package:listening_studio/core/models/voice_pack_status.dart';
+import 'package:listening_studio/core/tts/assigned_voices.dart';
 import 'package:listening_studio/core/tts/tts_backend.dart';
 import 'package:listening_studio/core/tts/tts_providers.dart';
 import 'package:listening_studio/core/tts/tts_voices.dart';
@@ -181,14 +182,31 @@ class _World {
     return project.id;
   });
 
-  Future<List<TtsVoice>> voicesOf(int projectId) => real(
+  /// `voice_id` trong DB, theo thứ tự nhân vật.
+  Future<List<String?>> assigned(int projectId) => real(
     () async => [
       for (final character in await CharacterRepository(
         db,
       ).getByProject(projectId))
-        findTtsVoice(character.voiceId!)!,
+        character.voiceId,
     ],
   );
+
+  /// Giọng đang đọc cho từng nhân vật.
+  Future<List<TtsVoice>> voicesOf(int projectId) => real(() async {
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(App)),
+    );
+    final voices = container.listen(
+      spokenVoicesProvider(projectId).future,
+      (_, _) {},
+    );
+    try {
+      return [...(await voices.read()).values];
+    } finally {
+      voices.close();
+    }
+  });
 }
 
 void main() {
@@ -225,7 +243,7 @@ void main() {
       final project = await world.addProject(['bf_emma', 'bf_isabella']);
       await world.tap(find.text('Đặt làm mặc định'));
       expect(
-        find.textContaining('gói Chuẩn sẽ được chuyển sang giọng tương đương'),
+        find.textContaining('gói Chuẩn sẽ được đọc bằng giọng tương đương'),
         findsOneWidget,
       );
       await world.confirm('Huỷ');
@@ -324,14 +342,19 @@ void main() {
     (tester) async {
       final world = _World(tester);
       await world.open([VoicePack.standard]);
-      final project = await world.addProject(['bf_emma']);
+      final project = await world.addProject(['bm_george']);
       await world.tap(find.text('Xoá gói'));
       expect(find.textContaining('gói duy nhất trên máy'), findsOneWidget);
+      expect(
+        find.textContaining('được đọc bằng giọng tương đương'),
+        findsOneWidget,
+      );
       await world.confirm('Xoá gói');
       await world.until(() => !world.onDisk(VoicePack.standard), 'mất tệp');
       await world.see('Giọng đọc 0 MB');
       expect(find.text('Mặc định'), findsNothing);
-      expect((await world.voicesOf(project)).single.id, 'bf_emma');
+      expect(await world.assigned(project), ['bm_george']);
+      expect(await world.voicesOf(project), isEmpty);
 
       await world.until(
         () => tester
@@ -348,6 +371,7 @@ void main() {
         'gói Nhẹ là mặc định',
       );
       expect((await world.voicesOf(project)).single.pack, VoicePack.light);
+      expect(await world.assigned(project), ['bm_george']);
     },
   );
 
@@ -388,6 +412,46 @@ void main() {
     expect(world.log, isNot(contains('start Two.')));
     expect(audio!.samples, fakeAudio('One.').samples);
     expect(error, isA<TtsVoiceUnavailableException>());
+  });
+
+  testWidgets('đổi mặc định rồi đổi lại: giọng đã gán không bị ghi đè', (
+    tester,
+  ) async {
+    final world = _World(tester);
+    await world.open([VoicePack.standard, VoicePack.light]);
+    final project = await world.addProject(['bm_george', 'bm_fable']);
+    for (final pack in [VoicePack.light, VoicePack.standard]) {
+      await world.tap(find.text('Đặt làm mặc định'));
+      await world.confirm('Đổi gói');
+      await world.until(
+        () => world.inCard(pack, 'Mặc định').evaluate().isNotEmpty,
+        '${pack.name} là mặc định',
+      );
+      expect(await world.assigned(project), ['bm_george', 'bm_fable']);
+      final voices = await world.voicesOf(project);
+      expect(voices.map((voice) => voice.pack), [pack, pack]);
+      expect(voices.toSet(), hasLength(2));
+      if (pack == VoicePack.standard) {
+        expect(voices.map((voice) => voice.id), ['bm_george', 'bm_fable']);
+      }
+    }
+  });
+
+  testWidgets('xoá gói khi gói kia đang tải: dung lượng được đo lại', (
+    tester,
+  ) async {
+    final world = _World(tester);
+    await world.open([VoicePack.standard]);
+    await world.tap(find.text('Tải'));
+    await world.until(() => world.transfer.started.isNotEmpty, 'bắt đầu tải');
+    world.transfer
+      ..state(TransferState.running)
+      ..progress(0.4);
+    await world.see('Đang tải giọng đọc 40%');
+    await world.tap(find.text('Xoá gói'));
+    await world.confirm('Xoá gói');
+    await world.see('Giọng đọc 0 MB');
+    expect(find.textContaining('Đang tải giọng đọc 40%'), findsOneWidget);
   });
 
   testWidgets('có bản mới thì hiện Cập nhật, cài xong thì hết', (tester) async {

@@ -208,37 +208,6 @@ void main() {
       expect(await characters.getByProject(projectId), isEmpty);
     });
 
-    test('đổi giọng: hỏi theo từng bài, chỉ đổi giọng được trả về', () async {
-      final hotel = await newProject();
-      final airport = await newProject('Airport');
-      Future<void> add(int projectId, String name, String? voiceId) =>
-          characters.create(projectId: projectId, name: name, voiceId: voiceId);
-      await add(hotel.id, 'Emma', 'a');
-      await add(airport.id, 'Guard', 'a');
-      await add(hotel.id, 'Guest', null);
-      await add(hotel.id, 'Clerk', 'b');
-      await add(hotel.id, 'Porter', 'c');
-
-      final asked = <List<String>>[];
-      await characters.replaceVoices((voiceIds) {
-        asked.add(voiceIds);
-        return voiceIds.length == 1 ? {} : {'a': 'x', 'b': 'a'};
-      });
-      expect(
-        asked,
-        unorderedEquals([
-          ['a', 'b', 'c'],
-          ['a'],
-        ]),
-      );
-      Future<List<String?>> voices(int projectId) async => [
-        for (final character in await characters.getByProject(projectId))
-          character.voiceId,
-      ];
-      expect(await voices(hotel.id), ['x', null, 'a', 'c']);
-      expect(await voices(airport.id), ['a']);
-    });
-
     test('không tạo được nhân vật cho bài không tồn tại', () async {
       await expectLater(
         characters.create(projectId: 999, name: 'A'),

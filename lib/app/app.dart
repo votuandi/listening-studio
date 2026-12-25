@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../core/tts/assigned_voices.dart';
 import '../features/voice_packs/voice_pack_notices.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'flavor.dart';
@@ -13,7 +12,6 @@ class App extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    ref.watch(assignedVoicesProvider);
     return MaterialApp.router(
       title: ref.watch(flavorProvider).appName,
       routerConfig: ref.watch(routerProvider),

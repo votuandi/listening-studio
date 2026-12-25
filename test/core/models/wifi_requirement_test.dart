@@ -42,4 +42,23 @@ void main() {
     expect(sent, [RequireWiFi.forNoTasks, RequireWiFi.forNoTasks]);
     expect(applied, RequireWiFi.forNoTasks);
   });
+
+  test('quá hạn rồi đổi ý: vẫn gửi dù giá trị đọc được đã khớp, vì lệnh cũ còn '
+      'trong hàng đợi', () async {
+    applied = RequireWiFi.forAllTasks;
+    // Hàng đợi của plugin: lệnh áp dụng muộn, theo đúng thứ tự gửi.
+    final queue = <RequireWiFi>[];
+    final wifi = WifiRequirement(
+      read: () async => applied,
+      write: (value) async => queue.add(value),
+      timeout: const Duration(milliseconds: 120),
+    );
+    expect(await wifi.set(RequireWiFi.forNoTasks), isFalse);
+    await wifi.set(RequireWiFi.forAllTasks);
+    for (final value in queue) {
+      applied = value;
+    }
+    expect(queue, [RequireWiFi.forNoTasks, RequireWiFi.forAllTasks]);
+    expect(applied, RequireWiFi.forAllTasks);
+  });
 }

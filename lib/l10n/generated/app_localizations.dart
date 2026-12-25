@@ -1126,7 +1126,7 @@ abstract class AppLocalizations {
   /// Hộp thoại đổi gói mặc định
   ///
   /// In vi, this message translates to:
-  /// **'Bài nghe đã gán giọng của gói {from} sẽ được chuyển sang giọng tương đương của gói {to}. Đổi lại sau này có thể không ra đúng giọng cũ.'**
+  /// **'Bài nghe đã gán giọng của gói {from} sẽ được đọc bằng giọng tương đương của gói {to}. Giọng đã gán vẫn được giữ: đổi lại gói {from} là về đúng giọng cũ.'**
   String packsSetDefaultDialogMessage(String from, String to);
 
   /// Nút xác nhận đổi gói mặc định
@@ -1168,13 +1168,13 @@ abstract class AppLocalizations {
   /// Xoá gói mặc định khi còn gói khác
   ///
   /// In vi, this message translates to:
-  /// **'Đây là gói mặc định. App sẽ chuyển sang gói {other}, bài nghe đã gán giọng của gói {pack} được đổi sang giọng tương đương.'**
+  /// **'Đây là gói mặc định. App sẽ chuyển sang gói {other}, bài nghe đã gán giọng của gói {pack} được đọc bằng giọng tương đương. Giọng đã gán vẫn được giữ cho khi bạn dùng lại gói {pack}.'**
   String packsDeleteDefaultMessage(String other, String pack);
 
   /// Xoá gói cuối cùng
   ///
   /// In vi, this message translates to:
-  /// **'Đây là gói duy nhất trên máy. Chưa tải lại thì không nghe thử và không tạo bài nghe được.'**
+  /// **'Đây là gói duy nhất trên máy. Chưa tải lại thì không nghe thử và không tạo bài nghe được. Nếu bạn cài gói khác, bài nghe được đọc bằng giọng tương đương; giọng đã gán vẫn được giữ.'**
   String get packsDeleteLastMessage;
 
   /// Thông báo lỗi
