@@ -194,6 +194,16 @@ class FakeModelTransfer implements ModelTransfer {
 
   /// Chặn [setAllowMobile] đến khi test hoàn tất, như lúc Android chưa áp dụng.
   Completer<void>? settingMobile;
+
+  /// Chặn [start] và [resume] đến khi test hoàn tất, như lúc hệ thống còn đang
+  /// nhận tác vụ.
+  Completer<void>? launching;
+
+  /// Tác vụ hệ thống đang giữ. Huỷ trước khi nhận xong thì không có tác dụng.
+  final active = <String>{};
+
+  /// Số tác vụ nhiều nhất từng có cùng lúc.
+  int mostActive = 0;
   bool? allowMobile;
   TransferState? saved;
 
@@ -216,7 +226,14 @@ class FakeModelTransfer implements ModelTransfer {
   }) async {
     startedOnMobile.add(allowMobile);
     started.add(taskId);
+    await launching?.future;
+    _activate(taskId);
     return true;
+  }
+
+  void _activate(String taskId) {
+    active.add(taskId);
+    if (active.length > mostActive) mostActive = active.length;
   }
 
   @override
@@ -228,12 +245,15 @@ class FakeModelTransfer implements ModelTransfer {
   @override
   Future<bool> resume(String taskId) async {
     resumed.add(taskId);
+    await launching?.future;
+    if (canResume) _activate(taskId);
     return canResume;
   }
 
   @override
   Future<void> cancel(String taskId) async {
     canceled.add(taskId);
+    active.remove(taskId);
     // Bản thật báo đã huỷ trước khi lời gọi này trả về.
     _updates.add(TransferStateChange(taskId, TransferState.canceled));
   }

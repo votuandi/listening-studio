@@ -53,6 +53,7 @@ Mục tiêu: app tải được model về, đọc được một câu bất k�
   - Còn nợ máy thật (`before_release`): cờ `requiresWiFi` khi máy đang dùng 4G thật, với plugin tải thật.
   - Chưa đồng ý dùng dữ liệu di động thì chỉ tải qua Wi-Fi, kể cả khi đang tải mà rớt sang 4G; thẻ ghi "Tạm dừng – chờ mạng · cần Wi-Fi", bấm vào để đổi ý.
   - Đã sửa: gói tải xong đúng khoảng 5 giây sau khi mở app bị `background_downloader` tưởng là đã mất và tải lại từ đầu (thừa dữ liệu, sót tệp tạm, đè thông báo "File tải về bị hỏng"). App tắt bước tự chạy lại của plugin (`doRescheduleKilledTasks: false`) và tự tải lại khi hệ thống đã bỏ tác vụ. Chưa kiểm trên iOS.
+  - Đã sửa: bấm tải lần nữa (đồng ý 4G, bấm nhanh, huỷ rồi tải lại) trong lúc lần đầu còn xoá tệp cũ thì mỗi lần bấm tạo một tác vụ tải, tác vụ thừa không ai huỷ; huỷ lúc đó thì vẫn tải. Nay yêu cầu mới có hiệu lực ngay khi bấm, còn giao, tạm dừng, nối lại và huỷ tác vụ chạy lần lượt trong `ModelDownloadService`. Rút lại đồng ý 4G trước khi tác vụ chạy thì chờ chặn 4G xong mới chạy. Mới kiểm với trình tải giả và máy chủ thử trên máy ảo.
   - Trước khi lên App Store: `background_downloader` có mã đụng tới thư viện ảnh (tắt bằng biến môi trường `BYPASS_PERMISSION_IOS…` lúc build, hoặc khai báo trong `Info.plist`), và đọc dung lượng trống cần khai báo trong privacy manifest.
   - Việc cho story sau: US-08 lấy thư mục model từ `ModelStore.directory`; US-10 thêm tải gói thứ hai, xoá gói và cập nhật phiên bản (cài bản mới đã tự xoá bản cũ).
 - [ ] [US-08](stories/US-08.md) TTS Engine service (isolate, queue, huỷ) (5 SP, Must)
@@ -161,7 +162,7 @@ Mục tiêu: app chạy ổn định trên máy yếu, giấy tờ license đầ
 - [ ] [US-39](stories/US-39.md) Tối ưu hiệu năng và dung lượng (3 SP, Must)
   - Từ US-08: engine TTS không nhả model theo `didHaveMemoryPressure`, vì Flutter trên Android gửi tín hiệu này mỗi lần bấm Home (`TRIM_MEMORY_UI_HIDDEN`), có lúc trước cả `hidden`. Đã thử trên máy ảo: 3 lần bấm Home làm nạp lại model 3 lần. Muốn nhả khi thiếu bộ nhớ thật thì phải chuyển level của `onTrimMemory` từ native sang.
   - Từ review US-10: `lib/core/models/model_transfer.dart:280`, sau khi quá hạn, lệnh `forNoTasks` còn chờ có thể mở 4G trong khoảnh khắc trước khi `forAllTasks` được áp dụng.
-  - Từ US-11: `test/core/models/model_download_service_test.dart`, nhóm "mở lại app khi đang tải dở", chập chờn khi máy bận (hỏng 6/12 lượt có tải CPU): `restart()` chỉ `pumpEventQueue()` trong khi service còn xoá tệp trên đĩa. Nên chờ trạng thái đổi như `finish()`.
+  - Đã sửa (ghi ở US-07): `test/core/models/model_download_service_test.dart` chập chờn khi máy bận. Nguyên nhân nằm ở mã, không phải ở test.
 - [ ] [US-40](stories/US-40.md) Màn Giới thiệu, giấy phép mã nguồn mở, điều khoản (2 SP, Must)
 - [ ] [US-41](stories/US-41.md) QA regression và beta test (5 SP, Must)
   - Gate 2: crash-free ≥ 99,5% trong tuần beta, ≥ 5 giáo viên phản hồi, 0 bug P0/P1. Chưa đạt thì không phát hành.

@@ -13,6 +13,34 @@ import 'package:listening_studio/domain/voice_pack.dart';
 import '../../support/fakes.dart';
 import '../../support/model_fixtures.dart';
 
+/// Kho mà test quyết định lúc nào dọn xong phần tải dở, từng lượt một.
+class _GatedStore extends ModelStore {
+  _GatedStore(super.root, super.storage);
+
+  /// `null` là xoá trên đĩa thật; `true` là chờ [finishClearing]; `false` là
+  /// xong ngay, để test không phụ thuộc tốc độ đĩa.
+  bool? gated;
+  final _clearing = <Completer<void>>[];
+
+  @override
+  Future<void> clearDownloads() {
+    if (gated == null) return super.clearDownloads();
+    if (!gated!) return Future.value();
+    final clearing = Completer<void>();
+    _clearing.add(clearing);
+    return clearing.future;
+  }
+
+  /// Dọn xong lần lượt; lượt trước chạy hết phần tiếp theo rồi mới tới lượt sau.
+  Future<void> finishClearing() async {
+    gated = false;
+    while (_clearing.isNotEmpty) {
+      _clearing.removeAt(0).complete();
+      await pumpEventQueue();
+    }
+  }
+}
+
 final _bytes = packModel({'model.onnx': List.filled(3000000, 7)});
 
 void main() {
@@ -22,7 +50,7 @@ void main() {
   late FakeNetworkMonitor network;
   late Future<ModelManifest> Function() loadManifest;
   late ModelDownloadService service;
-  late ModelStore store;
+  late _GatedStore store;
 
   ModelManifest manifest({String? sha}) => ModelManifest([
     ModelPackage.fromJson(
@@ -32,7 +60,7 @@ void main() {
   ]);
 
   Future<void> open() async {
-    store = ModelStore(root, storage);
+    store = _GatedStore(root, storage);
     service = ModelDownloadService(
       store: store,
       transfer: transfer,
@@ -276,6 +304,193 @@ void main() {
         expect(transfer.started, hasLength(1));
       },
     );
+  });
+
+  group('mỗi gói chỉ một tác vụ tại một thời điểm', () {
+    setUp(() => store.gated = true);
+
+    void expectOneTask({required bool onMobile}) {
+      expect(transfer.started, hasLength(1));
+      expect(transfer.startedOnMobile, [onMobile]);
+      expect(transfer.allowMobile, onMobile);
+      expect(transfer.active, transfer.started.toSet());
+      expect(store.readRequest()!.taskId, transfer.started.single);
+    }
+
+    for (final last in [true, false]) {
+      test('bấm lần hai khi lần đầu còn dọn tệp cũ, lựa chọn 4G sau cùng là '
+          '$last', () async {
+        final first = request(allowMobile: !last);
+        await pumpEventQueue();
+        final second = request(allowMobile: last);
+        await pumpEventQueue();
+        expect(transfer.started, isEmpty);
+        await store.finishClearing();
+        await (first, second).wait;
+        expectOneTask(onMobile: last);
+      });
+    }
+
+    test('bấm liên tiếp năm lần', () async {
+      final taps = [for (var i = 0; i < 5; i++) request(allowMobile: i.isOdd)];
+      await store.finishClearing();
+      await Future.wait(taps);
+      expectOneTask(onMobile: false);
+    });
+
+    test('mạng đổi khi lần đầu còn dọn tệp cũ', () async {
+      network.change(NetworkType.offline);
+      await pumpEventQueue();
+      final first = request();
+      await pumpEventQueue();
+      network.change(NetworkType.mobile);
+      await pumpEventQueue();
+      network.change(NetworkType.wifi);
+      await pumpEventQueue();
+      await store.finishClearing();
+      await first;
+      await pumpEventQueue();
+      expectOneTask(onMobile: false);
+    });
+
+    test('huỷ khi lần đầu còn dọn tệp cũ: không tải gì', () async {
+      final first = request();
+      await pumpEventQueue();
+      final cancel = service.cancelRequest();
+      expect(service.status, isA<VoicePackMissing>());
+      await store.finishClearing();
+      await (first, cancel).wait;
+      expect(transfer.started, isEmpty);
+      expect(service.status, isA<VoicePackMissing>());
+      expect(store.readRequest(), isNull);
+    });
+
+    test('huỷ rồi tải lại khi lần đầu còn dọn tệp cũ', () async {
+      final first = request(allowMobile: true);
+      await pumpEventQueue();
+      final cancel = service.cancelRequest();
+      final second = request();
+      await store.finishClearing();
+      await (first, cancel, second).wait;
+      expectOneTask(onMobile: false);
+    });
+
+    test('chọn gói khác rồi quay lại khi còn dọn tệp cũ', () async {
+      final first = request();
+      await pumpEventQueue();
+      final other = service.request(VoicePack.light, allowMobile: false);
+      await pumpEventQueue();
+      final back = request();
+      await store.finishClearing();
+      await (first, other, back).wait;
+      expectOneTask(onMobile: false);
+      expect(transfer.started.single, startsWith(VoicePack.standard.modelId));
+    });
+
+    test('huỷ rồi tải lại khi hệ thống còn đang nhận tác vụ', () async {
+      store.gated = false;
+      final launching = transfer.launching = Completer();
+      final first = request();
+      await pumpEventQueue();
+      expect(transfer.started, hasLength(1));
+      store.gated = true;
+      final cancel = service.cancelRequest();
+      final second = request();
+      await pumpEventQueue();
+      await store.finishClearing();
+      // Tác vụ cũ chưa nhận xong nên chưa huỷ được: chưa giao tác vụ mới.
+      expect(transfer.started, hasLength(1));
+      launching.complete();
+      await (first, cancel, second).wait;
+      expect(transfer.started, hasLength(2));
+      expect(transfer.mostActive, 1);
+      expect(transfer.active, {store.readRequest()!.taskId});
+    });
+
+    test('tạm dừng khi hệ thống còn đang nhận tác vụ', () async {
+      store.gated = false;
+      final launching = transfer.launching = Completer();
+      final first = request();
+      await pumpEventQueue();
+      final pause = service.pause();
+      await pumpEventQueue();
+      expect(transfer.paused, isEmpty);
+      launching.complete();
+      await (first, pause).wait;
+      expect(transfer.paused, transfer.started);
+      expect(service.status, isA<VoicePackPaused>());
+    });
+
+    test('huỷ khi hệ thống còn đang nối lại tác vụ', () async {
+      store.gated = false;
+      await request();
+      transfer
+        ..state(TransferState.failed)
+        ..active.clear();
+      final launching = transfer.launching = Completer();
+      final retry = service.retry();
+      await pumpEventQueue();
+      expect(transfer.resumed, hasLength(1));
+      final cancel = service.cancelRequest();
+      await pumpEventQueue();
+      launching.complete();
+      await (retry, cancel).wait;
+      expect(transfer.active, isEmpty);
+      expect(service.status, isA<VoicePackMissing>());
+    });
+
+    test('lỗi manifest rồi bấm thử lại và tải liên tiếp', () async {
+      store.gated = false;
+      loadManifest = () async => throw const SocketException('x');
+      await request();
+      final slow = Completer<ModelManifest>();
+      loadManifest = () => slow.future;
+      final taps = [
+        service.retry(),
+        service.retry(),
+        request(allowMobile: true),
+        request(),
+      ];
+      await pumpEventQueue();
+      slow.complete(manifest());
+      await Future.wait(taps);
+      expectOneTask(onMobile: false);
+    });
+  });
+
+  group('rút lại đồng ý 4G trước khi tác vụ chạy: chờ chặn xong mới chạy', () {
+    setUp(() => store.gated = false);
+
+    /// Đồng ý 4G rồi rút lại khi lệnh đầu chưa có hiệu lực.
+    Future<void> revoke(Future<void> Function() begin) async {
+      final allowing = transfer.settingMobile = Completer();
+      final first = begin();
+      await pumpEventQueue();
+      expect(transfer.allowMobile, isTrue);
+      final blocking = transfer.settingMobile = Completer();
+      final second = request();
+      allowing.complete();
+      await pumpEventQueue();
+      expect(transfer.active, isEmpty);
+      blocking.complete();
+      await (first, second).wait;
+      expect(transfer.active, hasLength(1));
+      expect(transfer.allowMobile, isFalse);
+    }
+
+    test('lần tải mới', () async {
+      await revoke(() => request(allowMobile: true));
+      expect(transfer.startedOnMobile, [false]);
+    });
+
+    test('tải tiếp sau khi lỗi', () async {
+      await request(allowMobile: true);
+      transfer
+        ..state(TransferState.failed)
+        ..active.clear();
+      await revoke(service.retry);
+      expect(transfer.resumed, transfer.started);
+    });
   });
 
   test('sai SHA256: xoá tệp, báo hỏng, thử lại tải từ đầu', () async {
