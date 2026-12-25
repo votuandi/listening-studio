@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "repository": "votuandi/listening-studio",
-  "generation": 188,
+  "generation": 189,
   "active": {
     "run_id": "dfba143f-4e9a-47b0-b66f-11f42d319aa8",
     "task": {
@@ -14,9 +14,9 @@
     },
     "base_sha": "13b7bdf6398a3f4c4191df8a834108ecfe62e343",
     "branch": "agent/us-12-af8d0b21da",
-    "phase": "scope",
-    "pr_number": null,
-    "head_sha": null,
+    "phase": "review",
+    "pr_number": 16,
+    "head_sha": "a8b1c2aaf95dc493bf55b08f60bc9adc1bd3d2f5",
     "evidence_version": 2,
     "pending": [],
     "definition_of_done": false,
@@ -25,10 +25,491 @@
     "session_ref": "",
     "lease": {
       "owner": "3153b697-93c5-440c-bb06-86b65e374ff7",
-      "expires_at": 1798201916.603297
+      "expires_at": 1798202643.8568535
     },
-    "updated_at": 1798200116.6032963,
-    "unresolved_failures": []
+    "updated_at": 1798200843.856853,
+    "unresolved_failures": [],
+    "plan": {
+      "policy_version": 2,
+      "changed_files": [
+        "docs/backlog.md",
+        "integration_test/library_test.dart",
+        "integration_test/passage_editor_test.dart",
+        "integration_test/tests.json",
+        "lib/app/router.dart",
+        "lib/app/theme/app_dimensions.dart",
+        "lib/data/repositories/project_repository.dart",
+        "lib/data/repositories/segment_repository.dart",
+        "lib/domain/passage.dart",
+        "lib/domain/segment.dart",
+        "lib/domain/vietnamese_text.dart",
+        "lib/features/editor/autosave.dart",
+        "lib/features/editor/editor_screen.dart",
+        "lib/features/editor/passage_editor.dart",
+        "lib/features/editor/sentence_preview_screen.dart",
+        "lib/features/editor/text_history.dart",
+        "lib/features/editor/title_field.dart",
+        "lib/features/library/project_card.dart",
+        "lib/features/voice_packs/manage_voice_packs_screen.dart",
+        "lib/features/voice_packs/voice_pack_parts.dart",
+        "lib/features/voice_packs/voice_pack_screen.dart",
+        "lib/l10n/app_vi.arb",
+        "lib/l10n/generated/app_localizations.dart",
+        "lib/l10n/generated/app_localizations_vi.dart",
+        "lib/ui/app_pill.dart",
+        "lib/ui/app_text_field.dart",
+        "packages/text_prep/lib/src/split.dart",
+        "packages/text_prep/lib/text_prep.dart",
+        "packages/text_prep/test/split_property_test.dart",
+        "packages/text_prep/test/split_test.dart",
+        "packages/text_prep/test/split_vectors_test.dart",
+        "pubspec.yaml",
+        "test/data/repositories/repositories_test.dart",
+        "test/domain/passage_test.dart",
+        "test/domain/vietnamese_text_test.dart",
+        "test/features/editor/autosave_test.dart",
+        "test/features/editor/editor_screen_test.dart",
+        "test/features/editor/passage_editor_test.dart",
+        "test/features/editor/text_history_test.dart",
+        "test/features/library/library_screen_test.dart",
+        "test/features/voice_packs/voice_pack_banner_test.dart",
+        "test/fixtures/text_prep/README.md",
+        "test/fixtures/text_prep/vectors.json"
+      ],
+      "scopes": [
+        "android_native",
+        "audio",
+        "ios_native",
+        "logic",
+        "shared_ui",
+        "tooling"
+      ],
+      "ac_ids": [
+        "US-12-AC1",
+        "US-12-AC2",
+        "US-12-AC3",
+        "US-12-AC4",
+        "US-12-AC5",
+        "US-12-AC6"
+      ],
+      "checks": [
+        {
+          "id": "agent-tests",
+          "type": "agent-tests",
+          "gate": "development",
+          "platform": "host",
+          "ac_ids": [
+            "US-12-AC1",
+            "US-12-AC2",
+            "US-12-AC3",
+            "US-12-AC4",
+            "US-12-AC5",
+            "US-12-AC6"
+          ]
+        },
+        {
+          "id": "analyze",
+          "type": "analyze",
+          "gate": "development",
+          "platform": "host",
+          "ac_ids": [
+            "US-12-AC1",
+            "US-12-AC2",
+            "US-12-AC3",
+            "US-12-AC4",
+            "US-12-AC5",
+            "US-12-AC6"
+          ]
+        },
+        {
+          "id": "android-build",
+          "type": "android-build",
+          "gate": "development",
+          "platform": "android",
+          "ac_ids": [
+            "US-12-AC1"
+          ]
+        },
+        {
+          "id": "android-device",
+          "type": "android-device",
+          "gate": "release",
+          "platform": "android",
+          "ac_ids": [
+            "US-12-AC1",
+            "US-12-AC2",
+            "US-12-AC3",
+            "US-12-AC4",
+            "US-12-AC5",
+            "US-12-AC6"
+          ]
+        },
+        {
+          "id": "android-integration",
+          "type": "android-integration",
+          "gate": "release",
+          "platform": "android",
+          "ac_ids": [
+            "US-12-AC1",
+            "US-12-AC2",
+            "US-12-AC3",
+            "US-12-AC4",
+            "US-12-AC5",
+            "US-12-AC6"
+          ]
+        },
+        {
+          "id": "audio-vectors",
+          "type": "audio-vectors",
+          "gate": "development",
+          "platform": "host",
+          "ac_ids": [
+            "US-12-AC3"
+          ]
+        },
+        {
+          "id": "format",
+          "type": "format",
+          "gate": "development",
+          "platform": "host",
+          "ac_ids": [
+            "US-12-AC1",
+            "US-12-AC2",
+            "US-12-AC3",
+            "US-12-AC4",
+            "US-12-AC5",
+            "US-12-AC6"
+          ]
+        },
+        {
+          "id": "invariants",
+          "type": "invariants",
+          "gate": "development",
+          "platform": "host",
+          "ac_ids": [
+            "US-12-AC3"
+          ]
+        },
+        {
+          "id": "ios-build",
+          "type": "ios-build",
+          "gate": "development",
+          "platform": "ios",
+          "ac_ids": [
+            "US-12-AC1",
+            "US-12-AC2",
+            "US-12-AC3",
+            "US-12-AC4",
+            "US-12-AC5",
+            "US-12-AC6"
+          ]
+        },
+        {
+          "id": "ios-device",
+          "type": "ios-device",
+          "gate": "release",
+          "platform": "ios",
+          "ac_ids": [
+            "US-12-AC1",
+            "US-12-AC2",
+            "US-12-AC3",
+            "US-12-AC4",
+            "US-12-AC5",
+            "US-12-AC6"
+          ]
+        },
+        {
+          "id": "ios-native-runtime",
+          "type": "ios-native-runtime",
+          "gate": "development",
+          "platform": "ios",
+          "ac_ids": [
+            "US-12-AC1",
+            "US-12-AC2",
+            "US-12-AC3",
+            "US-12-AC4",
+            "US-12-AC5",
+            "US-12-AC6"
+          ]
+        },
+        {
+          "id": "ios-runtime",
+          "type": "ios-runtime",
+          "gate": "release",
+          "platform": "ios",
+          "ac_ids": [
+            "US-12-AC1",
+            "US-12-AC2",
+            "US-12-AC3",
+            "US-12-AC4",
+            "US-12-AC5",
+            "US-12-AC6"
+          ]
+        },
+        {
+          "id": "unit",
+          "type": "unit",
+          "gate": "development",
+          "platform": "host",
+          "ac_ids": [
+            "US-12-AC1",
+            "US-12-AC2",
+            "US-12-AC3",
+            "US-12-AC4",
+            "US-12-AC5",
+            "US-12-AC6"
+          ]
+        },
+        {
+          "id": "widget",
+          "type": "widget",
+          "gate": "development",
+          "platform": "host",
+          "ac_ids": [
+            "US-12-AC1",
+            "US-12-AC2",
+            "US-12-AC3",
+            "US-12-AC4",
+            "US-12-AC5",
+            "US-12-AC6"
+          ]
+        }
+      ]
+    },
+    "verification": {
+      "head_sha": "a8b1c2aaf95dc493bf55b08f60bc9adc1bd3d2f5",
+      "checks": [
+        {
+          "id": "android-device",
+          "status": "deferred",
+          "tested_head_sha": "a8b1c2aaf95dc493bf55b08f60bc9adc1bd3d2f5",
+          "platform": "android",
+          "command": "not run (deferred)",
+          "summary": "Deferred to release: android-device on a physical device.",
+          "timestamp": 1798200114.6945062,
+          "os": "not run (deferred)",
+          "device": "not run (deferred)",
+          "build": "not run (deferred)",
+          "artifacts": [],
+          "reason": "Release-gate check; development runs on the emulator.",
+          "method": "Run the mapped AC on a physical device with a development build of the recorded head.",
+          "completion_condition": "android-device passed with artifacts for every mapped AC.",
+          "deadline": "before_release"
+        },
+        {
+          "id": "ios-build",
+          "status": "deferred",
+          "tested_head_sha": "a8b1c2aaf95dc493bf55b08f60bc9adc1bd3d2f5",
+          "platform": "ios",
+          "command": "not run (deferred)",
+          "summary": "Deferred to release: ios-build on ios native runtime.",
+          "timestamp": 1798200114.6945195,
+          "os": "not run (deferred)",
+          "device": "not run (deferred)",
+          "build": "not run (deferred)",
+          "artifacts": [],
+          "reason": "Platform not selected for this development run.",
+          "method": "Run the mapped AC on ios native runtime with a development build of the recorded head.",
+          "completion_condition": "ios-build passed with artifacts for every mapped AC.",
+          "deadline": "before_release",
+          "defer_reason": "platform_not_selected"
+        },
+        {
+          "id": "ios-device",
+          "status": "deferred",
+          "tested_head_sha": "a8b1c2aaf95dc493bf55b08f60bc9adc1bd3d2f5",
+          "platform": "ios",
+          "command": "not run (deferred)",
+          "summary": "Deferred to release: ios-device on a physical device.",
+          "timestamp": 1798200114.6945221,
+          "os": "not run (deferred)",
+          "device": "not run (deferred)",
+          "build": "not run (deferred)",
+          "artifacts": [],
+          "reason": "Platform not selected for this development run.",
+          "method": "Run the mapped AC on a physical device with a development build of the recorded head.",
+          "completion_condition": "ios-device passed with artifacts for every mapped AC.",
+          "deadline": "before_release",
+          "defer_reason": "platform_not_selected"
+        },
+        {
+          "id": "ios-native-runtime",
+          "status": "deferred",
+          "tested_head_sha": "a8b1c2aaf95dc493bf55b08f60bc9adc1bd3d2f5",
+          "platform": "ios",
+          "command": "not run (deferred)",
+          "summary": "Deferred to release: ios-native-runtime on ios native runtime.",
+          "timestamp": 1798200114.6945245,
+          "os": "not run (deferred)",
+          "device": "not run (deferred)",
+          "build": "not run (deferred)",
+          "artifacts": [],
+          "reason": "Platform not selected for this development run.",
+          "method": "Run the mapped AC on ios native runtime with a development build of the recorded head.",
+          "completion_condition": "ios-native-runtime passed with artifacts for every mapped AC.",
+          "deadline": "before_release",
+          "defer_reason": "platform_not_selected"
+        },
+        {
+          "id": "ios-runtime",
+          "status": "deferred",
+          "tested_head_sha": "a8b1c2aaf95dc493bf55b08f60bc9adc1bd3d2f5",
+          "platform": "ios",
+          "command": "not run (deferred)",
+          "summary": "Deferred to release: ios-runtime on ios native runtime.",
+          "timestamp": 1798200114.6945262,
+          "os": "not run (deferred)",
+          "device": "not run (deferred)",
+          "build": "not run (deferred)",
+          "artifacts": [],
+          "reason": "Platform not selected for this development run.",
+          "method": "Run the mapped AC on ios native runtime with a development build of the recorded head.",
+          "completion_condition": "ios-runtime passed with artifacts for every mapped AC.",
+          "deadline": "before_release",
+          "defer_reason": "platform_not_selected"
+        },
+        {
+          "id": "analyze",
+          "status": "passed",
+          "tested_head_sha": "a8b1c2aaf95dc493bf55b08f60bc9adc1bd3d2f5",
+          "platform": "host",
+          "command": "fvm flutter analyze --no-pub && fvm dart analyze packages/text_prep packages/audio_mix",
+          "summary": "exit 0 in 4s; 4 log lines",
+          "timestamp": 1798200123.6411161,
+          "os": "Linux 6.18.58.1-microsoft-standard-WSL2",
+          "device": "host",
+          "build": "source@a8b1c2aaf95d",
+          "artifacts": [
+            ".agents/evidence/logs/analyze-a8b1c2aa-1798200119.log"
+          ]
+        },
+        {
+          "id": "format",
+          "status": "passed",
+          "tested_head_sha": "a8b1c2aaf95dc493bf55b08f60bc9adc1bd3d2f5",
+          "platform": "host",
+          "command": "fvm dart format --output=none --set-exit-if-changed lib test integration_test packages",
+          "summary": "exit 0 in 1s; 1 log lines",
+          "timestamp": 1798200124.9366066,
+          "os": "Linux 6.18.58.1-microsoft-standard-WSL2",
+          "device": "host",
+          "build": "source@a8b1c2aaf95d",
+          "artifacts": [
+            ".agents/evidence/logs/format-a8b1c2aa-1798200123.log"
+          ]
+        },
+        {
+          "id": "invariants",
+          "status": "passed",
+          "tested_head_sha": "a8b1c2aaf95dc493bf55b08f60bc9adc1bd3d2f5",
+          "platform": "host",
+          "command": "fvm dart test packages/text_prep packages/audio_mix --tags property",
+          "summary": "exit 0 in 3s; 7 log lines",
+          "timestamp": 1798200127.5997603,
+          "os": "Linux 6.18.58.1-microsoft-standard-WSL2",
+          "device": "host",
+          "build": "source@a8b1c2aaf95d",
+          "artifacts": [
+            ".agents/evidence/logs/invariants-a8b1c2aa-1798200125.log"
+          ]
+        },
+        {
+          "id": "audio-vectors",
+          "status": "passed",
+          "tested_head_sha": "a8b1c2aaf95dc493bf55b08f60bc9adc1bd3d2f5",
+          "platform": "host",
+          "command": "fvm dart test packages/text_prep packages/audio_mix --tags vectors && fvm flutter test test/core/audio --reporter=failures-only",
+          "summary": "exit 0 in 5s; 30 log lines",
+          "timestamp": 1798200132.9777262,
+          "os": "Linux 6.18.58.1-microsoft-standard-WSL2",
+          "device": "host",
+          "build": "source@a8b1c2aaf95d",
+          "artifacts": [
+            ".agents/evidence/logs/audio-vectors-a8b1c2aa-1798200127.log"
+          ]
+        },
+        {
+          "id": "agent-tests",
+          "status": "passed",
+          "tested_head_sha": "a8b1c2aaf95dc493bf55b08f60bc9adc1bd3d2f5",
+          "platform": "host",
+          "command": "python3 scripts/agents/verify.py && python3 scripts/agents/test_setup.py && python3 scripts/agents/test_workflow.py && python3 scripts/agents/test_evidence_tools.py && python3 scripts/agents/test_android.py",
+          "summary": "exit 0 in 8s; 81 log lines",
+          "timestamp": 1798200141.448068,
+          "os": "Linux 6.18.58.1-microsoft-standard-WSL2",
+          "device": "host",
+          "build": "source@a8b1c2aaf95d",
+          "artifacts": [
+            ".agents/evidence/logs/agent-tests-a8b1c2aa-1798200133.log"
+          ]
+        },
+        {
+          "id": "widget",
+          "status": "passed",
+          "tested_head_sha": "a8b1c2aaf95dc493bf55b08f60bc9adc1bd3d2f5",
+          "platform": "host",
+          "command": "fvm flutter test test/features --reporter=failures-only",
+          "summary": "exit 0 in 36s; 1 log lines",
+          "timestamp": 1798200177.3762481,
+          "os": "Linux 6.18.58.1-microsoft-standard-WSL2",
+          "device": "host",
+          "build": "source@a8b1c2aaf95d",
+          "artifacts": [
+            ".agents/evidence/logs/widget-a8b1c2aa-1798200141.log"
+          ]
+        },
+        {
+          "id": "unit",
+          "status": "passed",
+          "tested_head_sha": "a8b1c2aaf95dc493bf55b08f60bc9adc1bd3d2f5",
+          "platform": "host",
+          "command": "fvm flutter test --reporter=failures-only && fvm dart test packages/text_prep packages/audio_mix",
+          "summary": "exit 0 in 44s; 43 log lines",
+          "timestamp": 1798200221.3159544,
+          "os": "Linux 6.18.58.1-microsoft-standard-WSL2",
+          "device": "host",
+          "build": "source@a8b1c2aaf95d",
+          "artifacts": [
+            ".agents/evidence/logs/unit-a8b1c2aa-1798200177.log"
+          ]
+        },
+        {
+          "id": "android-build",
+          "status": "passed",
+          "tested_head_sha": "a8b1c2aaf95dc493bf55b08f60bc9adc1bd3d2f5",
+          "platform": "android",
+          "command": "python3 scripts/agents/android.py build",
+          "summary": "exit 0 in 24s; 1 log lines",
+          "timestamp": 1798200251.8117087,
+          "os": "Linux 6.18.58.1-microsoft-standard-WSL2",
+          "device": "emulator-5554",
+          "build": "a8b1c2aaf95dc493bf55b08f60bc9adc1bd3d2f5",
+          "artifacts": [
+            ".agents/evidence/logs/android-build-a8b1c2aa-1798200227.log",
+            ".agents/evidence/android-build.json"
+          ],
+          "build_kind": "development"
+        },
+        {
+          "id": "android-integration",
+          "status": "passed",
+          "tested_head_sha": "a8b1c2aaf95dc493bf55b08f60bc9adc1bd3d2f5",
+          "platform": "android",
+          "command": "python3 scripts/agents/android.py integration",
+          "summary": "exit 0 in 214s; 1 log lines",
+          "timestamp": 1798200466.2418666,
+          "os": "Linux 6.18.58.1-microsoft-standard-WSL2",
+          "device": "emulator-5554",
+          "build": "a8b1c2aaf95dc493bf55b08f60bc9adc1bd3d2f5",
+          "artifacts": [
+            ".agents/evidence/logs/android-integration-a8b1c2aa-1798200251.log",
+            ".agents/evidence/integration/report.json"
+          ],
+          "build_kind": "development",
+          "runtime": true
+        }
+      ]
+    }
   },
   "history": [
     {
