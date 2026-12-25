@@ -28,6 +28,7 @@ dependencies:
   path: ^1.9.1
   path_provider: ^2.1.7
   shared_preferences: ^2.5.6
+  sherpa_onnx: ^2.0.4
 
 dev_dependencies:
   analyzer: ^14.8.0
@@ -53,6 +54,8 @@ flutter:
     - assets/fonts/BeVietnamPro-OFL.txt
     # Câu nghe mẫu của hai gói giọng, tạo bằng spikes/tts_benchmark/tool/pack_samples.dart.
     - assets/samples/
+    # CMUdict nén gzip và license của nó, dùng để đổi chữ thành âm vị (docs/licenses.md).
+    - assets/g2p/
 
   fonts:
     # Font biến thiên: FontWeight chọn thẳng độ đậm 400–800.
