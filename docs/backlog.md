@@ -109,8 +109,9 @@ Mục tiêu: giáo viên tạo được bài nghe dạng đoạn văn bằng cá
 - [ ] [US-14](stories/US-14.md) Import .docx (3 SP, Must)
   - Import và "Mở bằng" .docx đã có trên Android. Còn nợ (`before_release`): đo file 50 trang dưới 2 giây trên máy tầm trung; import một file do Google Docs xuất thật, vì mẫu trong `test/fixtures/import/` là dựng tay; "Mở bằng" trên máy thật và iOS.
   - Dấu nháy cong, gạch ngang dài giữ nguyên trong khung soạn vì chữ hiển thị là bản gốc; đổi cho TTS là việc của `TextPrep` (US-16).
-  - Cách xử lý phần AC không nói: dấu đầu dòng (•) bị bỏ, chữ trong text box được lấy và đứng trước đoạn chứa nó, ngắt dòng mềm thành xuống dòng, chữ đã xoá khi bật Track Changes không được lấy, footnote và công thức toán bị bỏ.
+  - Cách xử lý phần AC không nói: dấu đầu dòng (•) bị bỏ, chữ trong text box được lấy và đứng trước đoạn chứa nó, ngắt dòng mềm thành xuống dòng, chữ đã xoá khi bật Track Changes không được lấy, footnote bị bỏ.
   - Giới hạn: file .docx 20 MB, `document.xml` 16 MB sau giải nén; quá mức sau báo "Không đọc được file này".
+  - Mất mà không báo cho giáo viên: ký hiệu chèn bằng Insert → Symbol (`w:sym`) và công thức toán.
   - Chưa làm: chữ ẩn (Hidden) vẫn được lấy; file có phần chính không tên `word/document.xml` (một số bản Word trên web) báo không đọc được.
 - [ ] [US-15](stories/US-15.md) Xử lý file không hỗ trợ và file lỗi (1 SP, Must)
 - [ ] [US-16](stories/US-16.md) Text normalizer và tách câu (5 SP, Must)

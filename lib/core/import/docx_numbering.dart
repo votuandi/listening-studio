@@ -7,20 +7,25 @@ class DocxNumbering {
 
   factory DocxNumbering.parse({String? numbering, String? styles}) {
     final templates = <String, _Template>{};
-    final lists = <int, _List>{};
-    for (final element in _children(numbering)) {
-      switch (element.localName) {
-        case 'abstractNum':
-          templates[element._attribute('abstractNumId') ?? ''] = _Template(
-            element,
-          );
-        case 'num':
-          final id = int.tryParse(element._attribute('numId') ?? '');
-          final template = templates[element._value('abstractNumId')];
-          if (id != null && template != null) {
-            lists[id] = _List(element, template);
-          }
+    final listStyles = <String, _Template>{};
+    final elements = _children(numbering).toList();
+    for (final element in elements) {
+      if (element.localName != 'abstractNum') continue;
+      final template = _Template(element);
+      templates[element._attribute('abstractNumId') ?? ''] = template;
+      if (element._value('styleLink') case final style?) {
+        listStyles[style] = template;
       }
+    }
+    final lists = <int, _List>{};
+    for (final element in elements) {
+      if (element.localName != 'num') continue;
+      final id = int.tryParse(element._attribute('numId') ?? '');
+      final template = templates[element._value('abstractNumId')];
+      if (id == null || template == null) continue;
+      // Danh sách dùng List Style chỉ ghi tên style; các cấp và số đang đếm nằm
+      // ở mẫu của style đó. Chỉ đi một bước nên không lặp vòng.
+      lists[id] = _List(element, listStyles[template.listStyle] ?? template);
     }
     return DocxNumbering._(lists, {
       for (final element in _children(styles))
@@ -77,7 +82,12 @@ class _Style {
 
 /// `abstractNum`: các danh sách dùng chung một mẫu thì đếm tiếp nhau.
 class _Template {
-  _Template(XmlElement element) : levels = _readLevels(element);
+  _Template(XmlElement element)
+    : listStyle = element._value('numStyleLink'),
+      levels = _readLevels(element);
+
+  /// List Style chứa các cấp thật, nếu mẫu này chỉ trỏ tới đó.
+  final String? listStyle;
 
   final Map<int, _Level> levels;
   final counters = <int, int>{};
@@ -116,7 +126,10 @@ class _List {
     _restarts.clear();
     counters
       ..[level] = (counters[level] ?? current.start - 1) + 1
-      ..removeWhere((other, _) => other > level!);
+      ..removeWhere(
+        (other, _) =>
+            other > level! && level < (_levels[other]?.restartAfter ?? other),
+      );
     if (current.format == 'bullet') return '';
     return current.text.replaceAllMapped(_placeholder, (match) {
       final index = int.parse(match[1]!) - 1;
@@ -133,11 +146,16 @@ class _Level {
   _Level(XmlElement element)
     : start = int.tryParse(element._value('start') ?? '') ?? 1,
       format = element._value('numFmt') ?? 'decimal',
+      restartAfter = int.tryParse(element._value('lvlRestart') ?? ''),
       style = element._value('pStyle'),
       text = _short(element._value('lvlText') ?? '');
 
   final int start;
   final String format;
+
+  /// Chỉ đếm lại sau một mục thuộc chừng này cấp đầu tiên; 0 là không bao giờ,
+  /// `null` là sau mục ở bất kỳ cấp nào cao hơn.
+  final int? restartAfter;
 
   /// Style gắn với cấp này.
   final String? style;

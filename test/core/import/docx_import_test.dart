@@ -201,6 +201,57 @@ void main() {
       );
     });
 
+    test('List Style: mẫu chỉ trỏ tới style, các cấp nằm ở mẫu khác', () {
+      String abstract(int id, String content) =>
+          '<w:abstractNum w:abstractNumId="$id">$content</w:abstractNum>';
+      String list(String numbering) => parseDocx(
+        docx(
+          [
+            for (final num in [1, 2]) p('q', properties: _numPr(num)),
+          ].join(),
+          numbering: '$numbering${_num(1, 0)}${_num(2, 1)}',
+        ),
+      );
+      const link = '<w:numStyleLink w:val="Quiz"/>';
+      final levels = _level(0, 'decimal', '%1.');
+      // Hai danh sách cùng một List Style thì đếm tiếp nhau.
+      expect(
+        list(
+          abstract(0, link) + abstract(1, '<w:styleLink w:val="Quiz"/>$levels'),
+        ),
+        '1. q\n\n2. q',
+      );
+      // Style không có, trỏ vào chính nó, hoặc trỏ vòng: không số, không treo.
+      const quiz = '<w:styleLink w:val="Quiz"/>';
+      const other = '<w:styleLink w:val="Other"/>';
+      const otherLink = '<w:numStyleLink w:val="Other"/>';
+      expect(list(abstract(0, link) + abstract(1, levels)), 'q\n\n1. q');
+      expect(list(abstract(0, quiz + link) + abstract(1, link)), 'q\n\nq');
+      expect(
+        list(abstract(0, quiz + otherLink) + abstract(1, other + link)),
+        'q\n\nq',
+      );
+    });
+
+    test('lvlRestart: mặc định đếm lại, 0 thì không, N thì theo cấp N', () {
+      String list(String restart) => parseDocx(
+        docx(
+          [
+            for (final level in [0, 1, 2, 1, 2, 0, 1, 2])
+              p('x', properties: _numPr(1, level)),
+          ].join(),
+          numbering:
+              '<w:abstractNum w:abstractNumId="0">${_level(0, 'decimal', '%1.')}'
+              '${_level(1, 'lowerLetter', '%2.')}'
+              '${_level(2, 'decimal', '(%3)', extra: restart)}'
+              '</w:abstractNum>${_num(1, 0)}',
+        ),
+      ).replaceAll(' x', '').replaceAll('\n\n', ' ');
+      expect(list(''), '1. a. (1) b. (1) 2. a. (1)');
+      expect(list('<w:lvlRestart w:val="0"/>'), '1. a. (1) b. (2) 2. a. (3)');
+      expect(list('<w:lvlRestart w:val="1"/>'), '1. a. (1) b. (2) 2. a. (1)');
+    });
+
     test('quá Z thì lặp chữ như Word; số vô lý không làm phình bộ nhớ', () {
       String list(int start, String format) => parseDocx(
         docx(
@@ -292,6 +343,24 @@ void main() {
       }
       expect(patched, 1);
       expect(() => parseDocx(bomb), fails(ImportFailure.unreadable));
+    });
+
+    test('gói có hai mục trùng tên thì từ chối', () {
+      final bytes = zip({
+        'word/document.xml': '<w:document/>',
+        'word/documenT.xml': '<w:document/>',
+      });
+      final name = 'word/documenT.xml'.codeUnits;
+      var renamed = 0;
+      for (var i = 0; i + name.length <= bytes.length; i++) {
+        if (String.fromCharCodes(bytes, i, i + name.length) ==
+            'word/documenT.xml') {
+          bytes[i + name.indexOf(0x54)] = 0x74;
+          renamed++;
+        }
+      }
+      expect(renamed, 2);
+      expect(() => parseDocx(bytes), fails(ImportFailure.unreadable));
     });
 
     test('từ chối DTD nên không mở rộng entity', () {

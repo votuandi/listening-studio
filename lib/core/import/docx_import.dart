@@ -93,7 +93,12 @@ Map<String, String> _readParts(Uint8List bytes) {
     'word/styles.xml': _maxTreePartBytes,
   };
   final parts = <String, String>{};
+  final names = <String>{};
   for (final header in ZipDirectory().headers(InputMemoryStream(bytes))) {
+    // OOXML cấm trùng tên. Hàng nghìn mục cùng tên sẽ bị giải nén lần lượt.
+    if (!names.add(header.filename)) {
+      throw const ImportException(ImportFailure.unreadable);
+    }
     final limit = limits[header.filename];
     if (limit == null) continue;
     final file = header.file!
