@@ -1,8 +1,34 @@
 {
   "schema_version": 2,
   "repository": "votuandi/listening-studio",
-  "generation": 235,
-  "active": null,
+  "generation": 236,
+  "active": {
+    "run_id": "e8a2035e-9adf-42a6-b983-0f612af14432",
+    "task": {
+      "id": "us-15-841387a097",
+      "title": "[US-15](stories/US-15.md) Xử lý file không hỗ trợ và file lỗi (1 SP, Must)",
+      "section": "Sprint 2 · Thư viện project & đoạn văn (tuần 5–6, 19 SP)",
+      "release": "MVP",
+      "line": 116,
+      "done": false
+    },
+    "base_sha": "c25afda415132fd9d52d0e6259dfba0125bfd71c",
+    "branch": "agent/us-15-841387a097",
+    "phase": "scope",
+    "pr_number": null,
+    "head_sha": null,
+    "evidence_version": 2,
+    "pending": [],
+    "definition_of_done": false,
+    "flatform": "android",
+    "mode": "auto",
+    "session_ref": "",
+    "lease": {
+      "owner": "3153b697-93c5-440c-bb06-86b65e374ff7",
+      "expires_at": 1798212947.6373591
+    },
+    "updated_at": 1798211147.6373591
+  },
   "history": [
     {
       "run_id": "adfaedc6-dfcb-4348-bec5-2c4c934eac2e",
