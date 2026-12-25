@@ -16,6 +16,18 @@ Future<void> _waitFor(WidgetTester tester, Finder finder) async {
   }
 }
 
+/// Bấm nghe câu mẫu gói Chuẩn và chờ phát xong.
+Future<Duration> _playSample(WidgetTester tester) async {
+  final elapsed = Stopwatch()..start();
+  await tester.tap(find.text('Nghe mẫu').first);
+  await _waitFor(tester, find.text('Dừng'));
+  while (find.text('Dừng').evaluate().isNotEmpty) {
+    if (elapsed.elapsed > const Duration(seconds: 15)) fail('Phát không dứt');
+    await tester.pump(const Duration(milliseconds: 20));
+  }
+  return elapsed.elapsed;
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -44,18 +56,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Chọn gói giọng đọc'), findsOneWidget);
 
-    // Câu mẫu gói Chuẩn dài 2,3 giây; phát xong nút tự trở lại "Nghe mẫu".
-    final elapsed = Stopwatch()..start();
-    await tester.tap(find.text('Nghe mẫu').first);
-    await _waitFor(tester, find.text('Dừng'));
-    await tester.pump(const Duration(milliseconds: 100));
-    while (find.text('Dừng').evaluate().isNotEmpty) {
-      expect(elapsed.elapsed, lessThan(const Duration(seconds: 10)));
-      await tester.pump(const Duration(milliseconds: 20));
+    // Bấm ngay khi câu mẫu có thể còn đang nạp, rồi nghe lại lần nữa.
+    for (var i = 0; i < 2; i++) {
+      final elapsed = await _playSample(tester);
+      // Số của máy ảo chỉ để tham khảo; độ trễ thật đo trên máy thật.
+      debugPrint('Nghe mẫu lần ${i + 1}: ${elapsed.inMilliseconds} ms');
+      // Câu mẫu gói Chuẩn dài 2,2 giây: ngắn hơn là bị cắt.
+      expect(elapsed, greaterThan(const Duration(seconds: 2)));
+      expect(find.text('Không phát được câu mẫu'), findsNothing);
     }
-    debugPrint('Nghe mẫu: ${elapsed.elapsedMilliseconds} ms');
-    expect(elapsed.elapsed, greaterThan(const Duration(seconds: 2)));
-    expect(find.text('Không phát được câu mẫu'), findsNothing);
 
     await tester.tap(find.text('Để sau'));
     await tester.pumpAndSettle();

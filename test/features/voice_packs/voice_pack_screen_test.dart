@@ -79,6 +79,7 @@ void main() {
   group('nghe mẫu', () {
     testWidgets('phát đúng file, phát hết thì nút trở lại', (tester) async {
       await _open(tester);
+      expect(_player.prepared, [VoicePack.standard.sampleAsset]);
       await _tap(tester, find.text('Nghe mẫu').first);
       expect(_player.played, [VoicePack.standard.sampleAsset]);
       expect(find.text('Dừng'), findsOneWidget);

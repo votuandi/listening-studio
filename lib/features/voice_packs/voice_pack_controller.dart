@@ -11,8 +11,16 @@ class SamplePlayback extends Notifier<VoicePack?> {
   @override
   VoicePack? build() {
     // Giữ trình phát sống bằng đúng thời gian màn hình mở.
-    ref.watch(assetPlayerProvider);
+    _prepare(ref.watch(assetPlayerProvider));
     return null;
+  }
+
+  Future<void> _prepare(AssetPlayer player) async {
+    try {
+      await player.prepare(VoicePack.standard.sampleAsset);
+    } on Exception {
+      // Bấm nghe sẽ nạp lại và báo lỗi nếu vẫn hỏng.
+    }
   }
 
   /// Phát câu mẫu của [pack], hoặc dừng nếu đang phát chính nó. Trả về `false`

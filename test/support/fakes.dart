@@ -32,11 +32,15 @@ class FakeNetworkMonitor implements NetworkMonitor {
 
 /// Trình phát giả: mỗi lần phát kéo dài đến khi test gọi [finish] hoặc [fail].
 class FakeAssetPlayer implements AssetPlayer {
+  final prepared = <String>[];
   final played = <String>[];
   bool disposed = false;
   Completer<void>? _playing;
 
   bool get isPlaying => _playing != null;
+
+  @override
+  Future<void> prepare(String asset) async => prepared.add(asset);
 
   @override
   Future<void> play(String asset) {
