@@ -49,6 +49,12 @@ class ModelDownloadService implements VoicePackDownloads {
   /// Tăng khi bắt đầu hoặc bỏ một lần tải, để phần chờ của lần cũ tự dừng.
   int _run = 0;
 
+  VoicePack? _default;
+  Future<void> Function()? _releaseModel;
+
+  /// Cài và xoá gói chạy lần lượt để không đụng tệp của nhau.
+  Future<void> _storeWork = Future.value();
+
   @override
   VoicePackStatus get status => _status;
 
@@ -58,13 +64,68 @@ class ModelDownloadService implements VoicePackDownloads {
   @override
   Set<VoicePack> get installed => {
     for (final pack in VoicePack.values)
-      if (_installed.any((package) => package.id == pack.modelId)) pack,
+      if (installedPackage(pack) != null) pack,
   };
+
+  @override
+  VoicePack? get defaultPack => _default;
+
+  @override
+  ModelPackage? installedPackage(VoicePack pack) =>
+      _installed.where((package) => package.id == pack.modelId).firstOrNull;
+
+  @override
+  Future<Map<VoicePack, int>> sizes() async => {
+    for (final pack in VoicePack.values)
+      if (installedPackage(pack) case final package?)
+        pack: await _store.size(package),
+  };
+
+  @override
+  set releaseModel(Future<void> Function()? release) => _releaseModel = release;
+
+  @override
+  Future<void> setDefault(VoicePack pack) async {
+    if (!installed.contains(pack)) return;
+    _store.writeDefault(_default = pack);
+    _emit();
+  }
+
+  @override
+  Future<void> remove(VoicePack pack) => _exclusive(() async {
+    if (_request?.pack == pack) {
+      await _drop();
+      _emit();
+    }
+    await _store.uninstall(pack.modelId, beforeDelete: _onRetired);
+  });
+
+  /// Tệp của gói cũ còn nguyên nhưng gói không còn trong danh sách.
+  Future<void> _onRetired() async {
+    await _readInstalled();
+    _emit();
+    await _releaseModel?.call();
+  }
+
+  /// Gói mặc định giữ nguyên khi cài thêm gói; chỉ đổi khi nó không còn.
+  Future<void> _readInstalled() async {
+    _installed = await _store.installed();
+    if (installed.contains(_default)) return;
+    _store.writeDefault(_default = installed.firstOrNull);
+  }
+
+  Future<void> _exclusive(Future<void> Function() body) {
+    final work = _storeWork.then((_) => body());
+    _storeWork = work.then((_) {}, onError: (_) {});
+    return work;
+  }
 
   /// Đọc những gì đã có trên máy, rồi tiếp tục lần tải dở ở phía sau.
   Future<void> open() async {
     await _store.prepare();
-    _installed = await _store.installed();
+    await _store.clearLeftovers();
+    _default = _store.readDefault();
+    await _readInstalled();
     _networkType = await _network.current();
     _subscriptions
       ..add(_transfer.updates.listen(_onTransfer))
@@ -93,12 +154,23 @@ class ModelDownloadService implements VoicePackDownloads {
       // Chưa có tác vụ thì có thể đang dừng chờ mạng: bắt đầu lại với lựa chọn
       // mới, lần chuẩn bị cũ (nếu còn chạy) tự dừng.
       if (current.taskId == null) return _begin();
-      await _transfer.setAllowMobile(allowMobile);
-      return current.paused ? _continue() : _emit();
+      if (current.paused) return _continue();
+      return _applyAllowMobile(current.taskId!, allowMobile);
     }
     await _drop();
     _save(DownloadRequest(pack, allowMobile: allowMobile));
     await _begin();
+  }
+
+  Future<void> _applyAllowMobile(String taskId, bool allowMobile) async {
+    // Màn hình đổi ngay; lệnh có khi vài giây sau mới có hiệu lực.
+    _emit();
+    final run = _run;
+    final applied = await _transfer.setAllowMobile(allowMobile);
+    if (run != _run || applied) return;
+    // Chưa chặn được dữ liệu di động thì dừng hẳn, không tải khi chưa được phép.
+    if (!allowMobile) await _transfer.pause(taskId);
+    if (run == _run) _fail(VoicePackError.connection);
   }
 
   @override
@@ -201,9 +273,8 @@ class ModelDownloadService implements VoicePackDownloads {
     }
     if (run != _run) return;
     if (package == null) return _fail(VoicePackError.connection);
-    if (_installed.any(
-      (p) => p.id == package!.id && p.version == package.version,
-    )) {
+    final current = installedPackage(_request!.pack);
+    if (current != null && !package.isNewerThan(current)) {
       await _drop();
       return _emit();
     }
@@ -268,6 +339,9 @@ class ModelDownloadService implements VoicePackDownloads {
         if ((progress * 20).floor() != saved) _store.writeRequest(_request!);
       case TransferStateChange(:final state):
         switch (state) {
+          // Do _applyAllowMobile dừng; giữ lỗi để còn tự tải tiếp hoặc thử lại.
+          case TransferState.paused when _phase == _Phase.failed:
+            return;
           case TransferState.waiting || TransferState.paused:
             _phase = _Phase.waiting;
           case TransferState.running:
@@ -317,14 +391,20 @@ class ModelDownloadService implements VoicePackDownloads {
     _emit();
   }
 
-  Future<void> _install() async {
-    _run++;
+  Future<void> _install() {
+    final run = ++_run;
     _phase = _Phase.installing;
     _emit();
-    final package = _request!.package!;
+    return _exclusive(() async {
+      // Gói bị xoá trong lúc chờ tới lượt.
+      if (run == _run) await _installArchive(_request!.package!);
+    });
+  }
+
+  Future<void> _installArchive(ModelPackage package) async {
     try {
-      await _store.install(package);
-      _installed = await _store.installed();
+      await _store.install(package, beforeDelete: _onRetired);
+      await _readInstalled();
     } on ModelCorruptedException {
       // Mở lại app không tự tải lại hàng chục MB; giáo viên bấm thử lại.
       _fail(VoicePackError.corrupted);

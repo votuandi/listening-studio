@@ -1,10 +1,23 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/voice_pack.dart';
+import 'model_manifest.dart';
 
 /// Tình trạng gói giọng trên máy.
 sealed class VoicePackStatus {
   const VoicePackStatus();
+
+  /// Gói đang được yêu cầu tải, kể cả khi đang chờ hoặc bị lỗi.
+  VoicePack? get requested => switch (this) {
+    VoicePackQueued(:final pack) ||
+    VoicePackDownloading(:final pack) ||
+    VoicePackPaused(:final pack) ||
+    VoicePackInstalling(:final pack) ||
+    VoicePackFailed(:final pack) => pack,
+    VoicePackMissing() || VoicePackReady() => null,
+  };
 }
 
 /// Chưa có gói nào và chưa yêu cầu tải.
@@ -103,6 +116,26 @@ abstract interface class VoicePackDownloads {
   /// Các gói dùng được trên máy, kể cả khi đang tải gói khác.
   Set<VoicePack> get installed;
 
+  /// Gói dùng để đọc, `null` khi chưa có gói nào. Luôn là một gói đã cài.
+  VoicePack? get defaultPack;
+
+  /// Bản đang cài của [pack], `null` khi chưa cài.
+  ModelPackage? installedPackage(VoicePack pack);
+
+  /// Số byte mỗi gói đã cài đang chiếm, đo từ đĩa.
+  Future<Map<VoicePack, int>> sizes();
+
+  /// Bỏ qua khi [pack] chưa cài.
+  Future<void> setDefault(VoicePack pack);
+
+  /// Xoá [pack] và bỏ lần tải của chính nó nếu có. Xoá gói mặc định thì gói còn
+  /// lại thành mặc định. Ném [FileSystemException] khi không xoá được.
+  Future<void> remove(VoicePack pack);
+
+  /// Được gọi khi một gói đã rời [installed] và sắp bị xoá tệp; việc xoá đợi nó
+  /// xong.
+  set releaseModel(Future<void> Function()? release);
+
   /// Tải [pack], thay gói đang tải nếu khác. [allowMobile] là `false` thì chỉ
   /// tải qua Wi-Fi, dù lúc bấm đang dùng mạng nào.
   Future<void> request(VoicePack pack, {required bool allowMobile});
@@ -129,6 +162,11 @@ class VoicePackController extends Notifier<VoicePackStatus> {
     ref.onDispose(subscription.cancel);
     return downloads.status;
   }
+
+  // Gói đã cài và gói mặc định có thể đổi mà status vẫn như cũ.
+  @override
+  bool updateShouldNotify(VoicePackStatus previous, VoicePackStatus next) =>
+      true;
 }
 
 final voicePackStatusProvider =
@@ -136,10 +174,8 @@ final voicePackStatusProvider =
       VoicePackController.new,
     );
 
-/// Gói đang dùng để đọc, `null` khi máy chưa có gói nào. Có cả hai thì dùng gói
-/// Chuẩn cho đến khi US-10 cho chọn gói mặc định.
+/// Gói mặc định, dùng để đọc; `null` khi máy chưa có gói nào.
 final activeVoicePackProvider = Provider<VoicePack?>((ref) {
   ref.watch(voicePackStatusProvider);
-  final installed = ref.watch(voicePackDownloadsProvider).installed;
-  return VoicePack.values.where(installed.contains).firstOrNull;
+  return ref.watch(voicePackDownloadsProvider).defaultPack;
 });

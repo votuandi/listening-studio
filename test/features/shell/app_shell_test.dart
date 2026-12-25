@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:listening_studio/app/flavor.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/pump_app.dart';
@@ -44,7 +45,7 @@ void main() {
 
     await tester.tap(tab('Cài đặt'));
     await tester.pumpAndSettle();
-    expect(find.text('Chưa có mục cài đặt nào'), findsOneWidget);
+    expect(find.text('Gói giọng đọc'), findsOneWidget);
     expect(tabIcon(Icons.settings), findsOneWidget);
 
     await tester.tap(tab('Thư viện'));
@@ -53,9 +54,9 @@ void main() {
   });
 
   testWidgets('mỗi tab giữ vị trí cuộn riêng khi quay lại', (tester) async {
-    // Màn thấp để nội dung hiện có của cả ba tab cuộn được.
+    // Màn thấp, bản dev, để nội dung hiện có của cả ba tab cuộn được.
     setScreen(tester, const Size(390, 260));
-    await pumpApp(tester);
+    await pumpApp(tester, flavor: Flavor.dev);
 
     final offsets = <String, double>{};
     for (final (label, drag) in [

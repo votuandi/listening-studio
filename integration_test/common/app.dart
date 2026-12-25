@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:listening_studio/app/app.dart';
 import 'package:listening_studio/app/ui_preferences.dart';
 import 'package:listening_studio/core/device/notification_permission.dart';
+import 'package:listening_studio/core/models/model_manifest.dart';
 import 'package:listening_studio/core/models/voice_pack_status.dart';
 import 'package:listening_studio/core/tts/tts_engine.dart';
 import 'package:listening_studio/core/tts/tts_providers.dart';
@@ -21,8 +22,9 @@ Future<void> openApp(
   WidgetTester tester, {
   QueryExecutor Function() openConnection = NativeDatabase.memory,
   UiPreferences preferences = const _OnboardedPreferences(),
-  VoicePackDownloads downloads = const _NoDownloads(),
+  VoicePackDownloads downloads = const StaticDownloads(),
   ResolveTtsBackend? ttsBackends,
+  LoadModelManifest? loadManifest,
 }) async {
   await tester.pumpWidget(const SizedBox.shrink());
   final db = AppDatabase(openConnection());
@@ -36,6 +38,8 @@ Future<void> openApp(
         voicePackDownloadsProvider.overrideWithValue(downloads),
         if (ttsBackends != null)
           ttsBackendsProvider.overrideWithValue(ttsBackends),
+        if (loadManifest != null)
+          loadModelManifestProvider.overrideWithValue(loadManifest),
         // Hộp thoại của hệ điều hành che app và test không bấm được.
         requestNotificationPermissionProvider.overrideWithValue(() async {}),
       ],
@@ -61,18 +65,37 @@ class _OnboardedPreferences implements UiPreferences {
   Future<void> saveVoiceFilter(VoiceFilter filter) async {}
 }
 
-/// Máy chưa có gói giọng và không tải gì.
-class _NoDownloads implements VoicePackDownloads {
-  const _NoDownloads();
+/// Máy đã có [installed] và không tải gì.
+class StaticDownloads implements VoicePackDownloads {
+  const StaticDownloads([this.installed = const {}]);
 
   @override
-  Set<VoicePack> get installed => const {};
+  final Set<VoicePack> installed;
 
   @override
-  VoicePackStatus get status => const VoicePackMissing();
+  VoicePackStatus get status =>
+      installed.isEmpty ? const VoicePackMissing() : const VoicePackReady();
 
   @override
   Stream<VoicePackStatus> get changes => const Stream.empty();
+
+  @override
+  VoicePack? get defaultPack => installed.firstOrNull;
+
+  @override
+  ModelPackage? installedPackage(VoicePack pack) => null;
+
+  @override
+  Future<Map<VoicePack, int>> sizes() async => const {};
+
+  @override
+  Future<void> setDefault(VoicePack pack) async {}
+
+  @override
+  Future<void> remove(VoicePack pack) async {}
+
+  @override
+  set releaseModel(Future<void> Function()? release) {}
 
   @override
   Future<void> request(VoicePack pack, {required bool allowMobile}) async {}

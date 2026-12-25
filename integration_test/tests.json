@@ -4,6 +4,7 @@
   "database_test.dart": ["lib/data/", "lib/domain/", "lib/features/dev/"],
   "onboarding_test.dart": ["lib/app/router.dart", "lib/app/ui_preferences.dart", "lib/features/onboarding/", "lib/features/voice_packs/", "lib/core/audio/", "lib/core/device/", "lib/core/models/", "assets/samples/"],
   "model_download_test.dart": ["lib/core/models/", "lib/core/device/", "lib/features/voice_packs/"],
+  "manage_packs_test.dart": ["lib/core/models/", "lib/core/tts/", "lib/core/audio/audio_cache.dart", "lib/core/device/device_storage.dart", "lib/features/voice_packs/", "lib/features/settings/", "lib/data/repositories/audio_cache_repository.dart", "lib/data/repositories/character_repository.dart"],
   "tts_test.dart": ["lib/core/tts/", "lib/core/audio/", "lib/core/models/model_store.dart", "lib/features/dev/tts_screen.dart", "lib/ui/tts_error_message.dart", "assets/g2p/"],
   "voices_test.dart": ["lib/features/voices/", "lib/core/tts/", "lib/core/audio/pcm_player.dart", "lib/core/models/voice_pack_status.dart", "lib/app/ui_preferences.dart", "lib/data/repositories/favorite_voice_repository.dart"]
 }

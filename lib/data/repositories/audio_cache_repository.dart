@@ -34,6 +34,8 @@ class AudioCacheRepository {
 
   Future<List<AudioCacheEntry>> getAll() => _db.select(_db.audioCache).get();
 
+  Future<void> deleteAll() => _db.delete(_db.audioCache).go();
+
   Future<void> delete(String hash) =>
       (_db.delete(_db.audioCache)..where((a) => a.hash.equals(hash))).go();
 }

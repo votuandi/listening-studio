@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/model_store.dart';
 import '../models/open_voice_pack_downloads.dart';
+import '../models/voice_pack_status.dart';
 import 'sherpa_backend.dart';
 import 'tts_backend.dart';
 import 'tts_config.dart';
@@ -47,7 +48,10 @@ final ttsEngineProvider = Provider<TtsEngine>((ref) {
     onHide: engine.enterBackground,
     onShow: engine.enterForeground,
   );
+  final downloads = ref.watch(voicePackDownloadsProvider)
+    ..releaseModel = engine.releaseRemoved;
   ref.onDispose(() {
+    downloads.releaseModel = null;
     lifecycle.dispose();
     engine.close();
   });

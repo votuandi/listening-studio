@@ -38,6 +38,9 @@ class TtsEngine {
   _Worker? _worker;
   Future<void> _releasing = Future.value();
   Future<void>? _pumping;
+
+  /// Câu đang đọc, tính cả lúc nạp model. Không bao giờ báo lỗi.
+  Future<void> _reading = Future.value();
   Timer? _releaseTimer;
   DateTime? _releaseAt;
   bool _inBackground = false;
@@ -92,6 +95,24 @@ class TtsEngine {
     if (releaseAt != null && !_now().isBefore(releaseAt)) _release();
   }
 
+  /// Gói giọng trên máy vừa đổi: giải phóng model không còn dùng được. Câu đang
+  /// đọc vẫn đọc hết. Xong thì không còn model nào giữ tệp của gói đã gỡ.
+  Future<void> releaseRemoved() async {
+    await _reading;
+    if (_worker case final worker?) {
+      String? key;
+      try {
+        key = (await _resolve(worker.voiceId)).key;
+      } on Object {
+        // Gói đã gỡ.
+      }
+      if (identical(worker, _worker) && worker.key != key) {
+        await _release();
+      }
+    }
+    await _releasing;
+  }
+
   Future<void> close() async {
     _closed = true;
     _failQueued((_) => true);
@@ -116,6 +137,7 @@ class TtsEngine {
       final queue = _queues.where((queue) => queue.isNotEmpty).firstOrNull;
       if (queue == null) break;
       final request = queue.removeFirst();
+      _reading = request.result.future.then((_) {}, onError: (_) {});
       try {
         request.result.complete(await _run(request));
       } on TtsException catch (error, stack) {
@@ -134,7 +156,7 @@ class TtsEngine {
     if (worker == null || !worker.isAlive || worker.key != spec.key) {
       // Đợi model cũ trả bộ nhớ rồi mới nạp model mới.
       await _release();
-      worker = _worker = await _Worker.start(spec);
+      worker = _worker = await _Worker.start(spec, request.voiceId);
     }
     // Có thể bị huỷ trong lúc nạp model.
     if (_closed || _cancelledJobs.contains(request.jobId)) {
@@ -182,13 +204,13 @@ typedef _Command = ({String text, String voiceId, double speed});
 
 /// Đầu bên này của isolate TTS. Mỗi lúc chỉ có một lệnh đang chờ trả lời.
 class _Worker {
-  _Worker._(this.key) {
+  _Worker._(this.key, this.voiceId) {
     _messages.listen(_onMessage);
   }
 
   /// Trả về sau khi model đã nạp xong.
-  static Future<_Worker> start(TtsBackendSpec spec) async {
-    final worker = _Worker._(spec.key);
+  static Future<_Worker> start(TtsBackendSpec spec, String voiceId) async {
+    final worker = _Worker._(spec.key, voiceId);
     final port = worker._messages.sendPort;
     final ready = worker._reply = Completer<PcmAudio?>();
     try {
@@ -208,6 +230,9 @@ class _Worker {
   }
 
   final String key;
+
+  /// Giọng đầu tiên đọc bằng model này, để hỏi lại model còn trên máy không.
+  final String voiceId;
   final _messages = ReceivePort();
   final _exited = Completer<void>();
   late final SendPort _commands;

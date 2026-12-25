@@ -8,6 +8,7 @@ import '../features/dev/tts_screen.dart';
 import '../features/library/library_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import '../features/settings/settings_screen.dart';
+import '../features/voice_packs/manage_voice_packs_screen.dart';
 import '../features/voice_packs/voice_pack_screen.dart';
 import '../features/voices/voices_screen.dart';
 import 'app_shell.dart';
@@ -26,6 +27,9 @@ abstract final class AppRoutes {
   /// Màn chọn gói mở lại từ Thư viện.
   static const voicePacks = '/voice-packs';
 
+  /// Quản lý gói đã tải, mở từ Cài đặt.
+  static const manageVoicePacks = '/settings/voice-packs';
+
   /// Ba trang dưới chỉ có ở flavor dev.
   static const devComponents = '/dev/components';
   static const devDatabase = '/dev/db';
@@ -36,7 +40,7 @@ abstract final class AppRoutes {
 /// lần mở đầu tiên luôn thoả cả hai.
 final showOnboardingProvider = Provider<bool>(
   (ref) =>
-      ref.watch(voicePackStatusProvider) is! VoicePackReady &&
+      ref.watch(activeVoicePackProvider) == null &&
       !ref.watch(uiPreferencesProvider).voicePackPostponed,
 );
 
@@ -93,6 +97,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.voicePacks,
         builder: (context, state) => const VoicePackScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.manageVoicePacks,
+        builder: (context, state) => const ManageVoicePacksScreen(),
       ),
       if (ref.watch(flavorProvider) == Flavor.dev) ...[
         GoRoute(

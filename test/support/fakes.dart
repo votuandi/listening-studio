@@ -2,10 +2,15 @@ import 'dart:async';
 
 import 'package:listening_studio/app/ui_preferences.dart';
 import 'package:listening_studio/core/audio/asset_player.dart';
+import 'package:listening_studio/core/device/device_storage.dart';
 import 'package:listening_studio/core/device/network.dart';
+import 'package:listening_studio/core/models/model_manifest.dart';
+import 'package:listening_studio/core/models/model_transfer.dart';
 import 'package:listening_studio/core/models/voice_pack_status.dart';
 import 'package:listening_studio/core/tts/tts_voices.dart';
 import 'package:listening_studio/domain/voice_pack.dart';
+
+import 'model_fixtures.dart';
 
 class FakeUiPreferences implements UiPreferences {
   FakeUiPreferences({this.voicePackPostponed = false});
@@ -95,7 +100,51 @@ class FakeVoicePackDownloads implements VoicePackDownloads {
   final requests = <({VoicePack pack, bool allowMobile})>[];
   final calls = <String>[];
 
+  /// Phiên bản đang cài của mọi gói.
+  String version = '1';
+  Map<VoicePack, int> bytes = {};
+  VoicePack? _default;
+
   void change(VoicePackStatus value) => _changes.add(status = value);
+
+  @override
+  VoicePack? get defaultPack =>
+      installed.contains(_default) ? _default : installed.firstOrNull;
+
+  @override
+  ModelPackage? installedPackage(VoicePack pack) => installed.contains(pack)
+      ? ModelPackage.fromJson(
+          manifestEntry(
+            const [0],
+            pack: pack,
+            version: version,
+            voices: pack.voiceCount,
+          ),
+        )
+      : null;
+
+  @override
+  Future<Map<VoicePack, int>> sizes() async => {
+    for (final pack in installed) pack: bytes[pack] ?? 0,
+  };
+
+  @override
+  Future<void> setDefault(VoicePack pack) async {
+    _default = pack;
+    change(status);
+  }
+
+  @override
+  Future<void> remove(VoicePack pack) async {
+    installed.remove(pack);
+    await releaseModel?.call();
+    change(
+      installed.isEmpty ? const VoicePackMissing() : const VoicePackReady(),
+    );
+  }
+
+  @override
+  Future<void> Function()? releaseModel;
 
   @override
   Stream<VoicePackStatus> get changes => _changes.stream;
@@ -120,4 +169,82 @@ class FakeVoicePackDownloads implements VoicePackDownloads {
 
   @override
   Future<void> retry() async => calls.add('retry');
+}
+
+class FakeDeviceStorage implements DeviceStorage {
+  int? free;
+
+  @override
+  Future<void> excludeFromBackup(String path) async {}
+
+  @override
+  Future<int?> freeBytes(String path) async => free;
+}
+
+/// Trình tải giả: test phát diễn biến và đặt tệp đã tải.
+class FakeModelTransfer implements ModelTransfer {
+  final _updates = StreamController<TransferUpdate>.broadcast(sync: true);
+  final started = <String>[];
+  final startedOnMobile = <bool>[];
+  final resumed = <String>[];
+  final paused = <String>[];
+  final canceled = <String>[];
+  bool canResume = true;
+  bool canSetMobile = true;
+
+  /// Chặn [setAllowMobile] đến khi test hoàn tất, như lúc Android chưa áp dụng.
+  Completer<void>? settingMobile;
+  bool? allowMobile;
+  TransferState? saved;
+
+  void progress(double value) =>
+      _updates.add(TransferProgress(started.last, value));
+  void state(TransferState value) =>
+      _updates.add(TransferStateChange(started.last, value));
+
+  @override
+  Stream<TransferUpdate> get updates => _updates.stream;
+
+  @override
+  Future<void> open() async {}
+
+  @override
+  Future<bool> start(
+    String taskId,
+    ModelPackage package, {
+    required bool allowMobile,
+  }) async {
+    startedOnMobile.add(allowMobile);
+    started.add(taskId);
+    return true;
+  }
+
+  @override
+  Future<bool> pause(String taskId) async {
+    paused.add(taskId);
+    return true;
+  }
+
+  @override
+  Future<bool> resume(String taskId) async {
+    resumed.add(taskId);
+    return canResume;
+  }
+
+  @override
+  Future<void> cancel(String taskId) async {
+    canceled.add(taskId);
+    // Bản thật báo đã huỷ trước khi lời gọi này trả về.
+    _updates.add(TransferStateChange(taskId, TransferState.canceled));
+  }
+
+  @override
+  Future<TransferState?> find(String taskId) async => saved;
+
+  @override
+  Future<bool> setAllowMobile(bool allow) async {
+    allowMobile = allow;
+    await settingMobile?.future;
+    return canSetMobile;
+  }
 }

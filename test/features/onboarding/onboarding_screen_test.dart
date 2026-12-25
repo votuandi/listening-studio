@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:listening_studio/core/models/voice_pack_status.dart';
+import 'package:listening_studio/domain/voice_pack.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/fakes.dart';
@@ -22,6 +23,8 @@ void main() {
       (const VoicePackMissing(), true, _libraryTitle),
       (const VoicePackReady(), false, _libraryTitle),
       (const VoicePackReady(), true, _libraryTitle),
+      // Đã có gói Chuẩn, đang tải thêm gói Nhẹ hoặc bản mới.
+      (const VoicePackQueued(VoicePack.light), false, _libraryTitle),
     ]) {
       testWidgets('${status.runtimeType}, đã bấm Để sau: $postponed', (
         tester,
@@ -29,7 +32,9 @@ void main() {
         await pumpApp(
           tester,
           preferences: FakeUiPreferences(voicePackPostponed: postponed),
-          downloads: FakeVoicePackDownloads(status),
+          downloads: FakeVoicePackDownloads(status, {
+            if (status is! VoicePackMissing) VoicePack.standard,
+          }),
         );
         expect(find.text(title), findsOneWidget);
       });

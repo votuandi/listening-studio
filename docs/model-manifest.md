@@ -23,7 +23,7 @@ App đọc danh sách model từ `manifest.json` (US-07). Địa chỉ nằm ở
 | Trường | Ý nghĩa |
 | --- | --- |
 | `id` | Khớp `VoicePack.modelId`: `kokoro-82m-int8` (Chuẩn), `kitten-nano-int8` (Nhẹ). Chỉ dùng chữ, số, `.`, `_`, `-` |
-| `version` | Chuỗi, đổi mỗi khi nội dung gói đổi. Cùng quy tắc ký tự với `id` |
+| `version` | Chuỗi, phải tăng mỗi khi nội dung gói đổi: app so từng phần theo số (1.10 mới hơn 1.9, 1 bằng 1.0) và chỉ mời cập nhật khi mới hơn bản đang cài. Cùng quy tắc ký tự với `id` |
 | `url` | Tuyệt đối, hoặc tương đối so với manifest. Bắt buộc https khi manifest là https |
 | `sha256`, `size` | Của tệp zip; `size` tính bằng byte và là số app hiển thị |
 | `unpacked_size` | Không bắt buộc. Tổng byte sau giải nén, dùng để kiểm chỗ trống; thiếu thì app lấy gấp đôi `size` |

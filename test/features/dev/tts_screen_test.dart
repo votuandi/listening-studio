@@ -39,6 +39,9 @@ class _FakeEngine implements TtsEngine {
   void cancel(String jobId) => _cancelled.add(jobId);
 
   @override
+  Future<void> releaseRemoved() async {}
+
+  @override
   void enterBackground() {}
 
   @override

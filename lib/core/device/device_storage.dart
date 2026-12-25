@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'dart:isolate';
+import 'dart:math';
 
 import 'package:flutter/services.dart';
 
@@ -11,6 +13,25 @@ abstract interface class DeviceStorage {
   /// Không sao lưu thư mục [path] lên iCloud. Android loại thư mục model bằng
   /// `res/xml/backup_rules.xml` nên không cần gọi.
   Future<void> excludeFromBackup(String path);
+}
+
+/// Tổng số byte của mọi tệp trong [directory], 0 khi chưa có thư mục.
+Future<int> directorySize(Directory directory) {
+  final path = directory.path;
+  return Isolate.run(() {
+    final root = Directory(path);
+    if (!root.existsSync()) return 0;
+    var total = 0;
+    try {
+      for (final file in root.listSync(recursive: true).whereType<File>()) {
+        // Tệp vừa bị xoá có size là -1.
+        total += max(0, file.statSync().size);
+      }
+    } on PathNotFoundException {
+      // Thư mục bị xoá trong lúc đo.
+    }
+    return total;
+  });
 }
 
 class NativeDeviceStorage implements DeviceStorage {

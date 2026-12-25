@@ -87,8 +87,10 @@ class BackgroundModelTransfer implements ModelTransfer {
   final _updates = StreamController<TransferUpdate>.broadcast();
   Future<void>? _opened;
 
-  /// Yêu cầu gửi gần nhất, có thể chưa có hiệu lực.
-  RequireWiFi? _requirement;
+  late final _wifi = WifiRequirement(
+    read: _downloader.getRequireWiFiSetting,
+    write: _downloader.requireWiFi,
+  );
 
   @override
   Stream<TransferUpdate> get updates => _updates.stream;
@@ -238,22 +240,43 @@ class BackgroundModelTransfer implements ModelTransfer {
   @override
   Future<bool> setAllowMobile(bool allow) async {
     if (!Platform.isAndroid && !Platform.isIOS) return true;
-    // Cài đặt chung được ưu tiên hơn requiresWiFi của tác vụ và còn lại từ lần
-    // tải trước, nên phải đổi cả nó.
-    final requirement = allow
-        ? RequireWiFi.forNoTasks
-        : RequireWiFi.forAllTasks;
-    final previous = _requirement ?? await _downloader.getRequireWiFiSetting();
-    _requirement = requirement;
+    return _wifi.set(allow ? RequireWiFi.forNoTasks : RequireWiFi.forAllTasks);
+  }
+}
+
+/// Cài đặt "chỉ tải qua Wi-Fi" chung cho mọi tác vụ. Nó được ưu tiên hơn
+/// `requiresWiFi` của tác vụ và còn lại từ lần tải trước, nên phải đổi cả nó.
+class WifiRequirement {
+  WifiRequirement({
+    required this._read,
+    required this._write,
+    this._timeout = const Duration(seconds: 20),
+  });
+
+  final Future<RequireWiFi> Function() _read;
+  final Future<void> Function(RequireWiFi) _write;
+  final Duration _timeout;
+
+  /// Yêu cầu gửi gần nhất, `null` khi không biết nó có được áp dụng không.
+  RequireWiFi? _sent;
+
+  /// Trả về khi thay đổi đã có hiệu lực, `false` khi quá hạn.
+  Future<bool> set(RequireWiFi requirement) async {
+    final previous = _sent ?? await _read();
+    _sent = requirement;
     if (previous != requirement) {
       // Android tạm dừng rồi tải tiếp với điều kiện mới; iOS phải tải lại từ đầu.
-      await _downloader.requireWiFi(requirement);
+      await _write(requirement);
     }
     // Android áp dụng qua hàng đợi, có khi sau vài giây. So với yêu cầu mới nhất
     // vì giáo viên có thể đổi ý trong lúc chờ.
     final clock = Stopwatch()..start();
-    while (await _downloader.getRequireWiFiSetting() != _requirement) {
-      if (clock.elapsed > const Duration(seconds: 20)) return false;
+    while (await _read() != _sent) {
+      if (clock.elapsed > _timeout) {
+        // Lần sau phải gửi lại thay vì chờ một lệnh có thể đã mất.
+        if (_sent == requirement) _sent = null;
+        return false;
+      }
       await Future<void>.delayed(const Duration(milliseconds: 50));
     }
     return true;

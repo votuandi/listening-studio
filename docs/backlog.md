@@ -73,7 +73,11 @@ Mục tiêu: app tải được model về, đọc được một câu bất k�
   - Ô Câu thử đọc được giờ (7:45) nhờ bản tạm `lib/core/tts/clock_times.dart`; số khác báo "Chưa đọc được". US-16 thay tệp này bằng `TextPrep`.
   - Góp ý từ review, chưa làm: đổi bộ lọc làm ẩn giọng đang phát thì không còn nút dừng giọng đó trên màn hình.
 - [ ] [US-10](stories/US-10.md) Quản lý model: dung lượng, xoá, đổi mặc định (2 SP, Should)
-  - Chuyển từ review US-07: `model_download_service.dart` bỏ qua kết quả của `setAllowMobile`, nên lệnh này quá hạn thì thẻ tải không báo gì; `_requirement` trong `model_transfer.dart` giữ giá trị mới dù chưa áp dụng được.
+  - Màn Gói giọng đọc (mở từ Cài đặt) đã có đủ 4 AC: dung lượng đo từ đĩa, tải thêm, cập nhật, đặt mặc định, xoá gói, xoá cache. Đã xử lý hai việc chuyển từ review US-07 về `setAllowMobile`: quá hạn thì thẻ tải báo lỗi và thử lại được, bỏ phép 4G mà chưa áp dụng được thì dừng tải.
+  - Gói cài trước là mặc định. Gói mặc định đổi (do chọn, do xoá, do cài gói khác khi không còn gói nào) thì `assignedVoicesProvider` ghi giọng tương đương vào `characters.voice_id` của mọi bài: giữ giới tính, không để hai nhân vật trùng giọng, rồi mới đến accent. Gói Nhẹ không có giọng Anh-Anh, và đổi lại không khôi phục được giọng cũ; hộp thoại có nói.
+  - Việc cho story sau: US-24 ghi tệp vào `AudioCacheStore.directory` (thư mục cache của hệ điều hành, có thể bị hệ điều hành dọn, nên phải kiểm tệp còn hay không). US-21 chỉ cho chọn giọng của gói mặc định; giọng của đoạn văn nếu lưu ngoài `characters` thì phải thêm vào bước đổi giọng.
+  - Công tắc "Giọng hệ thống làm dự phòng" trong mockup T02 thuộc US-37, chưa làm.
+  - Còn nợ máy thật (`before_release`): chạy lại hành trình trên máy Android và iOS thật.
 
 ### Sprint 2 · Thư viện project & đoạn văn (tuần 5–6, 19 SP)
 

@@ -104,4 +104,25 @@ void main() {
       );
     }
   });
+
+  test('phiên bản so theo số, không theo chữ', () {
+    ModelPackage at(String version) => modelPackage([1], version: version);
+    for (final (newer, older) in [
+      ('2', '1'),
+      ('10', '9'),
+      ('1.1', '1'),
+      ('1.10', '1.9'),
+      ('1.0.1', '1.0'),
+    ]) {
+      expect(at(newer).isNewerThan(at(older)), isTrue, reason: '$newer $older');
+      expect(
+        at(older).isNewerThan(at(newer)),
+        isFalse,
+        reason: '$older $newer',
+      );
+    }
+    for (final same in ['1', '1.0']) {
+      expect(at(same).isNewerThan(at('1')), isFalse);
+    }
+  });
 }
