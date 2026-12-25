@@ -107,6 +107,8 @@ App chính, theo `pubspec.lock` ở gốc repo:
 | `flutter_riverpod`, `riverpod` | 3.5.0 | MIT |
 | `go_router` | 18.2.1 | BSD-3-Clause |
 | `material_ui` | 1.14.0 | BSD-3-Clause |
+| `intl` | 0.20.3 | BSD-3-Clause |
+| `analyzer` (chỉ dùng khi test) | 14.8.0 | BSD-3-Clause |
 
 Gói dự kiến cho app chính. License theo pub.dev của bản mới nhất; kiểm lại theo `pubspec.lock` khi thêm gói:
 
@@ -116,11 +118,11 @@ Gói dự kiến cho app chính. License theo pub.dev của bản mới nhất; 
 | `background_downloader` | 9.8.1 | BSD-3-Clause và MIT |
 | `archive`, `xml`, `excel`, `csv` | 4.8.0, 7.2.0, 4.0.6, 9.0.0 | MIT |
 | `file_picker` | 13.6.3 | MIT |
-| `intl`, `crypto`, `ffi`, `path` | 0.20.3, 3.0.8, 2.2.0, 1.9.1 | BSD-3-Clause |
+| `crypto`, `ffi`, `path` | 3.0.8, 2.2.0, 1.9.1 | BSD-3-Clause |
 
 ## Font
 
-[Baloo 2](https://github.com/google/fonts/blob/main/ofl/baloo2/OFL.txt) và [Be Vietnam Pro](https://github.com/google/fonts/blob/main/ofl/bevietnampro/OFL.txt): SIL OFL 1.1. Được đóng gói trong app bán tiền; phải kèm OFL và không bán font riêng.
+[Baloo 2](https://github.com/google/fonts/blob/main/ofl/baloo2/OFL.txt) và [Be Vietnam Pro](https://github.com/google/fonts/blob/main/ofl/bevietnampro/OFL.txt): SIL OFL 1.1. Được đóng gói trong app bán tiền; phải kèm OFL và không bán font riêng. Tệp font và hai tệp `*-OFL.txt` nằm trong `assets/fonts/`, tải từ google/fonts ngày 2026-12-25.
 
 ## Khi thêm hoặc nâng cấp
 

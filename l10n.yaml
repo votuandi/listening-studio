@@ -1,0 +1,9 @@
+# Tiếng Việt là ngôn ngữ mặc định và duy nhất của MVP. Thêm tiếng Anh: tạo
+# lib/l10n/app_en.arb rồi chạy `fvm flutter gen-l10n`; app tự nhận locale mới.
+arb-dir: lib/l10n
+template-arb-file: app_vi.arb
+output-dir: lib/l10n/generated
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+nullable-getter: false
+format: true

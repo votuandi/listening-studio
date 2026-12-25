@@ -1,12 +1,63 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/dev/components_screen.dart';
 import '../features/library/library_screen.dart';
+import '../features/settings/settings_screen.dart';
+import '../features/voices/voices_screen.dart';
+import 'app_shell.dart';
+import 'flavor.dart';
+
+abstract final class AppRoutes {
+  static const library = '/library';
+  static const voices = '/voices';
+  static const settings = '/settings';
+
+  /// Chỉ có ở flavor dev.
+  static const devComponents = '/dev/components';
+}
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
+    initialLocation: AppRoutes.library,
+    // Đường dẫn không tồn tại thì về Thư viện thay cho trang lỗi tiếng Anh.
+    onException: (context, state, router) => router.go(AppRoutes.library),
     routes: [
-      GoRoute(path: '/', builder: (context, state) => const LibraryScreen()),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) =>
+            AppShell(navigationShell: navigationShell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.library,
+                builder: (context, state) => const LibraryScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.voices,
+                builder: (context, state) => const VoicesScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.settings,
+                builder: (context, state) => const SettingsScreen(),
+              ),
+            ],
+          ),
+        ],
+      ),
+      if (ref.watch(flavorProvider) == Flavor.dev)
+        GoRoute(
+          path: AppRoutes.devComponents,
+          builder: (context, state) => const ComponentsScreen(),
+        ),
     ],
   );
   ref.onDispose(router.dispose);

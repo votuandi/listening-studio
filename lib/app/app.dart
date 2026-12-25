@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/generated/app_localizations.dart';
 import 'flavor.dart';
 import 'router.dart';
+import 'theme/app_theme.dart';
 
 class App extends ConsumerWidget {
   const App({super.key});
@@ -12,6 +14,11 @@ class App extends ConsumerWidget {
     return MaterialApp.router(
       title: ref.watch(flavorProvider).appName,
       routerConfig: ref.watch(routerProvider),
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: ThemeMode.system,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
     );
   }
 }
