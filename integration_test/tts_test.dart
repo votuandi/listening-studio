@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -8,59 +7,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:listening_studio/core/audio/pcm_player.dart';
-import 'package:listening_studio/core/device/device_storage.dart';
-import 'package:listening_studio/core/models/model_manifest.dart';
-import 'package:listening_studio/core/models/model_store.dart';
 import 'package:listening_studio/core/tts/tts_backend.dart';
 import 'package:listening_studio/core/tts/tts_engine.dart';
 import 'package:listening_studio/core/tts/tts_providers.dart';
 import 'package:listening_studio/domain/voice_pack.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path_provider/path_provider.dart';
 
 import 'common/app.dart';
-
-/// Gói do `tool/pack_models.dart` tạo, đẩy vào máy bằng `adb push` theo
-/// `docs/model-manifest.md`. Model quá nặng để commit nên thiếu gói thì các
-/// test đọc bằng model thật bị bỏ qua (skip), không tính là đạt.
-final _packs = Directory('/data/local/tmp/ls_model_packs');
+import 'common/model_packs.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  final manifest = File('${_packs.path}/manifest.json');
-  final hasPacks = manifest.existsSync();
-
-  Future<ModelStore> openStore() async {
-    final support = await getApplicationSupportDirectory();
-    final root = Directory('${support.path}/models_tts_test');
-    if (root.existsSync()) root.deleteSync(recursive: true);
-    addTearDown(() => root.deleteSync(recursive: true));
-    final store = ModelStore(root, const NativeDeviceStorage());
-    await store.prepare();
-    return store;
-  }
-
-  Future<void> install(ModelStore store, VoicePack pack) async {
-    final packages = ModelManifest.parse(
-      manifest.readAsStringSync(),
-      url: Uri.parse('https://example.com/manifest.json'),
-    );
-    final package = packages.find(pack.modelId)!;
-    final archive = store.archive(package);
-    await archive.create(recursive: true);
-    await File('${_packs.path}/${package.url.pathSegments.last}')
-        .copy(archive.path);
-    await store.install(package);
-  }
-
-  /// Đợi [finder] bằng khung hình thật.
-  Future<void> waitFor(WidgetTester tester, Finder finder) async {
-    final end = DateTime.now().add(const Duration(minutes: 2));
-    while (finder.evaluate().isEmpty) {
-      if (DateTime.now().isAfter(end)) fail('Không thấy $finder');
-      await tester.pump(const Duration(milliseconds: 20));
-    }
-  }
 
   testWidgets('chưa cài gói: trang /dev/tts báo lỗi, không sập', (
     tester,
@@ -87,7 +44,7 @@ void main() {
       'model thật ${pack.name}: đọc, huỷ, lỗi đầu vào',
       (tester) async {
         final store = await openStore();
-        await install(store, pack);
+        await installPack(store, pack);
         final engine = TtsEngine(installedPackBackends(() async => store));
         addTearDown(engine.close);
 
@@ -143,7 +100,7 @@ void main() {
         expect((await first).samples, isNotEmpty);
         await second;
       },
-      skip: !hasPacks,
+      skip: !hasModelPacks,
       timeout: const Timeout(Duration(minutes: 5)),
     );
   }
@@ -152,7 +109,7 @@ void main() {
     'trang /dev/tts đọc và phát được bằng model thật',
     (tester) async {
       final store = await openStore();
-      await install(store, VoicePack.standard);
+      await installPack(store, VoicePack.standard);
       await openApp(
         tester,
         ttsBackends: installedPackBackends(() async => store),
@@ -206,7 +163,7 @@ void main() {
         throwsException,
       );
     },
-    skip: !hasPacks,
+    skip: !hasModelPacks,
     timeout: const Timeout(Duration(minutes: 5)),
   );
 }

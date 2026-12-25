@@ -4,6 +4,7 @@ import 'package:listening_studio/app/ui_preferences.dart';
 import 'package:listening_studio/core/audio/asset_player.dart';
 import 'package:listening_studio/core/device/network.dart';
 import 'package:listening_studio/core/models/voice_pack_status.dart';
+import 'package:listening_studio/core/tts/tts_voices.dart';
 import 'package:listening_studio/domain/voice_pack.dart';
 
 class FakeUiPreferences implements UiPreferences {
@@ -11,6 +12,13 @@ class FakeUiPreferences implements UiPreferences {
 
   @override
   bool voicePackPostponed;
+
+  @override
+  VoiceFilter voiceFilter = const VoiceFilter();
+
+  @override
+  Future<void> saveVoiceFilter(VoiceFilter filter) async =>
+      voiceFilter = filter;
 
   @override
   Future<void> postponeVoicePack() async => voicePackPostponed = true;
@@ -72,10 +80,16 @@ class FakeAssetPlayer implements AssetPlayer {
 
 /// Trình tải giả: ghi lại lời gọi, tình trạng do test đặt bằng [change].
 class FakeVoicePackDownloads implements VoicePackDownloads {
-  FakeVoicePackDownloads([this.status = const VoicePackMissing()]);
+  FakeVoicePackDownloads([
+    this.status = const VoicePackMissing(),
+    Set<VoicePack>? installed,
+  ]) : installed = {...?installed};
 
   @override
   VoicePackStatus status;
+
+  @override
+  final Set<VoicePack> installed;
 
   final _changes = StreamController<VoicePackStatus>.broadcast();
   final requests = <({VoicePack pack, bool allowMobile})>[];

@@ -47,6 +47,7 @@ void main() {
         'audio_cache',
         'exports',
         'pronunciations',
+        'favorite_voices',
       ])
         table: '0 bản ghi',
     });

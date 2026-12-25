@@ -10,7 +10,9 @@ class TabPage extends StatelessWidget {
     required this.background,
     required this.body,
     this.eyebrow,
+    this.subtitle,
     this.banner,
+    this.centerBody = true,
     super.key,
   });
 
@@ -18,18 +20,34 @@ class TabPage extends StatelessWidget {
 
   /// Dòng nhỏ phía trên tiêu đề; có dòng này thì tiêu đề dùng cỡ lớn nhất.
   final String? eyebrow;
+
+  /// Dòng nhỏ phía dưới tiêu đề.
+  final String? subtitle;
   final LinearGradient background;
 
   /// Thông báo nằm giữa tiêu đề và nội dung.
   final Widget? banner;
 
-  /// Nội dung ngắn được căn giữa phần còn lại của màn hình.
   final Widget body;
+
+  /// Căn giữa [body] trong phần còn lại của màn hình; `false` cho nội dung dài
+  /// bắt đầu ngay dưới tiêu đề.
+  final bool centerBody;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final padding = MediaQuery.paddingOf(context);
+    final paddedBody = Padding(
+      // Thanh điều hướng nổi nằm trong padding đáy của Scaffold.
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.screen,
+        centerBody ? AppSpacing.md : AppSpacing.xxs,
+        AppSpacing.screen,
+        padding.bottom + AppSpacing.lg,
+      ),
+      child: centerBody ? Center(child: body) : body,
+    );
     return DecoratedBox(
       decoration: BoxDecoration(gradient: background),
       child: CustomScrollView(
@@ -61,6 +79,13 @@ class TabPage extends StatelessWidget {
                           : theme.textTheme.displaySmall,
                     ),
                   ),
+                  if (subtitle case final subtitle?)
+                    Text(
+                      subtitle,
+                      style: theme.textTheme.bodySmall!.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -72,19 +97,10 @@ class TabPage extends StatelessWidget {
               ),
               sliver: SliverToBoxAdapter(child: banner),
             ),
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: Padding(
-              // Thanh điều hướng nổi nằm trong padding đáy của Scaffold.
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.screen,
-                AppSpacing.md,
-                AppSpacing.screen,
-                padding.bottom + AppSpacing.lg,
-              ),
-              child: Center(child: body),
-            ),
-          ),
+          if (centerBody)
+            SliverFillRemaining(hasScrollBody: false, child: paddedBody)
+          else
+            SliverToBoxAdapter(child: paddedBody),
         ],
       ),
     );

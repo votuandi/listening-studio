@@ -517,6 +517,126 @@ abstract class AppLocalizations {
   /// **'MP3 và transcript'**
   String get onboardingSampleExport;
 
+  /// Nút mở màn chọn gói khi chưa có giọng
+  ///
+  /// In vi, this message translates to:
+  /// **'Tải giọng đọc'**
+  String get voicesDownload;
+
+  /// Gói đang dùng và số giọng
+  ///
+  /// In vi, this message translates to:
+  /// **'Gói {pack} · {count} giọng · offline'**
+  String voicesSubtitle(String pack, int count);
+
+  /// Nhãn ô nhập câu nghe thử
+  ///
+  /// In vi, this message translates to:
+  /// **'Câu thử'**
+  String get voicesSampleLabel;
+
+  /// Câu tiếng Anh điền sẵn trong ô Câu thử
+  ///
+  /// In vi, this message translates to:
+  /// **'Hello, I\'m Emma. Welcome to today\'s listening lesson.'**
+  String get voicesSampleText;
+
+  /// Chip bỏ mọi bộ lọc giọng
+  ///
+  /// In vi, this message translates to:
+  /// **'Tất cả'**
+  String get voicesFilterAll;
+
+  /// Chip lọc giọng Anh-Mỹ
+  ///
+  /// In vi, this message translates to:
+  /// **'Mỹ'**
+  String get voicesFilterUs;
+
+  /// Chip lọc giọng Anh-Anh
+  ///
+  /// In vi, this message translates to:
+  /// **'Anh'**
+  String get voicesFilterUk;
+
+  /// Giới tính của giọng, dùng cho cả chip lọc
+  ///
+  /// In vi, this message translates to:
+  /// **'Nữ'**
+  String get voicesFemale;
+
+  /// Giới tính của giọng, dùng cho cả chip lọc
+  ///
+  /// In vi, this message translates to:
+  /// **'Nam'**
+  String get voicesMale;
+
+  /// Tiêu đề nhóm giọng có ★
+  ///
+  /// In vi, this message translates to:
+  /// **'Yêu thích'**
+  String get voicesFavorites;
+
+  /// Tiêu đề nhóm giọng Anh-Anh
+  ///
+  /// In vi, this message translates to:
+  /// **'Anh-Anh (UK)'**
+  String get voicesGroupUk;
+
+  /// Tiêu đề nhóm giọng Anh-Mỹ
+  ///
+  /// In vi, this message translates to:
+  /// **'Anh-Mỹ (US)'**
+  String get voicesGroupUs;
+
+  /// Vùng của giọng, đứng sau giới tính
+  ///
+  /// In vi, this message translates to:
+  /// **'Anh-Anh'**
+  String get voicesAccentUk;
+
+  /// Vùng của giọng, đứng sau giới tính
+  ///
+  /// In vi, this message translates to:
+  /// **'Anh-Mỹ'**
+  String get voicesAccentUs;
+
+  /// Dòng phụ dưới tên giọng
+  ///
+  /// In vi, this message translates to:
+  /// **'{gender} · {accent}'**
+  String voicesVoiceDetail(String gender, String accent);
+
+  /// Khi bộ lọc loại hết các giọng của gói
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có giọng nào khớp bộ lọc'**
+  String get voicesNoMatch;
+
+  /// Nhãn nút ★
+  ///
+  /// In vi, this message translates to:
+  /// **'Yêu thích {name}'**
+  String voicesFavorite(String name);
+
+  /// Nhãn nút nghe thử
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghe {name}'**
+  String voicesPlay(String name);
+
+  /// Nhãn nút dừng khi đang tạo hoặc đang phát
+  ///
+  /// In vi, this message translates to:
+  /// **'Dừng {name}'**
+  String voicesStop(String name);
+
+  /// Lỗi khi trình phát không phát được câu thử
+  ///
+  /// In vi, this message translates to:
+  /// **'Không phát được giọng đọc, thử lại'**
+  String get voicesPlayFailed;
+
   /// Tiêu đề màn chọn gói giọng
   ///
   /// In vi, this message translates to:

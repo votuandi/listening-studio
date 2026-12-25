@@ -67,6 +67,10 @@ Mục tiêu: app tải được model về, đọc được một câu bất k�
   - Ranh giới với US-16: `lib/core/tts/g2p.dart` là bản tạm chép từ thử nghiệm US-02, còn các lỗi đọc đã ghi ở `docs/spikes/us-02-g2p.md`. US-16 chuyển nó vào `packages/text_prep`, thêm chuẩn hoá và tách câu dưới 500 âm vị. Khoá cache nên gồm phiên bản G2P.
   - Tạm thời cho đến Gate 1, đặt ở `lib/core/tts/tts_config.dart`: số luồng bằng nửa số nhân, tối đa 4.
 - [ ] [US-09](stories/US-09.md) Màn Giọng đọc: danh sách và nghe thử (3 SP, Must)
+  - Danh sách giọng của gói đang dùng, lọc, nghe thử với ô Câu thử, giọng yêu thích và trạng thái chưa có gói đã có.
+  - Còn nợ máy thật (`before_release`): bấm ▶ tới lúc có tiếng ≤ 1,5 giây (lần đầu còn phải nạp model), và chạy trên iOS. Cần người nghe thử từng giọng; integration test chỉ chứng minh trình phát chạy.
+  - Gói Chuẩn có 10 giọng đã chọn ở US-01, không phải 28 như mockup (không có Lily, Lewis); màn hình ghi số giọng thật. Tên giọng gói Nhẹ lấy từ `config.json` của Kitten. Cài cả hai gói thì hiện gói Chuẩn cho đến khi US-10 có gói mặc định.
+  - Ô Câu thử đọc được giờ (7:45) nhờ bản tạm `lib/core/tts/clock_times.dart`; số khác báo "Chưa đọc được". US-16 thay tệp này bằng `TextPrep`.
 - [ ] [US-10](stories/US-10.md) Quản lý model: dung lượng, xoá, đổi mặc định (2 SP, Should)
   - Chuyển từ review US-07: `model_download_service.dart` bỏ qua kết quả của `setAllowMobile`, nên lệnh này quá hạn thì thẻ tải không báo gì; `_requirement` trong `model_transfer.dart` giữ giá trị mới dù chưa áp dụng được.
 

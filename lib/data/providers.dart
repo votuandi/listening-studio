@@ -5,6 +5,7 @@ import 'dev_database.dart';
 import 'repositories/audio_cache_repository.dart';
 import 'repositories/character_repository.dart';
 import 'repositories/export_repository.dart';
+import 'repositories/favorite_voice_repository.dart';
 import 'repositories/project_repository.dart';
 import 'repositories/pronunciation_repository.dart';
 import 'repositories/segment_repository.dart';
@@ -34,6 +35,10 @@ final audioCacheRepositoryProvider = Provider(
 
 final exportRepositoryProvider = Provider(
   (ref) => ExportRepository(ref.watch(appDatabaseProvider)),
+);
+
+final favoriteVoiceRepositoryProvider = Provider(
+  (ref) => FavoriteVoiceRepository(ref.watch(appDatabaseProvider)),
 );
 
 final pronunciationRepositoryProvider = Provider(

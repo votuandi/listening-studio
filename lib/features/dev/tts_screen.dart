@@ -12,6 +12,7 @@ import '../../core/tts/tts_voices.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_button.dart';
 import '../../ui/app_text_field.dart';
+import '../../ui/tts_error_message.dart';
 
 const _sampleText = 'Hello, my name is Anna.';
 const _stressCount = 50;
@@ -81,7 +82,7 @@ class _TtsScreenState extends ConsumerState<TtsScreen> {
         (elapsed / audio.durationMs).toStringAsFixed(2),
       );
     } on TtsException catch (error) {
-      result = _errorMessage(l10n, error);
+      result = ttsErrorMessage(l10n, error);
     }
     if (!mounted) return;
     setState(() {
@@ -118,7 +119,7 @@ class _TtsScreenState extends ConsumerState<TtsScreen> {
         developer.log('cancelled at ${i + 1}/$_stressCount', name: 'tts');
         result = l10n.devTtsCancelled(i + 1, _stressCount);
       } on TtsException catch (error) {
-        result = _errorMessage(l10n, error);
+        result = ttsErrorMessage(l10n, error);
       }
     }
     if (!mounted) return;
@@ -209,15 +210,3 @@ class _TtsScreenState extends ConsumerState<TtsScreen> {
     );
   }
 }
-
-String _errorMessage(AppLocalizations l10n, TtsException error) =>
-    switch (error) {
-      TtsNothingToReadException() => l10n.ttsNothingToRead,
-      TtsUnreadableWordsException(:final words) => l10n.ttsUnreadableWords(
-        words.join(', '),
-      ),
-      TtsTextTooLongException() => l10n.ttsTextTooLong,
-      TtsVoiceUnavailableException() => l10n.ttsVoiceUnavailable,
-      TtsCancelledException() => l10n.ttsCancelled,
-      TtsFailedException() => l10n.ttsFailed,
-    };

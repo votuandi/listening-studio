@@ -3,10 +3,12 @@ import 'package:drift/native.dart';
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:listening_studio/data/database.dart';
+import 'package:listening_studio/data/repositories/favorite_voice_repository.dart';
 
 import 'generated/schema.dart';
 import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
+import 'generated/schema_v3.dart' as v3;
 
 void main() {
   final verifier = SchemaVerifier(GeneratedHelper());
@@ -63,6 +65,34 @@ void main() {
     final newDb = v2.DatabaseAtV2(schema.newConnection());
     addTearDown(newDb.close);
     expect(await _dump(newDb), before);
+  });
+
+  test('nâng v2 lên v3 giữ nguyên dữ liệu, lưu được giọng yêu thích', () async {
+    final schema = await verifier.schemaAt(2);
+    final oldDb = v2.DatabaseAtV2(schema.newConnection());
+    await oldDb.customStatement(
+      "INSERT INTO projects VALUES (1, 'Hotel', 'dialogue', 'uk', '{}', "
+      '1700000000, 1700000100)',
+    );
+    await oldDb.customStatement(
+      "INSERT INTO pronunciations VALUES ('Nguyen', 'Win')",
+    );
+    final before = await _dump(oldDb);
+    await oldDb.close();
+
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, 3);
+    await FavoriteVoiceRepository(db).add('bm_george');
+    await db.close();
+
+    final newDb = v3.DatabaseAtV3(schema.newConnection());
+    addTearDown(newDb.close);
+    expect(await _dump(newDb), {
+      ...before,
+      'favorite_voices': [
+        {'voice_id': 'bm_george'},
+      ],
+    });
   });
 }
 

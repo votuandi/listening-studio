@@ -66,6 +66,9 @@ class _FakePlayer implements PcmPlayer {
   }
 
   @override
+  Future<void> stop() async {}
+
+  @override
   Future<void> dispose() async => disposed = true;
 }
 

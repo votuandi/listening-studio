@@ -11,13 +11,21 @@ import 'tables.dart';
 part 'database.g.dart';
 
 @DriftDatabase(
-  tables: [Projects, Characters, Segments, AudioCache, Exports, Pronunciations],
+  tables: [
+    Projects,
+    Characters,
+    Segments,
+    AudioCache,
+    Exports,
+    Pronunciations,
+    FavoriteVoices,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -34,6 +42,10 @@ final OnUpgrade _upgrade = stepByStep(
     await m.createIndex(schema.segmentsByProject);
     await m.createIndex(schema.segmentsByCharacter);
     await m.createIndex(schema.exportsByProject);
+  },
+  // v3: giọng yêu thích.
+  from2To3: (m, schema) async {
+    await m.createTable(schema.favoriteVoices);
   },
 );
 
