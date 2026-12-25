@@ -1,8 +1,34 @@
 {
   "schema_version": 2,
   "repository": "votuandi/listening-studio",
-  "generation": 59,
-  "active": null,
+  "generation": 60,
+  "active": {
+    "run_id": "8f8b60b1-8bee-473e-90b4-674612868561",
+    "task": {
+      "id": "us-04-41b2796560",
+      "title": "[US-04](stories/US-04.md) App shell: điều hướng, theme, l10n (3 SP, Must)",
+      "section": "Sprint 0 · Spike & nền tảng (tuần 1–2, 16 SP)",
+      "release": "MVP",
+      "line": 28,
+      "done": false
+    },
+    "base_sha": "09899f2891ce757316398d8a346a6d1991050509",
+    "branch": "agent/us-04-41b2796560",
+    "phase": "scope",
+    "pr_number": null,
+    "head_sha": null,
+    "evidence_version": 2,
+    "pending": [],
+    "definition_of_done": false,
+    "flatform": "android",
+    "mode": "auto",
+    "session_ref": "",
+    "lease": {
+      "owner": "3153b697-93c5-440c-bb06-86b65e374ff7",
+      "expires_at": 1798167840.5550067
+    },
+    "updated_at": 1798166040.5550067
+  },
   "history": [
     {
       "run_id": "adfaedc6-dfcb-4348-bec5-2c4c934eac2e",
