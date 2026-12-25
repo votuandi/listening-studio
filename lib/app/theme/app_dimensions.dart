@@ -32,6 +32,9 @@ abstract final class AppSize {
   static const double input = 52;
   static const double navBar = 68;
   static const double fab = 64;
+
+  /// Ô vuông chứa biểu tượng ở đầu thẻ.
+  static const double iconTile = 48;
   static const double dialogMaxWidth = 290;
 
   /// Độ dày gờ đáy của nút nổi, cũng là quãng nút lún xuống khi nhấn.

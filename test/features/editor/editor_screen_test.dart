@@ -60,12 +60,12 @@ void main() {
         "BEGIN SELECT RAISE(ABORT, 'x'); END",
       ),
     );
-    await tester.enterText(find.byType(EditableText), 'Airport');
+    await tester.enterText(find.byType(EditableText).first, 'Airport');
     await settle(tester);
     expect(find.text('Chưa lưu được tiêu đề, hãy sửa lại'), findsOneWidget);
 
     await runDb(tester, () => db.customStatement('DROP TRIGGER full'));
-    await tester.enterText(find.byType(EditableText), 'Airport 2');
+    await tester.enterText(find.byType(EditableText).first, 'Airport 2');
     await settle(tester);
     expect(find.text('Chưa lưu được tiêu đề, hãy sửa lại'), findsNothing);
     final saved = await runDb(tester, () => projects.findById(project.id));

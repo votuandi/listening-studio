@@ -479,7 +479,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get libraryEmptyDownloadingMessage =>
-      'Tạo đoạn văn hoặc hội thoại đầu tiên. Bạn có thể soạn ngay trong lúc giọng đọc đang tải.';
+      'Tạo bài nghe đầu tiên. Bạn có thể soạn đoạn văn ngay trong lúc giọng đọc đang tải.';
 
   @override
   String get devOpenChoice => 'Mở hộp thoại hai lựa chọn';
@@ -810,6 +810,87 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get editorContentUnavailable =>
       'Bản này mới đặt được tiêu đề, chưa soạn được nội dung.';
+
+  @override
+  String get editorBodyLabel => 'Nội dung đoạn văn';
+
+  @override
+  String get editorBodyHint =>
+      'Gõ hoặc dán đoạn văn tiếng Anh. Để một dòng trống giữa hai đoạn.';
+
+  @override
+  String editorSentenceCount(int paragraphs, int sentences) {
+    return '$paragraphs đoạn · $sentences câu';
+  }
+
+  @override
+  String editorWordCount(int words) {
+    final intl.NumberFormat wordsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String wordsString = wordsNumberFormat.format(words);
+
+    return '$wordsString từ';
+  }
+
+  @override
+  String editorDuration(String duration) {
+    return '~$duration';
+  }
+
+  @override
+  String editorTooLong(int max, int excess) {
+    final intl.NumberFormat maxNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String maxString = maxNumberFormat.format(max);
+    final intl.NumberFormat excessNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String excessString = excessNumberFormat.format(excess);
+
+    return 'Mỗi bài tối đa $maxString từ. Hãy bớt $excessString từ để tạo được âm thanh.';
+  }
+
+  @override
+  String get editorSaved => 'Đã tự lưu';
+
+  @override
+  String get editorSaving => 'Đang lưu…';
+
+  @override
+  String get editorNotSaved => 'Chưa lưu được nội dung';
+
+  @override
+  String get editorLeaveMessage =>
+      'Máy có thể đã hết chỗ trống. Nếu rời đi, phần vừa sửa có thể bị mất.';
+
+  @override
+  String get editorLeave => 'Vẫn rời đi';
+
+  @override
+  String get editorUndo => 'Hoàn tác';
+
+  @override
+  String get editorRedo => 'Làm lại';
+
+  @override
+  String get editorMenu => 'Lựa chọn khác';
+
+  @override
+  String get editorCreateAudio => 'Tạo âm thanh';
+
+  @override
+  String get editorCreateEmpty => 'Hãy nhập nội dung trước khi tạo âm thanh';
+
+  @override
+  String get editorCreateUnavailable => 'Bản này chưa tạo được âm thanh';
+
+  @override
+  String get sentencePreviewTitle => 'Xem trước dạng câu';
+
+  @override
+  String sentencePreviewParagraph(int number) {
+    return 'Đoạn $number';
+  }
 
   @override
   String get editorErrorTitle => 'Không mở được bài nghe';

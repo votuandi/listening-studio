@@ -31,7 +31,7 @@ abstract final class AppRoutes {
   /// Quản lý gói đã tải, mở từ Cài đặt.
   static const manageVoicePacks = '/settings/voice-packs';
 
-  /// Màn soạn của một bài; [isNew] thì chọn sẵn tiêu đề mặc định để gõ đè.
+  /// Màn soạn của một bài; [isNew] thì đặt con trỏ sẵn để gõ.
   static String editor(int projectId, {bool isNew = false}) =>
       '/projects/$projectId${isNew ? '?$_newProject' : ''}';
   static const _newProject = 'new';

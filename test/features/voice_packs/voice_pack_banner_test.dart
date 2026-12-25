@@ -40,7 +40,10 @@ void main() {
       find.text('Gói Chuẩn · 38 / 90 MB · còn khoảng 1 phút'),
       findsOneWidget,
     );
-    expect(find.textContaining('Bạn có thể soạn ngay'), findsOneWidget);
+    expect(
+      find.textContaining('Bạn có thể soạn đoạn văn ngay'),
+      findsOneWidget,
+    );
     expect(
       tester
           .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))

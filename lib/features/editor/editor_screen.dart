@@ -6,154 +6,120 @@ import '../../data/providers.dart';
 import '../../domain/project.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_button.dart';
-import '../../ui/app_text_field.dart';
 import '../../ui/empty_state.dart';
+import 'passage_editor.dart';
+import 'title_field.dart';
 
-/// Bài đang mở; null khi bài không còn.
-final _projectProvider = FutureProvider.autoDispose.family<Project?, int>(
-  (ref, id) => ref.watch(projectRepositoryProvider).findById(id),
-  retry: (_, _) => null,
-);
+typedef _Draft = ({Project project, String text});
 
-/// Màn soạn bài. Hiện mới sửa được tiêu đề; US-12 thêm khung soạn đoạn văn,
-/// US-18 thêm danh sách lượt thoại.
-class EditorScreen extends ConsumerWidget {
+/// Màn soạn bài: khung soạn đoạn văn, hoặc (mới có tiêu đề, chờ US-18) hội
+/// thoại.
+class EditorScreen extends ConsumerStatefulWidget {
   const EditorScreen({required this.projectId, this.isNew = false, super.key});
 
   final int projectId;
 
-  /// Bài vừa tạo: chọn sẵn cả tiêu đề mặc định để gõ đè.
+  /// Bài vừa tạo: đặt con trỏ sẵn để gõ.
   final bool isNew;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final project = ref.watch(_projectProvider(projectId));
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(switch (project.value?.type) {
-          ProjectType.passage => l10n.editorPassageTitle,
-          ProjectType.dialogue => l10n.editorDialogueTitle,
-          null => '',
-        }),
-      ),
-      body: switch (project) {
-        AsyncData(value: final project?) => _TitleEditor(
-          project,
-          selectTitle: isNew,
-        ),
-        AsyncData() => _message(
-          EmptyState(
-            icon: Icons.search_off,
-            title: l10n.editorMissingTitle,
-            message: l10n.editorMissingMessage,
-          ),
-        ),
-        AsyncError() => _message(
+  ConsumerState<EditorScreen> createState() => _EditorScreenState();
+}
+
+class _EditorScreenState extends ConsumerState<EditorScreen> {
+  /// Đọc riêng cho mỗi lần mở, không qua provider: mở lại bài khi màn cũ còn
+  /// đang đóng mà dùng chung kết quả thì sẽ soạn tiếp trên bản cũ.
+  late Future<_Draft?> _draft = _load();
+
+  Future<_Draft?> _load() async {
+    final projects = ref.read(projectRepositoryProvider);
+    final segments = ref.read(segmentRepositoryProvider);
+    final project = await projects.findById(widget.projectId);
+    if (project == null) return null;
+    final text = switch (project.type) {
+      ProjectType.passage => await segments.readPassage(project.id),
+      ProjectType.dialogue => '',
+    };
+    return (project: project, text: text);
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+    future: _draft,
+    builder: (context, snapshot) {
+      final l10n = AppLocalizations.of(context);
+      if (snapshot.connectionState != ConnectionState.done) {
+        return Scaffold(appBar: AppBar());
+      }
+      if (snapshot.hasError) {
+        return _message(
           EmptyState(
             icon: Icons.error_outline,
             title: l10n.editorErrorTitle,
             message: l10n.libraryErrorMessage,
             action: AppButton(
               label: l10n.actionRetry,
-              onPressed: () => ref.invalidate(_projectProvider(projectId)),
+              onPressed: () => setState(() => _draft = _load()),
             ),
           ),
+        );
+      }
+      return switch (snapshot.data) {
+        null => _message(
+          EmptyState(
+            icon: Icons.search_off,
+            title: l10n.editorMissingTitle,
+            message: l10n.editorMissingMessage,
+          ),
         ),
-        _ => const SizedBox.shrink(),
-      },
-    );
-  }
+        (:final project, :final text) => switch (project.type) {
+          ProjectType.passage => PassageEditor(
+            project: project,
+            text: text,
+            isNew: widget.isNew,
+          ),
+          ProjectType.dialogue => _DialogueEditor(project, isNew: widget.isNew),
+        },
+      };
+    },
+  );
 
-  Widget _message(Widget child) => Center(
-    child: SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.screen),
-      child: child,
+  Widget _message(Widget child) => Scaffold(
+    appBar: AppBar(),
+    body: Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.screen),
+        child: child,
+      ),
     ),
   );
 }
 
-class _TitleEditor extends ConsumerStatefulWidget {
-  const _TitleEditor(this.project, {required this.selectTitle});
+class _DialogueEditor extends StatelessWidget {
+  const _DialogueEditor(this.project, {required this.isNew});
 
   final Project project;
-  final bool selectTitle;
-
-  @override
-  ConsumerState<_TitleEditor> createState() => _TitleEditorState();
-}
-
-class _TitleEditorState extends ConsumerState<_TitleEditor> {
-  late final _title = TextEditingController(text: widget.project.title);
-  final _focus = FocusNode();
-  late String? _saved = widget.project.title;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.selectTitle) {
-      _title.selection = TextSelection(
-        baseOffset: 0,
-        extentOffset: _title.text.length,
-      );
-      _focus.requestFocus();
-    }
-  }
-
-  @override
-  void dispose() {
-    _title.dispose();
-    _focus.dispose();
-    super.dispose();
-  }
-
-  /// Lưu ngay từng lần gõ để không mất khi rời màn hay app bị tắt. Xoá trống
-  /// thì trả lại tiêu đề lúc mở bài, không giữ mấy chữ gõ dở.
-  Future<void> _save(String text) async {
-    final l10n = AppLocalizations.of(context);
-    final typed = text.trim();
-    setState(() => _error = typed.isEmpty ? l10n.editorTitleEmpty : null);
-    final title = typed.isEmpty ? widget.project.title : typed;
-    if (title == _saved) return;
-    _saved = title;
-    var saved = false;
-    try {
-      saved = await ref
-          .read(projectRepositoryProvider)
-          .update(widget.project.copyWith(title: title));
-    } on Exception {
-      // Báo ở dưới, chung với trường hợp bài không còn.
-    }
-    // Đã gõ tiếp thì lần lưu sau quyết định thông báo.
-    if (saved || !mounted || _saved != title) return;
-    _saved = null;
-    setState(() => _error = l10n.editorTitleNotSaved);
-  }
+  final bool isNew;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    return ListView(
-      padding: const EdgeInsets.all(AppSpacing.screen),
-      children: [
-        AppTextField(
-          label: l10n.editorTitleLabel,
-          controller: _title,
-          focusNode: _focus,
-          error: _error,
-          textInputAction: TextInputAction.done,
-          onChanged: _save,
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        Text(
-          l10n.editorContentUnavailable,
-          style: theme.textTheme.bodyMedium!.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.editorDialogueTitle)),
+      body: ListView(
+        padding: const EdgeInsets.all(AppSpacing.screen),
+        children: [
+          TitleField(project, isNew: isNew, autofocus: isNew),
+          const SizedBox(height: AppSpacing.lg),
+          Text(
+            l10n.editorContentUnavailable,
+            style: theme.textTheme.bodyMedium!.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

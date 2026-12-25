@@ -106,8 +106,11 @@ class ProjectRepository {
       (_db.delete(_db.projects)..where((p) => p.id.equals(id))).go();
 }
 
-/// Đặt lại thời gian sửa của bài khi nhân vật hoặc lượt thoại của nó đổi.
-Future<void> touchProject(AppDatabase db, int projectId, DateTime now) =>
-    (db.update(db.projects)..where((p) => p.id.equals(projectId))).write(
-      ProjectsCompanion(updatedAt: Value(now)),
-    );
+/// Đặt lại thời gian sửa của bài khi nhân vật hoặc lượt thoại của nó đổi. Trả
+/// về false khi bài không còn.
+Future<bool> touchProject(AppDatabase db, int projectId, DateTime now) async {
+  final rows =
+      await (db.update(db.projects)..where((p) => p.id.equals(projectId)))
+          .write(ProjectsCompanion(updatedAt: Value(now)));
+  return rows > 0;
+}

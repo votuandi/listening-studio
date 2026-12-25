@@ -15,7 +15,8 @@ class Segment {
   /// Null với đoạn văn.
   final int? characterId;
 
-  /// Văn bản gốc người dùng nhập, chưa qua TextPrep.
+  /// Văn bản gốc người dùng nhập, chưa qua TextPrep. Đoạn của bài đọc giữ cả
+  /// dòng trống ngăn cách ở cuối.
   final String content;
   final int order;
   final int paragraphIndex;

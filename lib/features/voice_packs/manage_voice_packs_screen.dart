@@ -14,6 +14,7 @@ import '../../core/models/voice_pack_status.dart';
 import '../../domain/voice_pack.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_button.dart';
+import '../../ui/app_pill.dart';
 import '../../ui/app_toast.dart';
 import '../../ui/confirm_dialog.dart';
 import 'storage_use.dart';
@@ -427,7 +428,7 @@ class _PackCard extends StatelessWidget {
                           style: theme.textTheme.titleLarge,
                         ),
                         if (isDefault)
-                          VoicePackPill(
+                          AppPill(
                             label: l10n.packsDefault,
                             background: scheme.primaryContainer,
                             foreground: scheme.onPrimaryContainer,

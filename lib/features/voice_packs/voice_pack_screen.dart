@@ -14,6 +14,7 @@ import '../../core/models/voice_pack_status.dart';
 import '../../domain/voice_pack.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_button.dart';
+import '../../ui/app_pill.dart';
 import '../../ui/app_toast.dart';
 import 'voice_pack_controller.dart';
 import 'voice_pack_labels.dart';
@@ -265,7 +266,7 @@ class _PackCard extends StatelessWidget {
                               l10n.voicePackVoices(info.voiceCount),
                               pack.accentLabel(l10n),
                             ])
-                              VoicePackPill(
+                              AppPill(
                                 label: label,
                                 background: soft,
                                 foreground: onSoft,
@@ -298,7 +299,7 @@ class _PackCard extends StatelessWidget {
               // Nhãn nằm trên mép thẻ, lớn quá sẽ che tên gói.
               child: MediaQuery.withClampedTextScaling(
                 maxScaleFactor: 1.3,
-                child: VoicePackPill(
+                child: AppPill(
                   label: l10n.voicePackRecommended,
                   background: scheme.tertiaryContainer,
                   foreground: scheme.onTertiaryContainer,

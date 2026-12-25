@@ -53,21 +53,40 @@ String foldVietnamese(String text) {
 }
 
 /// So sánh theo bảng chữ cái tiếng Việt, không phân biệt hoa thường: xét chữ
-/// trước (a, ă, â, …, d, đ), giống nhau hết mới xét dấu thanh.
+/// trước (a, ă, â, …, d, đ), giống nhau hết mới xét dấu thanh. Số xếp theo giá
+/// trị nên "Unit 2" đứng trước "Unit 10".
 int compareVietnamese(String a, String b) {
   final left = foldVietnamese(a);
   final right = foldVietnamese(b);
   var toneOrder = 0;
-  for (var i = 0; i < left.length && i < right.length; i++) {
-    final (leftLetter, leftTone) = _split(left[i]);
-    final (rightLetter, rightTone) = _split(right[i]);
+  var i = 0;
+  var j = 0;
+  while (i < left.length && j < right.length) {
+    final leftNumber = _digits.matchAsPrefix(left, i);
+    final rightNumber = _digits.matchAsPrefix(right, j);
+    if (leftNumber != null && rightNumber != null) {
+      final order = _compareNumbers(leftNumber[1]!, rightNumber[1]!);
+      if (order != 0) return order;
+      i = leftNumber.end;
+      j = rightNumber.end;
+      continue;
+    }
+    final (leftLetter, leftTone) = _split(left[i++]);
+    final (rightLetter, rightTone) = _split(right[j++]);
     final order = _rank(leftLetter).compareTo(_rank(rightLetter));
     if (order != 0) return order;
     if (toneOrder == 0) toneOrder = leftTone.compareTo(rightTone);
   }
-  final lengthOrder = left.length.compareTo(right.length);
-  return lengthOrder != 0 ? lengthOrder : toneOrder;
+  final restOrder = (left.length - i).compareTo(right.length - j);
+  return restOrder != 0 ? restOrder : toneOrder;
 }
+
+/// Một dãy chữ số; nhóm 1 bỏ các số 0 đứng đầu.
+final _digits = RegExp(r'0*(\d+)');
+
+/// So sánh dạng chuỗi vì dãy số trong tiêu đề có thể dài hơn kiểu int.
+int _compareNumbers(String a, String b) =>
+    a.length != b.length ? a.length.compareTo(b.length) : a.compareTo(b);
 
 /// Dấu câu và chữ số đứng trước chữ cái, ký tự khác đứng sau.
 int _rank(String char) {

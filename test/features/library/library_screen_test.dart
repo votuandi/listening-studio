@@ -66,8 +66,12 @@ void main() {
   Finder chip(String label) => find.widgetWithText(FilterChip, label);
   Finder option(String label) =>
       find.descendant(of: find.byType(BottomSheet), matching: find.text(label));
+  final titleInput = find.byType(EditableText).first;
+  final bodyInput = find.byType(EditableText).last;
+  EditableText input(WidgetTester tester, Finder finder) =>
+      tester.widget<EditableText>(finder);
   TextEditingValue titleField(WidgetTester tester) =>
-      tester.widget<EditableText>(find.byType(EditableText)).controller.value;
+      input(tester, titleInput).controller.value;
 
   testWidgets('tạo đoạn văn từ thư viện trống, đổi tên, quay lại thấy thẻ', (
     tester,
@@ -88,11 +92,14 @@ void main() {
         '${'${now.day}'.padLeft(2, '0')}/${'${now.month}'.padLeft(2, '0')}';
     final title = 'Bài nghe $date – 1';
     expect(titleField(tester).text, title);
+    // Con trỏ ở khung soạn; chạm vào tiêu đề thì chọn sẵn để gõ đè.
+    expect(input(tester, bodyInput).focusNode.hasFocus, isTrue);
+    expect(tester.testTextInput.isVisible, isTrue);
+    await tap(tester, titleInput);
     expect(
       titleField(tester).selection,
       TextSelection(baseOffset: 0, extentOffset: title.length),
     );
-    expect(tester.testTextInput.isVisible, isTrue);
 
     tester.testTextInput.enterText('Chợ sáng');
     await settle(tester);
@@ -117,6 +124,8 @@ void main() {
     await tap(tester, fab);
     await tap(tester, option('Hội thoại'));
     expect(find.text('Soạn hội thoại'), findsOneWidget);
+    expect(titleField(tester).selection.isCollapsed, isFalse);
+    expect(tester.testTextInput.isVisible, isTrue);
     await tap(tester, find.byType(BackButton));
 
     expect(titles(tester), [startsWith('Bài nghe '), 'Unit 5']);
@@ -147,7 +156,7 @@ void main() {
 
     // Xoá lùi từng chữ.
     for (final text in ['Un', 'U', '']) {
-      await tester.enterText(find.byType(EditableText), text);
+      await tester.enterText(titleInput, text);
       await settle(tester);
     }
     expect(find.text('Tiêu đề không được để trống'), findsOneWidget);

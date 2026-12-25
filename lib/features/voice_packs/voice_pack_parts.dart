@@ -45,42 +45,8 @@ class VoicePackIcon extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.small),
       ),
       child: SizedBox.square(
-        dimension: 48,
+        dimension: AppSize.iconTile,
         child: Icon(Icons.graphic_eq, color: colors.foreground),
-      ),
-    );
-  }
-}
-
-class VoicePackPill extends StatelessWidget {
-  const VoicePackPill({
-    required this.label,
-    required this.background,
-    required this.foreground,
-    super.key,
-  });
-
-  final String label;
-  final Color background;
-  final Color foreground;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: ShapeDecoration(
-        color: background,
-        shape: const StadiumBorder(),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 10,
-          vertical: AppSpacing.xxs,
-        ),
-        child: Text(
-          label,
-          style: Theme.of(context).textTheme.labelSmall!
-              .copyWith(color: foreground, letterSpacing: 0),
-        ),
       ),
     );
   }
