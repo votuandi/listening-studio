@@ -57,6 +57,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get actionClose => 'Đóng';
 
   @override
+  String get actionRetry => 'Thử lại';
+
+  @override
   String get devComponentsOpen => 'Xem component';
 
   @override
@@ -160,4 +163,34 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get devSampleToast => 'Đây là thông báo mẫu';
+
+  @override
+  String get devDatabaseOpen => 'Xem database';
+
+  @override
+  String get devDatabaseTitle => 'Database';
+
+  @override
+  String devDatabaseRows(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString bản ghi';
+  }
+
+  @override
+  String get devDatabaseSeed => 'Seed dữ liệu mẫu';
+
+  @override
+  String get devDatabaseSeeded => 'Đã thêm 1 đoạn văn và 1 hội thoại';
+
+  @override
+  String get devDatabaseSeedFailed => 'Không thêm được dữ liệu mẫu';
+
+  @override
+  String get devDatabaseErrorTitle => 'Không đọc được database';
+
+  @override
+  String get devDatabaseErrorMessage => 'Thử lại hoặc cài lại bản dev.';
 }

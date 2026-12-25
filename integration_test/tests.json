@@ -1,4 +1,5 @@
 {
   "smoke_test.dart": ["lib/main.dart", "lib/app/", "lib/features/library/"],
-  "shell_test.dart": ["lib/app/", "lib/ui/tab_page.dart", "lib/features/library/", "lib/features/voices/", "lib/features/settings/", "lib/features/dev/"]
+  "shell_test.dart": ["lib/app/", "lib/ui/tab_page.dart", "lib/features/library/", "lib/features/voices/", "lib/features/settings/", "lib/features/dev/"],
+  "database_test.dart": ["lib/data/", "lib/domain/", "lib/features/dev/"]
 }
