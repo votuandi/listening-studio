@@ -961,4 +961,59 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get importPasswordProtected =>
       'File này được đặt mật khẩu. Hãy bỏ mật khẩu rồi thử lại.';
+
+  @override
+  String get importDocTitle => 'Chưa hỗ trợ file .doc';
+
+  @override
+  String get importDocMessage =>
+      'Định dạng .doc cũ chưa được hỗ trợ. Mở file trong Word/WPS → Lưu thành → .docx rồi import lại.';
+
+  @override
+  String get importXlsTitle => 'Chưa hỗ trợ file .xls';
+
+  @override
+  String get importXlsMessage =>
+      'Định dạng .xls cũ chưa được hỗ trợ. Mở file trong Excel/WPS → Lưu thành → .xlsx hoặc .csv.';
+
+  @override
+  String get importGuideOpen => 'Xem hướng dẫn';
+
+  @override
+  String get importGuideDocTitle => 'Chuyển file .doc sang .docx';
+
+  @override
+  String get importGuideXlsTitle => 'Chuyển file .xls sang .xlsx hoặc .csv';
+
+  @override
+  String get importGuideDocStep1 => 'Mở file trong Word hoặc WPS.';
+
+  @override
+  String get importGuideXlsStep1 => 'Mở file trong Excel hoặc WPS.';
+
+  @override
+  String get importGuideStep2 => 'Chọn Tệp → Lưu thành (File → Save As).';
+
+  @override
+  String get importGuideDocStep3 =>
+      'Chọn loại tệp .docx, bấm Lưu rồi import lại file mới.';
+
+  @override
+  String get importGuideXlsStep3 =>
+      'Chọn loại tệp .xlsx hoặc .csv rồi bấm Lưu.';
+
+  @override
+  String get importGuideDocSample => 'de-thi.doc';
+
+  @override
+  String get importGuideXlsSample => 'de-thi.xls';
+
+  @override
+  String get importGuideSave => 'Lưu';
+
+  @override
+  String get importGuideSaveAs => 'Lưu thành';
+
+  @override
+  String get importGuideFileType => 'Loại tệp';
 }

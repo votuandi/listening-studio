@@ -9,6 +9,7 @@ import 'package:listening_studio/data/repositories/segment_repository.dart';
 import 'package:listening_studio/domain/project.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/docx.dart';
 import '../../support/import_files.dart';
 import '../../support/layout_checks.dart';
 import '../../support/pump_app.dart';
@@ -215,6 +216,114 @@ void main() {
     expect(find.byType(AlertDialog), findsNothing);
     expect(text(tester), 'Old text.');
     expect(tester.takeException(), isNull);
+  });
+
+  for (final (name, bytes, title, message, guide, steps) in [
+    (
+      'de-thi.doc',
+      ole('WordDocument'),
+      'Chưa hỗ trợ file .doc',
+      'Định dạng .doc cũ chưa được hỗ trợ. Mở file trong Word/WPS → Lưu thành '
+          '→ .docx rồi import lại.',
+      'Chuyển file .doc sang .docx',
+      [
+        'Mở file trong Word hoặc WPS.',
+        'Chọn Tệp → Lưu thành (File → Save As).',
+        'Chọn loại tệp .docx, bấm Lưu rồi import lại file mới.',
+      ],
+    ),
+    (
+      'DIEM.XLS',
+      ole('Workbook'),
+      'Chưa hỗ trợ file .xls',
+      'Định dạng .xls cũ chưa được hỗ trợ. Mở file trong Excel/WPS → Lưu thành '
+          '→ .xlsx hoặc .csv.',
+      'Chuyển file .xls sang .xlsx hoặc .csv',
+      [
+        'Mở file trong Excel hoặc WPS.',
+        'Chọn Tệp → Lưu thành (File → Save As).',
+        'Chọn loại tệp .xlsx hoặc .csv rồi bấm Lưu.',
+      ],
+    ),
+  ]) {
+    testWidgets('$name: giải thích, mở hướng dẫn 3 bước, chữ cũ giữ nguyên', (
+      tester,
+    ) async {
+      pick = () async => writeImportBytes(bytes, name: name);
+      final id = await open(tester, 'Old text.');
+      setScreen(tester, const Size(320, 568), textScale: 2);
+      await import(tester);
+      await waitForImport(tester, find.text(message));
+      expect(find.text(title), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+
+      await tester.ensureVisible(find.text('Xem hướng dẫn'));
+      await settle(tester);
+      await tester.tap(find.text('Xem hướng dẫn'));
+      await settle(tester);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text(guide), findsOneWidget);
+      for (final (i, step) in steps.indexed) {
+        expect(find.text('${i + 1}'), findsOneWidget);
+        await tester.ensureVisible(find.text(step));
+        await settle(tester);
+      }
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byTooltip('Đóng'));
+      await settle(tester);
+      expect(find.text(guide), findsNothing);
+      expect(text(tester), 'Old text.');
+      expect(await runDb(tester, () => segments.readPassage(id)), 'Old text.');
+
+      // Chọn lại được file khác.
+      pick = () async => writeImportFile('New one.');
+      await import(tester);
+      await waitForImport(tester, dialog);
+    });
+  }
+
+  testWidgets('hộp thoại .doc: nút Đóng không mở hướng dẫn', (tester) async {
+    pick = () async => copyImportFixture('word97_renamed.docx');
+    await open(tester, 'Old text.');
+    await import(tester);
+    await waitForImport(tester, find.text('Chưa hỗ trợ file .doc'));
+    await settle(tester);
+    await tester.tap(find.text('Đóng'));
+    await settle(tester);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('Chuyển file .doc sang .docx'), findsNothing);
+    expect(text(tester), 'Old text.');
+  });
+
+  testWidgets('mỗi lỗi ghi một dòng log, không có tên hay nội dung file', (
+    tester,
+  ) async {
+    await open(tester, 'Old text.');
+    final log = await captureLog(() async {
+      for (final (file, message) in [
+        (
+          writeImportBytes(ole('WordDocument'), name: 'de-thi.doc'),
+          'Chưa hỗ trợ file .doc',
+        ),
+        (
+          writeImportFile('bí mật ' * 2501, name: 'de-thi.txt'),
+          'File có 5.002 từ, mỗi bài tối đa 5.000 từ. Hãy chia thành nhiều file.',
+        ),
+      ]) {
+        pick = () async => file;
+        await import(tester);
+        await waitForImport(tester, find.text(message));
+        await settle(tester);
+        if (find.text('Đóng').evaluate().isNotEmpty) {
+          await tester.tap(find.text('Đóng'));
+          await settle(tester);
+        }
+      }
+    });
+    expect(log, [
+      'Import failed (picker): ImportException(unsupportedDoc)',
+      'Import failed (picker): ImportException(tooLong)',
+    ]);
   });
 
   testWidgets('.docx hỏng: báo lỗi, chữ cũ giữ nguyên', (tester) async {

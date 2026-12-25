@@ -1638,6 +1638,108 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'File này được đặt mật khẩu. Hãy bỏ mật khẩu rồi thử lại.'**
   String get importPasswordProtected;
+
+  /// Tiêu đề hộp thoại khi import file Word 97–2003
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa hỗ trợ file .doc'**
+  String get importDocTitle;
+
+  /// Nội dung hộp thoại khi import file Word 97–2003
+  ///
+  /// In vi, this message translates to:
+  /// **'Định dạng .doc cũ chưa được hỗ trợ. Mở file trong Word/WPS → Lưu thành → .docx rồi import lại.'**
+  String get importDocMessage;
+
+  /// Tiêu đề hộp thoại khi import file Excel 97–2003
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa hỗ trợ file .xls'**
+  String get importXlsTitle;
+
+  /// Nội dung hộp thoại khi import file Excel 97–2003. US-19 thêm "rồi import lại" khi app đọc được .xlsx và .csv
+  ///
+  /// In vi, this message translates to:
+  /// **'Định dạng .xls cũ chưa được hỗ trợ. Mở file trong Excel/WPS → Lưu thành → .xlsx hoặc .csv.'**
+  String get importXlsMessage;
+
+  /// Nút mở bảng hướng dẫn chuyển định dạng file
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem hướng dẫn'**
+  String get importGuideOpen;
+
+  /// Tiêu đề bảng hướng dẫn
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyển file .doc sang .docx'**
+  String get importGuideDocTitle;
+
+  /// Tiêu đề bảng hướng dẫn
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyển file .xls sang .xlsx hoặc .csv'**
+  String get importGuideXlsTitle;
+
+  /// Bước 1 khi chuyển .doc
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở file trong Word hoặc WPS.'**
+  String get importGuideDocStep1;
+
+  /// Bước 1 khi chuyển .xls
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở file trong Excel hoặc WPS.'**
+  String get importGuideXlsStep1;
+
+  /// Bước 2, kèm tên mục ở bản tiếng Anh của Word và Excel
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn Tệp → Lưu thành (File → Save As).'**
+  String get importGuideStep2;
+
+  /// Bước 3 khi chuyển .doc
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn loại tệp .docx, bấm Lưu rồi import lại file mới.'**
+  String get importGuideDocStep3;
+
+  /// Bước 3 khi chuyển .xls
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn loại tệp .xlsx hoặc .csv rồi bấm Lưu.'**
+  String get importGuideXlsStep3;
+
+  /// Tên file trong hình minh hoạ
+  ///
+  /// In vi, this message translates to:
+  /// **'de-thi.doc'**
+  String get importGuideDocSample;
+
+  /// Tên file trong hình minh hoạ
+  ///
+  /// In vi, this message translates to:
+  /// **'de-thi.xls'**
+  String get importGuideXlsSample;
+
+  /// Mục menu và nút trong hình minh hoạ
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu'**
+  String get importGuideSave;
+
+  /// Mục menu được chọn trong hình minh hoạ
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu thành'**
+  String get importGuideSaveAs;
+
+  /// Nhãn ô chọn trong hình minh hoạ
+  ///
+  /// In vi, this message translates to:
+  /// **'Loại tệp'**
+  String get importGuideFileType;
 }
 
 class _AppLocalizationsDelegate

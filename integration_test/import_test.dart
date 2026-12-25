@@ -94,6 +94,19 @@ void main() {
       await tap(find.text('Import file'));
       await waitFor(tester, find.text('Không đọc được file này'));
       expect(text(), word);
+
+      // .doc cũ từ trình chọn tệp, .xls cũ từ app khác.
+      nextPick = await write('cu.doc', ole('WordDocument'));
+      await tap(find.byTooltip('Lựa chọn khác'));
+      await tap(find.text('Import file'));
+      await waitFor(tester, find.text('Chưa hỗ trợ file .doc'));
+      await tap(find.text('Xem hướng dẫn'));
+      expect(find.text('Chuyển file .doc sang .docx'), findsOneWidget);
+      await tap(find.byTooltip('Đóng'));
+      opened.add(await write('cu.xls', ole('Workbook')));
+      await waitFor(tester, find.text('Chưa hỗ trợ file .xls'));
+      await tap(find.text('Đóng'));
+      expect(text(), word);
       await waitFor(tester, find.text('Đã tự lưu'));
 
       await closeApp(tester);

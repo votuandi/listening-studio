@@ -15,29 +15,26 @@ const maxDocxPartBytes = 16 * 1024 * 1024;
 /// `styles.xml` và `numbering.xml` được dựng thành cây nên giới hạn thấp hơn.
 const _maxTreePartBytes = 4 * 1024 * 1024;
 
-/// Tệp Word cũ (.doc) và tệp .docx đặt mật khẩu đều là OLE Compound File.
+/// Tệp .doc, .xls cũ và tệp .docx đặt mật khẩu đều là OLE Compound File.
 const _oleSignature = [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1];
 const _zipSignature = [0x50, 0x4B, 0x03, 0x04];
 
-/// Tệp Office, nhận theo các byte đầu: Word mới (zip), Word cũ hoặc bị khoá.
-bool looksLikeOffice(Uint8List head) =>
-    _startsWith(head, _zipSignature) || _startsWith(head, _oleSignature);
+/// Nhận theo các byte đầu: Office mới, chưa đặt mật khẩu.
+bool looksLikeZip(Uint8List head) => _startsWith(head, _zipSignature);
+
+/// Nhận theo các byte đầu: Office 97–2003, hoặc Office mới đặt mật khẩu.
+bool looksLikeOle(Uint8List head) => _startsWith(head, _oleSignature);
 
 /// Chữ trong một tệp .docx, đã chuẩn hoá như .txt. Mỗi đoạn cách nhau một dòng
 /// trống, mỗi ô của bảng một dòng, số của danh sách thành chữ. Bỏ hình, header,
 /// footer, footnote, bình luận và chữ đã xoá khi bật Track Changes.
 ///
-/// Ném [ImportException] khi tệp đặt mật khẩu hoặc không đọc được. Dữ liệu
+/// Ném [ImportException] khi tệp đặt mật khẩu, là .doc hay .xls cũ, hoặc không
+/// đọc được. Dữ liệu
 /// không tin cậy, nên mọi lỗi khác của thư viện cũng quy về đó.
 String parseDocx(Uint8List bytes) {
   try {
-    if (_startsWith(bytes, _oleSignature)) {
-      throw ImportException(
-        _isEncryptedPackage(bytes)
-            ? ImportFailure.passwordProtected
-            : ImportFailure.unreadable,
-      );
-    }
+    if (looksLikeOle(bytes)) throw ImportException(_oleFailure(bytes));
     final parts = _readParts(bytes);
     final document = parts['word/document.xml'];
     if (document == null) {
@@ -54,9 +51,9 @@ String parseDocx(Uint8List bytes) {
     rethrow;
   } on ArchivePasswordException {
     throw const ImportException(ImportFailure.passwordProtected);
-  } on Object {
+  } on Object catch (error) {
     // Zip và XML hỏng ném cả RangeError, StateError, StackOverflowError.
-    throw const ImportException(ImportFailure.unreadable);
+    throw ImportException.unreadable(error);
   }
 }
 
@@ -68,10 +65,23 @@ bool _startsWith(Uint8List bytes, List<int> signature) {
   return true;
 }
 
-/// Tệp .docx đặt mật khẩu có mục `EncryptedPackage` trong thư mục OLE. Mỗi mục
-/// dài 128 byte và bắt đầu bằng tên viết theo UTF-16 LE.
-bool _isEncryptedPackage(Uint8List bytes) {
-  const name = 'EncryptedPackage';
+/// Loại tệp OLE, theo tên các mục trong thư mục của nó.
+ImportFailure _oleFailure(Uint8List bytes) {
+  if (_hasOleEntry(bytes, 'EncryptedPackage')) {
+    return ImportFailure.passwordProtected;
+  }
+  if (_hasOleEntry(bytes, 'WordDocument')) return ImportFailure.unsupportedDoc;
+  // Excel 5 và 95 đặt tên mục là `Book`.
+  if (_hasOleEntry(bytes, 'Workbook') || _hasOleEntry(bytes, 'Book')) {
+    return ImportFailure.unsupportedXls;
+  }
+  return ImportFailure.unreadable;
+}
+
+/// Mỗi mục dài 128 byte và bắt đầu bằng tên viết theo UTF-16 LE, kết thúc bằng
+/// ký tự 0.
+bool _hasOleEntry(Uint8List bytes, String entryName) {
+  final name = '$entryName\x00';
   final data = ByteData.sublistView(bytes);
   for (var entry = 0; entry + 128 <= bytes.length; entry += 128) {
     var i = 0;

@@ -102,7 +102,6 @@ Mục tiêu: giáo viên tạo được bài nghe dạng đoạn văn bằng cá
 - [ ] [US-13](stories/US-13.md) Import .txt (2 SP, Must)
   - Import từ ⋮ và "Mở bằng" đã có trên Android. Còn nợ máy thật (`before_release`): mở file .txt từ Zalo và Files trên Android, iPhone. Phần iOS (`AppDelegate.swift`, `SceneDelegate.swift`, `Info.plist`) chưa build lần nào vì cần Mac.
   - "Mở bằng" chỉ nhận tệp mà app kia khai là `text/plain`. Nếu Zalo gửi .txt với kiểu khác thì app không hiện trong danh sách; kiểm khi có máy thật.
-  - Trình chọn tệp cho chọn .txt và .docx. US-15 cần thêm .doc, .xls vào `_passageExtensions` (`lib/core/import/passage_import.dart`) thì mới hiện được hướng dẫn.
   - Lớp chặn URI ở native (`OpenedFiles.isShared`) chưa có test tự động; US-14 không sửa lớp này.
   - File không phải UTF-8 hay UTF-16 được đọc theo Windows-1252 như story ghi. File tiếng Việt cũ lưu bằng Windows-1258, TCVN3 hay VNI sẽ ra sai dấu; tiếng Anh không ảnh hưởng.
   - Giới hạn 5.000 từ tính trên file. Chèn vào cuối mà cả bài vượt 5.000 từ thì vẫn chèn, màn soạn hiện cảnh báo sẵn có.
@@ -114,6 +113,11 @@ Mục tiêu: giáo viên tạo được bài nghe dạng đoạn văn bằng cá
   - Mất mà không báo cho giáo viên: ký hiệu chèn bằng Insert → Symbol (`w:sym`) và công thức toán.
   - Chưa làm: chữ ẩn (Hidden) vẫn được lấy; file có phần chính không tên `word/document.xml` (một số bản Word trên web) báo không đọc được.
 - [ ] [US-15](stories/US-15.md) Xử lý file không hỗ trợ và file lỗi (1 SP, Must)
+  - Hộp thoại, bảng hướng dẫn 3 bước và log lỗi đã có trên Android. Còn nợ (`before_release`): đi hết journey trên máy Android thật và iPhone.
+  - Hộp thoại .xls chỉ dẫn lưu sang .xlsx hoặc .csv, chưa ghi "rồi import lại" vì app chưa đọc được hai loại đó. US-19 thêm câu này vào `importXlsMessage`, `importGuideXlsStep3`.
+  - App không đăng ký "Mở bằng" cho .doc và .xls, để không hiện trong danh sách app mở được các tệp đó. Tệp cũ mà app kia gửi với kiểu .docx hoặc text thì vẫn ra hướng dẫn.
+  - Hình minh hoạ vẽ bằng widget, không phải ảnh chụp Word. Tên mục menu theo AC ("Lưu thành"); chưa đối chiếu với Word và WPS bản tiếng Việt.
+  - Log gồm nguồn, loại lỗi và tên kiểu của lỗi gốc, ghi vào log hệ điều hành (`logImportError`), không lưu thành tệp.
 - [ ] [US-16](stories/US-16.md) Text normalizer và tách câu (5 SP, Must)
   - US-12 đã đưa `splitParagraphs`, `splitSentences` vào `packages/text_prep` cùng `vectors.json` (mới có `input`, `sentences`). Còn lại: cắt câu dài, chuẩn hoá, `explain(text)`, và các chỗ tách chưa chắc: `"Where are you?" Anna asked.` đang tách làm hai, `at 9 a.m. Monday` và `the U.S. Army` cũng vậy; `Plan B. Then` thì không tách; dấu chấm dính liền tag hay chữ sau (`animals.[pause 2] We`) không tách; `[pause 2]` đứng riêng một dòng hiện thành một câu trong xem trước (cùng US-27).
   - Việc từ US-08: tên Việt không dấu hay gặp trong đề (Anh, Huong, Tuan, Ngoc, Khanh, Hieu…) phải đọc được, cần từ điển riêng. Hiện engine báo lỗi cả câu khi có một từ lạ; US-16 phải để câu vẫn đọc được mà vẫn báo từ lạ cho giáo viên, không bỏ qua im lặng.

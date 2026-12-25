@@ -68,6 +68,7 @@ class _OpenedFileImporterState extends ConsumerState<OpenedFileImporter> {
     try {
       await action();
     } on ImportException catch (error) {
+      logImportError(ImportSource.openedFile, error);
       // Widget này bọc ngoài Navigator, còn hộp thoại cần context ở trong.
       final navigator = ref
           .read(routerProvider)
@@ -77,7 +78,8 @@ class _OpenedFileImporterState extends ConsumerState<OpenedFileImporter> {
       if (navigator != null && navigator.mounted) {
         showImportFailure(navigator, error);
       }
-    } on Exception {
+    } on Object catch (error) {
+      logImportError(ImportSource.openedFile, error);
       if (mounted) showAppToast(context, l10n.libraryCreateFailed);
     }
   }

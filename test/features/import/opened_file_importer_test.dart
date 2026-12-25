@@ -10,6 +10,7 @@ import 'package:listening_studio/data/providers.dart';
 import 'package:listening_studio/domain/project.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/docx.dart';
 import '../../support/fakes.dart';
 import '../../support/import_files.dart';
 import '../../support/layout_checks.dart';
@@ -137,6 +138,58 @@ void main() {
       'word_image',
       'This is my school.\n\nIt is near the park.',
     ]);
+  });
+
+  testWidgets('mở .doc, .xls khi đang soạn: hướng dẫn, bài đó giữ nguyên', (
+    tester,
+  ) async {
+    await open(tester);
+    opened.add(writeImportFile('First.', name: 'one.txt'));
+    await waitForImport(tester, editor);
+    await settle(tester);
+    final log = await captureLog(() async {
+      for (final (file, title, guide) in [
+        (
+          // App khác gửi không kèm đuôi.
+          writeImportBytes(ole('WordDocument'), name: 'de-thi'),
+          'Chưa hỗ trợ file .doc',
+          'Chuyển file .doc sang .docx',
+        ),
+        (
+          writeImportBytes(ole('Workbook'), name: 'de-thi.xls'),
+          'Chưa hỗ trợ file .xls',
+          'Chuyển file .xls sang .xlsx hoặc .csv',
+        ),
+      ]) {
+        opened.add(file);
+        await waitForImport(tester, find.text(title));
+        await settle(tester);
+        await tester.tap(find.text('Xem hướng dẫn'));
+        await settle(tester);
+        expect(find.text(guide), findsOneWidget);
+        await tester.tap(find.byTooltip('Đóng'));
+        await settle(tester);
+      }
+    });
+    expect(log, [
+      'Import failed (openedFile): ImportException(unsupportedDoc)',
+      'Import failed (openedFile): ImportException(unsupportedXls)',
+    ]);
+    expect(fields(tester), ['one', 'First.']);
+    expect(await projects(tester), hasLength(1));
+  });
+
+  testWidgets('không lưu được bài mới: báo lỗi, log không có nội dung', (
+    tester,
+  ) async {
+    await open(tester);
+    await runDb(tester, () => db.customStatement('DROP TABLE segments'));
+    final log = await captureLog(() async {
+      opened.add(writeImportFile('Bí mật.', name: 'de-thi.txt'));
+      await waitForImport(tester, find.byType(SnackBar));
+    });
+    expect(log, ['Import failed (openedFile): SqliteException']);
+    expect(await projects(tester), isEmpty);
   });
 
   testWidgets('lấy hết hàng đợi của native, lúc mở app và khi có file mới', (
