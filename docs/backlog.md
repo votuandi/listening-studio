@@ -49,7 +49,7 @@ Mục tiêu: app tải được model về, đọc được một câu bất k�
 - [ ] [US-07](stories/US-07.md) Download manager cho model (5 SP, Must)
   - Trình tải, kiểm SHA256, giải nén, kiểm chỗ trống và thẻ tiến trình ở Thư viện đã có. Định dạng manifest và yêu cầu với máy chủ: `docs/model-manifest.md`.
   - Chưa kiểm với host thật: `modelManifestUrl` (`lib/core/models/model_config.dart`) là giá trị giữ chỗ nên app chưa tải được gói nào, mới chạy với máy chủ thử trong integration test. Khi chủ dự án chốt nơi host: đóng gói lại hai model không kèm `espeak-ng-data`, đăng, đổi địa chỉ, rồi tải thử cả hai gói.
-  - Còn nợ máy thật (`before_release`): tải khi tắt màn hình, tắt và bật Wi-Fi giữa chừng trên máy có SIM, và toàn bộ phần iOS (tải nền, cờ không sao lưu iCloud, thông báo).
+  - Còn nợ máy thật (`before_release`): tải khi tắt màn hình, tắt hẳn app giữa lúc tải rồi mở lại (mới có test với trình tải giả), tắt và bật Wi-Fi giữa chừng trên máy có SIM, và toàn bộ phần iOS (tải nền, cờ không sao lưu iCloud, thông báo).
   - Chưa đồng ý dùng dữ liệu di động thì chỉ tải qua Wi-Fi, kể cả khi đang tải mà rớt sang 4G; thẻ ghi "Tạm dừng – chờ mạng · cần Wi-Fi", bấm vào để đổi ý.
   - Trước khi lên App Store: `background_downloader` có mã đụng tới thư viện ảnh (tắt bằng biến môi trường `BYPASS_PERMISSION_IOS…` lúc build, hoặc khai báo trong `Info.plist`), và đọc dung lượng trống cần khai báo trong privacy manifest.
   - Việc cho story sau: US-08 lấy thư mục model từ `ModelStore.directory`; US-10 thêm tải gói thứ hai, xoá gói và cập nhật phiên bản (cài bản mới đã tự xoá bản cũ).

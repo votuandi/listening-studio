@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'model_config.dart';
@@ -102,13 +103,39 @@ class ModelManifest {
 
 typedef LoadModelManifest = Future<ModelManifest> Function();
 
-/// Đọc manifest từ [url]. Ném lỗi khi không có mạng, máy chủ lỗi hoặc nội dung
-/// sai.
-Future<ModelManifest> fetchModelManifest(Uri url) async {
+/// Địa chỉ manifest của bản build này không dùng được: còn là giá trị giữ chỗ,
+/// hoặc không phải https.
+class ModelHostException implements Exception {
+  const ModelHostException(this.url);
+
+  final Uri url;
+
+  @override
+  String toString() => 'ModelHostException: $url';
+}
+
+/// Đọc manifest từ [url]. Ném [ModelHostException] khi địa chỉ không dùng được,
+/// lỗi khác khi không có mạng, máy chủ lỗi hoặc nội dung sai.
+///
+/// Chỉ bản debug nhận http, để dùng máy chủ thử. HttpClient của Dart không theo
+/// network security config của Android nên phải tự chặn.
+Future<ModelManifest> fetchModelManifest(
+  Uri url, {
+  bool allowHttp = kDebugMode,
+}) async {
+  bool allowed(Uri uri) =>
+      uri.scheme == 'https' || (allowHttp && uri.scheme == 'http');
+  if (!allowed(url) || url.host.endsWith('.invalid')) {
+    throw ModelHostException(url);
+  }
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
   try {
     Future<String> read() async {
       final response = await (await client.getUrl(url)).close();
+      // Máy chủ https không được chuyển hướng sang http.
+      if (response.redirects.any((r) => !allowed(url.resolveUri(r.location)))) {
+        throw ModelHostException(url);
+      }
       if (response.statusCode != HttpStatus.ok) {
         throw HttpException('HTTP ${response.statusCode}', uri: url);
       }

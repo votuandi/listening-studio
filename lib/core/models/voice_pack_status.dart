@@ -70,6 +70,9 @@ enum VoicePackError {
 
   /// Không kết nối được, hoặc máy chủ không có gói.
   connection,
+
+  /// Bản app này còn địa chỉ manifest giữ chỗ hoặc không phải https.
+  notConfigured,
   installFailed,
 }
 

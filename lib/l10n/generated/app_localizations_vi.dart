@@ -399,6 +399,10 @@ class AppLocalizationsVi extends AppLocalizations {
       'Chưa tải được giọng đọc. Kiểm tra mạng rồi thử lại.';
 
   @override
+  String get voicePackNotConfigured =>
+      'Bản app này chưa có nơi tải giọng đọc. Hãy cập nhật app.';
+
+  @override
   String get voicePackInstallFailed => 'Không cài được giọng đọc, thử lại';
 
   @override

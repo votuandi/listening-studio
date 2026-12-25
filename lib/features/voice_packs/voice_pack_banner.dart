@@ -102,6 +102,7 @@ class VoicePackBanner extends ConsumerWidget {
               pack.name(l10n),
             ),
             VoicePackError.connection => l10n.voicePackConnectionFailed,
+            VoicePackError.notConfigured => l10n.voicePackNotConfigured,
             VoicePackError.installFailed => l10n.voicePackInstallFailed,
           },
           onRetry: downloads.retry,

@@ -113,6 +113,10 @@ void main() {
       const VoicePackFailed(_pack, VoicePackError.connection),
       'Chưa tải được giọng đọc. Kiểm tra mạng rồi thử lại.',
     ),
+    (
+      const VoicePackFailed(_pack, VoicePackError.notConfigured),
+      'Bản app này chưa có nơi tải giọng đọc. Hãy cập nhật app.',
+    ),
   ]) {
     testWidgets('lỗi ${status.error.name}: có thông báo và nút thử lại', (
       tester,

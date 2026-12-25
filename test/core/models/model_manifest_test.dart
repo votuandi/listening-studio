@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:listening_studio/core/models/model_config.dart';
 import 'package:listening_studio/core/models/model_manifest.dart';
 import 'package:listening_studio/domain/voice_pack.dart';
 
@@ -87,5 +88,20 @@ void main() {
       fetchModelManifest(base.resolve('khác')),
       throwsA(isA<HttpException>()),
     );
+  });
+
+  test('từ chối địa chỉ giữ chỗ, và http ở bản phát hành', () async {
+    for (final (url, allowHttp) in [
+      (modelManifestUrl, true),
+      (modelManifestUrl, false),
+      ('http://127.0.0.1:1/manifest.json', false),
+      ('ftp://example.com/manifest.json', true),
+    ]) {
+      await expectLater(
+        fetchModelManifest(Uri.parse(url), allowHttp: allowHttp),
+        throwsA(isA<ModelHostException>()),
+        reason: '$url, allowHttp: $allowHttp',
+      );
+    }
   });
 }

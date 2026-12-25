@@ -28,10 +28,12 @@ class _Storage implements DeviceStorage {
 class _Transfer implements ModelTransfer {
   final _updates = StreamController<TransferUpdate>.broadcast(sync: true);
   final started = <String>[];
+  final startedOnMobile = <bool>[];
   final resumed = <String>[];
   final paused = <String>[];
   final canceled = <String>[];
   bool canResume = true;
+  bool canSetMobile = true;
   bool? allowMobile;
   TransferState? saved;
 
@@ -47,7 +49,12 @@ class _Transfer implements ModelTransfer {
   Future<void> open() async {}
 
   @override
-  Future<bool> start(String taskId, ModelPackage package) async {
+  Future<bool> start(
+    String taskId,
+    ModelPackage package, {
+    required bool allowMobile,
+  }) async {
+    startedOnMobile.add(allowMobile);
     started.add(taskId);
     return true;
   }
@@ -75,7 +82,10 @@ class _Transfer implements ModelTransfer {
   Future<TransferState?> find(String taskId) async => saved;
 
   @override
-  Future<void> setAllowMobile(bool allow) async => allowMobile = allow;
+  Future<bool> setAllowMobile(bool allow) async {
+    allowMobile = allow;
+    return canSetMobile;
+  }
 }
 
 final _bytes = packModel({'model.onnx': List.filled(3000000, 7)});
@@ -266,14 +276,64 @@ void main() {
             DownloadWait.wifi,
           ),
         );
-        expect(transfer.allowMobile, isNot(true));
+        // Tác vụ đã giao cho hệ điều hành nhưng chỉ được chạy khi có Wi-Fi.
+        expect(transfer.startedOnMobile, [false]);
 
         network.change(NetworkType.wifi);
         await pumpEventQueue();
-        expect(transfer.started, isNotEmpty);
+        expect(transfer.startedOnMobile, [false]);
         expect(transfer.allowMobile, isFalse);
       },
     );
+
+    test('bấm tải lúc offline, có 4G rồi mới đồng ý dùng: tải ngay', () async {
+      network.change(NetworkType.offline);
+      await pumpEventQueue();
+      await request();
+      network.change(NetworkType.mobile);
+      await pumpEventQueue();
+
+      await request(allowMobile: true);
+      await pumpEventQueue();
+      expect(transfer.started, hasLength(1));
+      expect(transfer.allowMobile, isTrue);
+
+      expect(transfer.canceled, isEmpty);
+
+      // Có Wi-Fi sau đó thì vẫn là tác vụ ấy.
+      network.change(NetworkType.wifi);
+      await pumpEventQueue();
+      expect(transfer.started, hasLength(1));
+      transfer.progress(0.1);
+      expect(service.status, isA<VoicePackDownloading>());
+    });
+
+    test('đồng ý 4G khi manifest còn đang tải: chỉ một tác vụ', () async {
+      final slow = Completer<ModelManifest>();
+      loadManifest = () => slow.future;
+      network.change(NetworkType.mobile);
+      await pumpEventQueue();
+      final first = request();
+      await pumpEventQueue();
+      final second = request(allowMobile: true);
+      slow.complete(manifest());
+      await (first, second).wait;
+      expect(transfer.started, hasLength(1));
+      expect(transfer.startedOnMobile, [true]);
+    });
+
+    test('không đặt được điều kiện Wi-Fi thì không tải', () async {
+      transfer.canSetMobile = false;
+      await request();
+      expect(transfer.started, isEmpty);
+      expect(service.status, failed(VoicePackError.connection));
+    });
+
+    test('bản build chưa có địa chỉ manifest: báo lỗi riêng', () async {
+      loadManifest = () async => throw ModelHostException(Uri());
+      await request();
+      expect(service.status, failed(VoicePackError.notConfigured));
+    });
 
     test(
       'đang tải thì rớt sang 4G: dừng, đồng ý dùng 4G thì tải tiếp',

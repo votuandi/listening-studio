@@ -49,7 +49,11 @@ abstract interface class ModelTransfer {
   /// Nối lại với các tác vụ của lần chạy trước và phát những gì đã bỏ lỡ.
   Future<void> open();
 
-  Future<bool> start(String taskId, ModelPackage package);
+  Future<bool> start(
+    String taskId,
+    ModelPackage package, {
+    required bool allowMobile,
+  });
   Future<bool> pause(String taskId);
 
   /// Tải tiếp từ chỗ dừng. `false` khi không còn phần tải dở để nối.
@@ -58,7 +62,8 @@ abstract interface class ModelTransfer {
   Future<TransferState?> find(String taskId);
 
   /// `false` thì hệ điều hành chỉ tải qua Wi-Fi, kể cả khi app chạy nền.
-  Future<void> setAllowMobile(bool allow);
+  /// Trả về khi thay đổi đã có hiệu lực, `false` khi không áp dụng được.
+  Future<bool> setAllowMobile(bool allow);
 }
 
 /// Chữ hiện ngoài app, đọc từ l10n ở nơi khởi tạo.
@@ -79,6 +84,9 @@ class BackgroundModelTransfer implements ModelTransfer {
   final _downloader = FileDownloader();
   final _updates = StreamController<TransferUpdate>.broadcast();
   Future<void>? _opened;
+
+  /// Yêu cầu gửi gần nhất, có thể chưa có hiệu lực.
+  RequireWiFi? _requirement;
 
   @override
   Stream<TransferUpdate> get updates => _updates.stream;
@@ -150,7 +158,11 @@ class BackgroundModelTransfer implements ModelTransfer {
       };
 
   @override
-  Future<bool> start(String taskId, ModelPackage package) async {
+  Future<bool> start(
+    String taskId,
+    ModelPackage package, {
+    required bool allowMobile,
+  }) async {
     await open();
     return _downloader.enqueue(
       DownloadTask(
@@ -164,6 +176,7 @@ class BackgroundModelTransfer implements ModelTransfer {
         ),
         group: _group,
         updates: Updates.statusAndProgress,
+        requiresWiFi: !allowMobile,
         allowPause: true,
         retries: 5,
         options: TaskOptions(
@@ -209,13 +222,26 @@ class BackgroundModelTransfer implements ModelTransfer {
   }
 
   @override
-  Future<void> setAllowMobile(bool allow) async {
-    if (!Platform.isAndroid && !Platform.isIOS) return;
+  Future<bool> setAllowMobile(bool allow) async {
+    if (!Platform.isAndroid && !Platform.isIOS) return true;
+    // Cài đặt chung được ưu tiên hơn requiresWiFi của tác vụ và còn lại từ lần
+    // tải trước, nên phải đổi cả nó.
     final requirement = allow
         ? RequireWiFi.forNoTasks
         : RequireWiFi.forAllTasks;
-    if (await _downloader.getRequireWiFiSetting() == requirement) return;
-    // Android tạm dừng rồi tải tiếp với điều kiện mới; iOS phải tải lại từ đầu.
-    await _downloader.requireWiFi(requirement);
+    final previous = _requirement ?? await _downloader.getRequireWiFiSetting();
+    _requirement = requirement;
+    if (previous != requirement) {
+      // Android tạm dừng rồi tải tiếp với điều kiện mới; iOS phải tải lại từ đầu.
+      await _downloader.requireWiFi(requirement);
+    }
+    // Android áp dụng qua hàng đợi, có khi sau vài giây. So với yêu cầu mới nhất
+    // vì giáo viên có thể đổi ý trong lúc chờ.
+    final clock = Stopwatch()..start();
+    while (await _downloader.getRequireWiFiSetting() != _requirement) {
+      if (clock.elapsed > const Duration(seconds: 20)) return false;
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    return true;
   }
 }

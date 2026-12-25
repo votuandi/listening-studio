@@ -235,6 +235,8 @@
   "@voicePackNotEnoughSpace": {"description": "Lỗi khi máy không đủ dung lượng trống", "placeholders": {"size": {"type": "int"}, "pack": {"type": "String"}}},
   "voicePackConnectionFailed": "Chưa tải được giọng đọc. Kiểm tra mạng rồi thử lại.",
   "@voicePackConnectionFailed": {"description": "Lỗi khi không kết nối được máy chủ"},
+  "voicePackNotConfigured": "Bản app này chưa có nơi tải giọng đọc. Hãy cập nhật app.",
+  "@voicePackNotConfigured": {"description": "Lỗi khi bản build còn địa chỉ manifest giữ chỗ hoặc không phải https"},
   "voicePackInstallFailed": "Không cài được giọng đọc, thử lại",
   "@voicePackInstallFailed": {"description": "Lỗi khi không ghi được gói vào máy"},
   "voicePackReady": "Đã sẵn sàng {count} giọng đọc",

@@ -1,6 +1,6 @@
 # Manifest và gói model
 
-App đọc danh sách model từ `manifest.json` (US-07). Địa chỉ nằm ở một chỗ: `lib/core/models/model_config.dart`, đổi khi build bằng `--dart-define=MODEL_MANIFEST_URL=https://…/manifest.json`. Giá trị hiện tại là giữ chỗ; nơi host thật chờ chủ dự án chốt (câu hỏi mở 4 trong `backlog.md`).
+App đọc danh sách model từ `manifest.json` (US-07). Địa chỉ nằm ở một chỗ: `lib/core/models/model_config.dart`, đổi khi build bằng `--dart-define=MODEL_MANIFEST_URL=https://…/manifest.json`. Bản release và profile chỉ nhận https; bản debug nhận thêm http để dùng máy chủ thử. Giá trị hiện tại là giữ chỗ (tên miền `.invalid`), app báo "Bản app này chưa có nơi tải giọng đọc" cho đến khi đổi; nơi host thật chờ chủ dự án chốt (câu hỏi mở 4 trong `backlog.md`).
 
 ## manifest.json
 

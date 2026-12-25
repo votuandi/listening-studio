@@ -84,7 +84,9 @@ class ModelDownloadService implements VoicePackDownloads {
     if (current != null && current.pack == pack) {
       _save(current.copyWith(allowMobile: allowMobile, paused: false));
       if (_phase == _Phase.failed) return retry();
-      if (current.taskId == null) return _emit();
+      // Chưa có tác vụ thì có thể đang dừng chờ mạng: bắt đầu lại với lựa chọn
+      // mới, lần chuẩn bị cũ (nếu còn chạy) tự dừng.
+      if (current.taskId == null) return _begin();
       await _transfer.setAllowMobile(allowMobile);
       return current.paused ? _continue() : _emit();
     }
@@ -184,6 +186,9 @@ class ModelDownloadService implements VoicePackDownloads {
     final ModelPackage? package;
     try {
       package = (await _loadManifest()).find(_request!.pack.modelId);
+    } on ModelHostException {
+      if (run == _run) _fail(VoicePackError.notConfigured);
+      return;
     } on Exception {
       if (run == _run) _fail(VoicePackError.connection);
       return;
@@ -208,9 +213,14 @@ class ModelDownloadService implements VoicePackDownloads {
     _save(_request!.copyWith(package: package, taskId: taskId));
     _phase = _Phase.waiting;
     try {
-      await _transfer.setAllowMobile(_request!.allowMobile);
+      final applied = await _transfer.setAllowMobile(_request!.allowMobile);
       if (run != _run) return;
-      final started = await _transfer.start(taskId, package);
+      if (!applied) return _fail(VoicePackError.connection);
+      final started = await _transfer.start(
+        taskId,
+        package,
+        allowMobile: _request!.allowMobile,
+      );
       if (run != _run) return await _transfer.cancel(taskId);
       if (!started) return _fail(VoicePackError.connection);
     } on Exception {
@@ -228,8 +238,9 @@ class ModelDownloadService implements VoicePackDownloads {
     final run = ++_run;
     _phase = _Phase.waiting;
     _emit();
-    await _transfer.setAllowMobile(request.allowMobile);
+    final applied = await _transfer.setAllowMobile(request.allowMobile);
     if (run != _run) return;
+    if (!applied) return _fail(VoicePackError.connection);
     final resumed = await _transfer.resume(taskId);
     if (run == _run && !resumed) await _begin();
   }
@@ -273,17 +284,26 @@ class ModelDownloadService implements VoicePackDownloads {
 
   void _onNetwork(NetworkType type) {
     final wasBlocked = _wait != null;
+    final wasOffline = _networkType == NetworkType.offline;
     _networkType = type;
     final request = _request;
-    if (request != null && !request.paused && wasBlocked && _wait == null) {
-      if (_phase == _Phase.preparing) {
-        unawaited(_begin());
-        return;
-      }
-      if (_phase == _Phase.failed && _error == VoicePackError.connection) {
-        unawaited(_continue());
-        return;
-      }
+    // Có 4G mà chưa được phép dùng vẫn tạo tác vụ: hệ điều hành giữ nó đến khi có
+    // Wi-Fi, kể cả lúc app đã đóng.
+    if (request != null &&
+        _phase == _Phase.preparing &&
+        wasOffline &&
+        type != NetworkType.offline) {
+      unawaited(_begin());
+      return;
+    }
+    if (request != null &&
+        !request.paused &&
+        _phase == _Phase.failed &&
+        _error == VoicePackError.connection &&
+        wasBlocked &&
+        _wait == null) {
+      unawaited(_continue());
+      return;
     }
     _emit();
   }

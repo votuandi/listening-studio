@@ -787,6 +787,12 @@ abstract class AppLocalizations {
   /// **'Chưa tải được giọng đọc. Kiểm tra mạng rồi thử lại.'**
   String get voicePackConnectionFailed;
 
+  /// Lỗi khi bản build còn địa chỉ manifest giữ chỗ hoặc không phải https
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản app này chưa có nơi tải giọng đọc. Hãy cập nhật app.'**
+  String get voicePackNotConfigured;
+
   /// Lỗi khi không ghi được gói vào máy
   ///
   /// In vi, this message translates to:
