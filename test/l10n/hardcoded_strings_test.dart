@@ -117,6 +117,8 @@ final h = Text('$count / $total');
         .whereType<File>()
         .where((f) => f.path.endsWith('.dart'))
         .where((f) => !f.path.startsWith('lib/l10n/generated/'))
+        // Bảng phát âm có từ mượn như "café", không hiển thị cho người dùng.
+        .where((f) => f.path != 'lib/core/tts/g2p.dart')
         .toList();
     expect(files, isNotEmpty);
 

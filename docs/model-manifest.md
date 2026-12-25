@@ -41,3 +41,27 @@ Số trong ví dụ chỉ để minh hoạ. Một mục sai định dạng làm 
 - Hỗ trợ `Range` (trả `206` và `Content-Range`) và `Accept-Ranges: bytes`; thiếu thì mất mạng là phải tải lại từ đầu.
 - `ETag` phải là loại mạnh và không đổi giữa các máy chủ phụ. ETag yếu (`W/"…"`) làm Android bỏ phần đã tải.
 - Có `Content-Length` để hiện được tiến trình.
+
+## Đóng gói và thử trên máy dev
+
+`tool/pack_models.dart` tạo hai tệp zip và `manifest.json` trong `build/model_packs/` từ model tải ở US-01. Đây cũng là bộ tệp để đăng khi đã có nơi host.
+
+```
+python3 spikes/tts_benchmark/tool/fetch_models.py    # chỉ lần đầu
+fvm dart run tool/pack_models.dart
+```
+
+**Mở `/dev/tts` với giọng thật.** Cho app bản debug tải từ máy dev, cài gói trong app, rồi vào Cài đặt → Thử giọng đọc:
+
+```
+(cd build/model_packs && python3 -m http.server 8099) &
+adb reverse tcp:8099 tcp:8099
+fvm flutter run --dart-define=MODEL_MANIFEST_URL=http://127.0.0.1:8099/manifest.json
+```
+
+**Integration test.** `integration_test/tts_test.dart` đọc gói từ `/data/local/tmp/ls_model_packs`; thiếu thì các test dùng model thật bị bỏ qua:
+
+```
+adb push build/model_packs/. /data/local/tmp/ls_model_packs/
+adb shell chmod -R a+rX /data/local/tmp/ls_model_packs
+```

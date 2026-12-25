@@ -10,16 +10,21 @@ import 'model_manifest.dart';
 import 'model_store.dart';
 import 'model_transfer.dart';
 
+/// Thư mục model thật của app.
+Future<ModelStore> openModelStore() async {
+  final support = await getApplicationSupportDirectory();
+  return ModelStore(
+    Directory(p.join(support.path, ModelStore.directoryName)),
+    const NativeDeviceStorage(),
+  );
+}
+
 /// Mở trình tải gói giọng thật của app.
 Future<ModelDownloadService> openVoicePackDownloads({
   required TransferLabels labels,
   required LoadModelManifest loadManifest,
 }) async {
-  final support = await getApplicationSupportDirectory();
-  final store = ModelStore(
-    Directory(p.join(support.path, ModelStore.directoryName)),
-    const NativeDeviceStorage(),
-  );
+  final store = await openModelStore();
   final service = ModelDownloadService(
     store: store,
     transfer: BackgroundModelTransfer(store, labels),

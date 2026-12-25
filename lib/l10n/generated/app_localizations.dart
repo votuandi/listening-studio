@@ -828,6 +828,120 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Lựa chọn khác'**
   String get devSampleSecondary;
+
+  /// Nút ở tab Cài đặt, chỉ có ở bản dev
+  ///
+  /// In vi, this message translates to:
+  /// **'Thử giọng đọc'**
+  String get devTtsOpen;
+
+  /// Tiêu đề trang /dev/tts, chỉ có ở bản dev
+  ///
+  /// In vi, this message translates to:
+  /// **'Thử giọng đọc'**
+  String get devTtsTitle;
+
+  /// Nhãn ô nhập ở trang /dev/tts
+  ///
+  /// In vi, this message translates to:
+  /// **'Câu tiếng Anh'**
+  String get devTtsText;
+
+  /// Nhãn ô chọn giọng ở trang /dev/tts
+  ///
+  /// In vi, this message translates to:
+  /// **'Giọng'**
+  String get devTtsVoice;
+
+  /// Nút sinh và phát câu đã nhập
+  ///
+  /// In vi, this message translates to:
+  /// **'Đọc'**
+  String get devTtsSpeak;
+
+  /// Nút Đọc khi đang sinh giọng
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tạo…'**
+  String get devTtsSpeaking;
+
+  /// Số đo sau khi đọc một câu
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo trong {elapsed} ms, dài {duration} ms, RTF {rtf}'**
+  String devTtsMetrics(int elapsed, int duration, String rtf);
+
+  /// Lỗi khi trình phát không mở được câu vừa tạo
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tạo xong nhưng không phát được'**
+  String get devTtsPlayFailed;
+
+  /// Nút sinh liên tục nhiều câu
+  ///
+  /// In vi, this message translates to:
+  /// **'Stress test {count} câu'**
+  String devTtsStress(int count);
+
+  /// Tiến độ stress test
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tạo {done}/{count} câu'**
+  String devTtsStressProgress(int done, int count);
+
+  /// Stress test chạy hết
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tạo đủ {count} câu'**
+  String devTtsStressDone(int count);
+
+  /// Stress test bị huỷ trước câu index
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã huỷ ở câu {index}/{count}'**
+  String devTtsCancelled(int index, int count);
+
+  /// Dòng kéo thả được trong lúc stress test
+  ///
+  /// In vi, this message translates to:
+  /// **'Câu {index}'**
+  String devTtsRow(int index);
+
+  /// Lỗi khi văn bản rỗng hoặc chỉ có ký hiệu
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có chữ nào để đọc'**
+  String get ttsNothingToRead;
+
+  /// Lỗi khi câu có từ không có cách đọc
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa đọc được: {words}'**
+  String ttsUnreadableWords(String words);
+
+  /// Lỗi khi câu vượt giới hạn của model
+  ///
+  /// In vi, this message translates to:
+  /// **'Câu quá dài, hãy tách thành nhiều câu'**
+  String get ttsTextTooLong;
+
+  /// Lỗi khi gói giọng chưa tải về
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa cài gói có giọng này'**
+  String get ttsVoiceUnavailable;
+
+  /// Tác vụ đọc bị huỷ
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã huỷ'**
+  String get ttsCancelled;
+
+  /// Lỗi khi model không nạp hoặc không chạy được
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tạo được giọng đọc, thử lại'**
+  String get ttsFailed;
 }
 
 class _AppLocalizationsDelegate
