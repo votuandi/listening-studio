@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/app_dimensions.dart';
 import '../../app/theme/app_theme_extensions.dart';
+import '../../core/import/import_file.dart';
+import '../../core/import/passage_import.dart';
 import '../../data/providers.dart';
 import '../../domain/passage.dart';
 import '../../domain/project.dart';
@@ -14,6 +16,7 @@ import '../../ui/app_button.dart';
 import '../../ui/app_pill.dart';
 import '../../ui/app_toast.dart';
 import '../../ui/confirm_dialog.dart';
+import '../import/import_messages.dart';
 import '../library/library_labels.dart';
 import 'autosave.dart';
 import 'sentence_preview_screen.dart';
@@ -51,6 +54,7 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
   late String _text = widget.text;
   late Passage _passage = Passage(_text);
   bool _leaving = false;
+  bool _importing = false;
 
   @override
   void initState() {
@@ -100,6 +104,47 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
   void _undo() => _restore(_history.undo());
 
   void _redo() => _restore(_history.redo());
+
+  Future<void> _import() async {
+    if (_importing) return;
+    setState(() => _importing = true);
+    try {
+      final file = await ref.read(pickPassageFileProvider)();
+      if (file == null) return;
+      final (:text, :wordCount) = await readPassageFile(file);
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
+      final append = _body.text.trim().isEmpty
+          ? false
+          : await showChoiceDialog(
+              context,
+              icon: Icons.file_upload_outlined,
+              warning: false,
+              title: l10n.importChoiceTitle,
+              message: l10n.importChoiceMessage(file.name, wordCount),
+              primary: (label: l10n.importAppend, value: true),
+              secondary: (label: l10n.importReplace, value: false),
+              cancelLabel: l10n.actionCancel,
+            );
+      if (append == null || !mounted) return;
+      final before = append ? '${_body.text.trimRight()}\n\n' : '';
+      // Một bước hoàn tác riêng, để lấy lại được chữ cũ.
+      _history.startStep();
+      _restore(
+        TextEditingValue(
+          text: '$before$text',
+          selection: TextSelection.collapsed(offset: before.length),
+        ),
+      );
+      _history.startStep();
+      showAppToast(context, l10n.importDone(wordCount));
+    } on ImportException catch (error) {
+      if (!mounted) return;
+      showAppToast(context, error.message(AppLocalizations.of(context)));
+    } finally {
+      if (mounted) setState(() => _importing = false);
+    }
+  }
 
   /// Lưu xong mới rời màn; không lưu được thì hỏi.
   Future<void> _leave() async {
@@ -151,6 +196,11 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
               PopupMenuButton<void>(
                 tooltip: l10n.editorMenu,
                 itemBuilder: (_) => [
+                  PopupMenuItem(
+                    enabled: !_importing,
+                    onTap: _import,
+                    child: Text(l10n.importFile),
+                  ),
                   PopupMenuItem(
                     enabled: !_passage.isEmpty,
                     onTap: _openPreview,
@@ -255,6 +305,7 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
               Expanded(
                 child: Text(
                   switch (_autosave.status) {
+                    AutosaveStatus.saved when _importing => l10n.importReading,
                     AutosaveStatus.saved => l10n.editorSaved,
                     AutosaveStatus.pending => l10n.editorSaving,
                     AutosaveStatus.failed => l10n.editorNotSaved,

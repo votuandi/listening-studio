@@ -87,7 +87,7 @@ Mục tiêu: giáo viên tạo được bài nghe dạng đoạn văn bằng cá
 - [ ] [US-11](stories/US-11.md) Màn Thư viện project (3 SP, Must)
   - Danh sách, tìm, lọc theo loại, sắp xếp, tạo bài và màn soạn tối thiểu (chỉ sửa tiêu đề) đã có. Còn nợ máy thật (`before_release`): cuộn 200 bài trên máy Android và iOS thật.
   - Nhãn audio luôn là "Chưa tạo audio" vì chưa có pipeline; US-23 điền `ProjectSummary.audioStatus`, lúc đó thẻ mới có nút nghe. Menu ⋮ trên thẻ chờ US-38.
-  - Bảng ＋ chưa có hai nút "bắt đầu từ file" và mô tả chưa nhắc tới import như mockup B01, L02; thêm lại ở US-13, US-14, US-19.
+  - Bảng ＋ chưa có hai nút "bắt đầu từ file" và mô tả chưa nhắc tới import như mockup B01, L02; thêm lại ở US-14, US-19. US-13 không có AC nào đòi nút này.
   - US-18 thay `_DialogueEditor` trong `lib/features/editor/editor_screen.dart`, bỏ chuỗi `editorContentUnavailable` và cho `libraryEmptyDownloadingMessage` nhắc cả hội thoại.
   - Thời lượng trên thẻ và ở màn soạn tính 150 từ/phút ở tốc độ 1×, chưa trừ tag (US-27). Bài chưa có tuỳ chỉnh tốc độ; US-26 thêm tốc độ vào `estimateDuration`, dùng chung hai chỗ.
   - Sửa nhân vật hay lượt thoại nay đổi `projects.updated_at` ngay trong repository.
@@ -97,9 +97,14 @@ Mục tiêu: giáo viên tạo được bài nghe dạng đoạn văn bằng cá
   - Góp ý nhỏ từ review, chưa sửa: gõ Telex làm chuỗi ngắn lại (`aa` → `â`) bị `TextHistory` coi là xoá nên bước hoàn tác vụn; dán trong nửa giây sau khi gõ thì gộp chung một bước. Mở menu ⋮ đúng lúc đang chờ lưu để rời màn thì `pop()` đóng menu thay vì màn soạn.
   - Bài mới đặt con trỏ ở khung soạn theo journey US-12; journey US-11 muốn tiêu đề được chọn sẵn, nên chạm vào tiêu đề lần đầu sẽ chọn cả để gõ đè.
   - Nút "Tạo âm thanh" khi bấm được chỉ báo bản này chưa tạo được âm thanh; US-23 nối vào pipeline và bỏ chuỗi `editorCreateUnavailable`.
-  - Phần của mockup E01 chờ story khác: mục Import file trong ⋮ (US-13), thẻ người đọc, nút cài đặt bài (US-26), nút chèn tag và gạch chân cách đọc (US-16, US-27).
+  - Phần của mockup E01 chờ story khác: thẻ người đọc, nút cài đặt bài (US-26), nút chèn tag và gạch chân cách đọc (US-16, US-27).
   - Mỗi đoạn là một dòng `segments`, giữ cả dòng trống ở cuối; đọc và ghi qua `SegmentRepository.readPassage`/`savePassage`.
 - [ ] [US-13](stories/US-13.md) Import .txt (2 SP, Must)
+  - Import từ ⋮ và "Mở bằng" đã có trên Android. Còn nợ máy thật (`before_release`): mở file .txt từ Zalo và Files trên Android, iPhone. Phần iOS (`AppDelegate.swift`, `SceneDelegate.swift`, `Info.plist`) chưa build lần nào vì cần Mac.
+  - "Mở bằng" chỉ nhận tệp mà app kia khai là `text/plain`. Nếu Zalo gửi .txt với kiểu khác thì app không hiện trong danh sách; kiểm khi có máy thật.
+  - Trình chọn tệp mới cho chọn .txt. US-14 thêm `docx` vào `_passageExtensions`, chọn cách đọc theo đuôi trong `_read` (`lib/core/import/passage_import.dart`), và thêm kiểu docx vào `OpenFileActivity` cùng `Info.plist`. US-15 cần cho chọn cả .doc, .xls thì mới hiện được hướng dẫn.
+  - File không phải UTF-8 hay UTF-16 được đọc theo Windows-1252 như story ghi. File tiếng Việt cũ lưu bằng Windows-1258, TCVN3 hay VNI sẽ ra sai dấu; tiếng Anh không ảnh hưởng.
+  - Giới hạn 5.000 từ tính trên file. Chèn vào cuối mà cả bài vượt 5.000 từ thì vẫn chèn, màn soạn hiện cảnh báo sẵn có.
 - [ ] [US-14](stories/US-14.md) Import .docx (3 SP, Must)
 - [ ] [US-15](stories/US-15.md) Xử lý file không hỗ trợ và file lỗi (1 SP, Must)
 - [ ] [US-16](stories/US-16.md) Text normalizer và tách câu (5 SP, Must)

@@ -1566,6 +1566,72 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Bài này đã bị xoá khỏi thư viện.'**
   String get editorMissingMessage;
+
+  /// Mục trong menu ⋮ ở màn soạn đoạn văn
+  ///
+  /// In vi, this message translates to:
+  /// **'Import file'**
+  String get importFile;
+
+  /// Dòng trạng thái ở màn soạn khi đang chọn và đọc file
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang đọc file…'**
+  String get importReading;
+
+  /// Thông báo ngắn khi import xong
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã import {words} từ'**
+  String importDone(int words);
+
+  /// Tiêu đề hộp thoại khi import vào bài đã có chữ
+  ///
+  /// In vi, this message translates to:
+  /// **'Bài đang có nội dung'**
+  String get importChoiceTitle;
+
+  /// Nội dung hộp thoại khi import vào bài đã có chữ
+  ///
+  /// In vi, this message translates to:
+  /// **'File {name} có {words} từ. Bạn muốn đưa vào thế nào?'**
+  String importChoiceMessage(String name, int words);
+
+  /// Nút đưa nội dung file vào sau nội dung đang có
+  ///
+  /// In vi, this message translates to:
+  /// **'Chèn vào cuối'**
+  String get importAppend;
+
+  /// Nút bỏ nội dung đang có, dùng nội dung file
+  ///
+  /// In vi, this message translates to:
+  /// **'Thay thế nội dung'**
+  String get importReplace;
+
+  /// Lỗi import
+  ///
+  /// In vi, this message translates to:
+  /// **'File lớn hơn 1 MB nên không import được. Hãy chia thành file nhỏ hơn.'**
+  String get importTooLarge;
+
+  /// Lỗi import
+  ///
+  /// In vi, this message translates to:
+  /// **'File có {words} từ, mỗi bài tối đa {max} từ. Hãy chia thành nhiều file.'**
+  String importTooLong(int words, int max);
+
+  /// Lỗi import
+  ///
+  /// In vi, this message translates to:
+  /// **'File này không có chữ nào'**
+  String get importEmpty;
+
+  /// Lỗi import khi file hỏng, không phải văn bản hoặc không có quyền đọc
+  ///
+  /// In vi, this message translates to:
+  /// **'Không đọc được file này'**
+  String get importUnreadable;
 }
 
 class _AppLocalizationsDelegate

@@ -1,0 +1,222 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:listening_studio/core/import/import_file.dart';
+import 'package:listening_studio/core/import/passage_import.dart';
+import 'package:listening_studio/data/database.dart';
+import 'package:listening_studio/data/providers.dart';
+import 'package:listening_studio/data/repositories/segment_repository.dart';
+import 'package:listening_studio/domain/project.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../support/import_files.dart';
+import '../../support/layout_checks.dart';
+import '../../support/pump_app.dart';
+import '../../support/test_database.dart';
+
+void main() {
+  late AppDatabase db;
+  late SegmentRepository segments;
+  late PickImportFile pick;
+
+  setUp(() {
+    db = openTestDatabase();
+    segments = SegmentRepository(db);
+    addTearDown(db.close);
+  });
+
+  final body = find.byType(EditableText).last;
+  final dialog = find.text('Bài đang có nội dung');
+
+  String text(WidgetTester tester) =>
+      tester.widget<EditableText>(body).controller.text;
+
+  Future<int> open(WidgetTester tester, String content) async {
+    final project = await runDb(
+      tester,
+      () => segments.createPassage(
+        title: 'Farm',
+        accent: Accent.us,
+        text: content,
+      ),
+    );
+    await pumpApp(
+      tester,
+      databaseOverrides: [appDatabaseProvider.overrideWithValue(db)],
+      overrides: [pickPassageFileProvider.overrideWithValue(() => pick())],
+    );
+    await settle(tester);
+    await tester.tap(find.text('Farm'));
+    await settle(tester);
+    return project.id;
+  }
+
+  Future<void> import(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('Lựa chọn khác'));
+    await settle(tester);
+    await tester.tap(find.text('Import file'));
+    await settle(tester);
+  }
+
+  testWidgets('bài trống: đưa thẳng nội dung vào, báo số từ và tự lưu', (
+    tester,
+  ) async {
+    pick = () async => writeImportFile('My name is Tom.\r\n\r\nBye.');
+    final id = await open(tester, ' \n');
+    await import(tester);
+    await waitForImport(tester, find.text('Đã import 5 từ'));
+    expect(dialog, findsNothing);
+    expect(text(tester), 'My name is Tom.\n\nBye.');
+    expect(find.text('2 đoạn · 2 câu'), findsOneWidget);
+    await settle(tester);
+    expect(
+      await runDb(tester, () => segments.readPassage(id)),
+      'My name is Tom.\n\nBye.',
+    );
+  });
+
+  testWidgets('Chèn vào cuối: nằm sau đúng một dòng trống, hoàn tác được', (
+    tester,
+  ) async {
+    pick = () async => writeImportFile('New one.');
+    await open(tester, 'Old text.\n\n\n');
+    await import(tester);
+    await waitForImport(tester, dialog);
+    expect(
+      find.text('File unit5.txt có 2 từ. Bạn muốn đưa vào thế nào?'),
+      findsOneWidget,
+    );
+    expect(text(tester), 'Old text.\n\n\n');
+    await tester.tap(find.text('Chèn vào cuối'));
+    await settle(tester);
+    expect(text(tester), 'Old text.\n\nNew one.');
+    expect(find.text('Đã import 2 từ'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Hoàn tác'));
+    await settle(tester);
+    expect(text(tester), 'Old text.\n\n\n');
+  });
+
+  testWidgets('Thay thế: chỉ còn nội dung file, hoàn tác lấy lại chữ cũ', (
+    tester,
+  ) async {
+    pick = () async => writeImportFile('New one.');
+    await open(tester, 'Old text.');
+    await import(tester);
+    await waitForImport(tester, dialog);
+    await tester.tap(find.text('Thay thế nội dung'));
+    await settle(tester);
+    expect(text(tester), 'New one.');
+    await tester.tap(find.byTooltip('Hoàn tác'));
+    await settle(tester);
+    expect(text(tester), 'Old text.');
+  });
+
+  for (final (name, dismiss) in [
+    ('Huỷ', (WidgetTester t) => t.tap(find.text('Huỷ'))),
+    ('nút Back', (WidgetTester t) => t.binding.handlePopRoute()),
+  ]) {
+    testWidgets('$name ở hộp thoại: chữ cũ giữ nguyên', (tester) async {
+      pick = () async => writeImportFile('New one.');
+      await open(tester, 'Old text.');
+      await import(tester);
+      await waitForImport(tester, dialog);
+      await dismiss(tester);
+      await settle(tester);
+      expect(dialog, findsNothing);
+      expect(text(tester), 'Old text.');
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.text('Soạn đoạn văn'), findsOneWidget);
+    });
+  }
+
+  testWidgets('đang chọn thì khoá mục Import, huỷ chọn thì như cũ', (
+    tester,
+  ) async {
+    final picked = Completer<ImportFile?>();
+    var calls = 0;
+    pick = () {
+      calls++;
+      return picked.future;
+    };
+    await open(tester, 'Old text.');
+    await import(tester);
+    expect(find.text('Đang đọc file…'), findsOneWidget);
+    await import(tester);
+    expect(calls, 1);
+    await tester.binding.handlePopRoute();
+    picked.complete(null);
+    await settle(tester);
+    expect(find.text('Đã tự lưu'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(text(tester), 'Old text.');
+  });
+
+  for (final (name, content, message) in [
+    (
+      'quá 1 MB',
+      'a' * (maxImportBytes + 1),
+      'File lớn hơn 1 MB nên không import được. Hãy chia thành file nhỏ hơn.',
+    ),
+    (
+      'quá 5.000 từ',
+      'word ' * 5001,
+      'File có 5.001 từ, mỗi bài tối đa 5.000 từ. Hãy chia thành nhiều file.',
+    ),
+    ('trống', ' \n', 'File này không có chữ nào'),
+    ('nhị phân', '\x00\x01\x02' * 9, 'Không đọc được file này'),
+  ]) {
+    testWidgets('file $name: báo lỗi, chữ cũ giữ nguyên', (tester) async {
+      pick = () async => writeImportFile(content);
+      await open(tester, 'Old text.');
+      await import(tester);
+      await waitForImport(tester, find.text(message));
+      expect(dialog, findsNothing);
+      expect(text(tester), 'Old text.');
+      // Chọn lại được file khác.
+      await settle(tester);
+      pick = () async => writeImportFile('New one.');
+      await import(tester);
+      await waitForImport(tester, dialog);
+    });
+  }
+
+  testWidgets('không lấy được file từ hệ thống thì báo lỗi', (tester) async {
+    pick = () => throw const ImportException(ImportFailure.unreadable);
+    await open(tester, 'Old text.');
+    await import(tester);
+    expect(find.text('Không đọc được file này'), findsOneWidget);
+  });
+
+  testWidgets('rời màn khi đang đọc file thì không lỗi', (tester) async {
+    final picked = Completer<ImportFile?>();
+    pick = () => picked.future;
+    await open(tester, 'Old text.');
+    await import(tester);
+    await tester.tap(find.byType(BackButton));
+    await settle(tester);
+    picked.complete(writeImportFile('New one.'));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await settle(tester);
+    expect(dialog, findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('hộp thoại vừa màn hẹp, cỡ chữ lớn, tên file dài', (
+    tester,
+  ) async {
+    pick = () async => writeImportFile('Hi.', name: '${'de-thi-' * 20}.txt');
+    await open(tester, 'Old text.');
+    setScreen(tester, const Size(320, 568), textScale: 2);
+    await import(tester);
+    await waitForImport(tester, dialog);
+    await tester.ensureVisible(find.text('Huỷ'));
+    await settle(tester);
+    await tester.tap(find.text('Huỷ'));
+    await settle(tester);
+    expect(dialog, findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+}

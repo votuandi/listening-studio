@@ -1,1 +1,3 @@
 * text=auto eol=lf
+# Tệp mẫu để kiểm bảng mã và kiểu xuống dòng, git không được đổi byte nào.
+test/fixtures/import/** -text

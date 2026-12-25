@@ -126,6 +126,8 @@ App chính, theo `pubspec.lock` ở gốc repo:
 | `background_downloader` | 9.8.1 | BSD-3-Clause và MIT |
 | AndroidX WorkManager, Preference, Core và kotlinx-serialization (qua `background_downloader`) | 2.11.0, 1.2.1, 1.17.0, 1.9.0 | Apache-2.0 |
 | `archive`, `posix` | 4.8.0, 6.5.4 | MIT |
+| `file_picker` và các gói theo nền tảng (`android_file_picker` 2.4.1, `file_picker_darwin` 2.7.1) | 13.6.3 | MIT |
+| `cross_file` (kéo theo bởi `file_picker`) | 0.3.5+5 | BSD-3-Clause |
 | `crypto`, `path`, `http` | 3.0.8, 1.9.1, 1.7.0 | BSD-3-Clause |
 | `sherpa_onnx` và các gói native theo nền tảng (kèm ONNX Runtime và các thư viện ở mục Runtime) | 2.0.4 | Apache-2.0 |
 | `drift_dev`, `build_runner` (chỉ dùng khi build và test) | 2.36.0, 2.17.2 | MIT, BSD-3-Clause |
@@ -136,7 +138,6 @@ Gói dự kiến cho app chính. License theo pub.dev của bản mới nhất; 
 | Thành phần | Bản đã tra | License |
 | --- | --- | --- |
 | `excel`, `csv` | 4.0.6, 9.0.0 | MIT |
-| `file_picker` | 13.6.3 | MIT |
 | `ffi` | 2.2.0 | BSD-3-Clause |
 
 ## Font

@@ -36,6 +36,45 @@ import background_downloader
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "DeviceStorage") {
       DeviceStorage.register(with: registrar.messenger())
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "OpenedFiles") {
+      OpenedFiles.shared.register(with: registrar.messenger())
+    }
+  }
+}
+
+/// Hàng đợi các tệp được mở bằng app. Phía Dart: lib/core/import/opened_files.dart.
+/// iOS đã chép tệp vào Documents/Inbox của app, Dart đọc xong thì xoá.
+final class OpenedFiles {
+  static let shared = OpenedFiles()
+
+  private var pending: [URL] = []
+  private var channel: FlutterMethodChannel?
+
+  func register(with messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(
+      name: "listening_studio/opened_files", binaryMessenger: messenger)
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard call.method == "take" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      guard let self, !self.pending.isEmpty else {
+        result(nil)
+        return
+      }
+      let url = self.pending.removeFirst()
+      result(["name": url.lastPathComponent, "path": url.path])
+    }
+    self.channel = channel
+  }
+
+  /// Trả về false khi không có tệp nào.
+  func add(_ contexts: Set<UIOpenURLContext>) -> Bool {
+    let files = contexts.map { $0.url }.filter { $0.isFileURL }
+    guard !files.isEmpty else { return false }
+    pending += files
+    channel?.invokeMethod("opened", arguments: nil)
+    return true
   }
 }
 
