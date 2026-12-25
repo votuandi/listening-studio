@@ -4,15 +4,14 @@ import 'package:flutter/foundation.dart';
 
 enum AutosaveStatus { saved, pending, failed }
 
-/// Lưu văn bản sau khi ngừng gõ một giây. Gõ liên tục thì vẫn lưu vài giây một
-/// lần, để app bị dừng đột ngột cũng chỉ mất mấy chữ cuối.
+/// Lưu văn bản một giây sau lần gõ đầu tiên chưa được lưu. Gõ liên tục cũng
+/// không dời hẹn, nên app bị dừng đột ngột chỉ mất chữ của giây cuối.
 class Autosave extends ChangeNotifier {
   Autosave({required String saved, required this._save})
     : _saved = saved,
       _current = saved;
 
-  static const idleDelay = Duration(seconds: 1);
-  static const maxDelay = Duration(seconds: 3);
+  static const delay = Duration(seconds: 1);
   static const retryDelay = Duration(seconds: 5);
 
   /// Trả về false hoặc ném lỗi khi không ghi được.
@@ -20,8 +19,8 @@ class Autosave extends ChangeNotifier {
 
   String _saved;
   String _current;
-  Timer? _idle;
-  Timer? _max;
+  Timer? _timer;
+  Timer? _retry;
   Future<bool>? _running;
   bool _disposed = false;
 
@@ -36,9 +35,7 @@ class Autosave extends ChangeNotifier {
       return;
     }
     if (_status == AutosaveStatus.saved) _setStatus(AutosaveStatus.pending);
-    _idle?.cancel();
-    _idle = Timer(idleDelay, flush);
-    _max ??= Timer(maxDelay, flush);
+    _timer ??= Timer(delay, flush);
   }
 
   /// Lưu ngay. Trả về true khi mọi chữ đã nằm trong máy.
@@ -59,7 +56,7 @@ class Autosave extends ChangeNotifier {
       }
       if (!saved) {
         _setStatus(AutosaveStatus.failed);
-        if (!_disposed) _idle ??= Timer(retryDelay, flush);
+        if (!_disposed) _retry = Timer(retryDelay, flush);
         return false;
       }
       _saved = text;
@@ -76,9 +73,9 @@ class Autosave extends ChangeNotifier {
   }
 
   void _cancelTimers() {
-    _idle?.cancel();
-    _max?.cancel();
-    _idle = _max = null;
+    _timer?.cancel();
+    _retry?.cancel();
+    _timer = _retry = null;
   }
 
   /// Vẫn ghi nốt phần chưa lưu.
