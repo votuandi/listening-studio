@@ -1,8 +1,34 @@
 {
   "schema_version": 2,
   "repository": "votuandi/listening-studio",
-  "generation": 74,
-  "active": null,
+  "generation": 75,
+  "active": {
+    "run_id": "f649ef91-677d-4423-bf16-d41023ecfb3d",
+    "task": {
+      "id": "us-05-b0b5cb1a1a",
+      "title": "[US-05](stories/US-05.md) Data layer: schema drift và repository (3 SP, Must)",
+      "section": "Sprint 0 · Spike & nền tảng (tuần 1–2, 16 SP)",
+      "release": "MVP",
+      "line": 33,
+      "done": false
+    },
+    "base_sha": "89ac5da816fb8de34f360558d621fcffeba80355",
+    "branch": "agent/us-05-b0b5cb1a1a",
+    "phase": "scope",
+    "pr_number": null,
+    "head_sha": null,
+    "evidence_version": 2,
+    "pending": [],
+    "definition_of_done": false,
+    "flatform": "android",
+    "mode": "auto",
+    "session_ref": "",
+    "lease": {
+      "owner": "3153b697-93c5-440c-bb06-86b65e374ff7",
+      "expires_at": 1798170164.2499125
+    },
+    "updated_at": 1798168364.2499125
+  },
   "history": [
     {
       "run_id": "adfaedc6-dfcb-4348-bec5-2c4c934eac2e",
