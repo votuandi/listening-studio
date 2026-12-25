@@ -55,6 +55,10 @@ class ModelDownloadService implements VoicePackDownloads {
   /// Cài và xoá gói chạy lần lượt để không đụng tệp của nhau.
   Future<void> _storeWork = Future.value();
 
+  /// Giao, tạm dừng, nối lại và huỷ tác vụ chạy lần lượt: lần tải mới chỉ được giao khi lần
+  /// cũ đã huỷ và dọn xong, nên không bao giờ có hai tác vụ cùng lúc.
+  Future<void> _taskWork = Future.value();
+
   @override
   VoicePackStatus get status => _status;
 
@@ -93,10 +97,7 @@ class ModelDownloadService implements VoicePackDownloads {
 
   @override
   Future<void> remove(VoicePack pack) => _exclusive(() async {
-    if (_request?.pack == pack) {
-      await _drop();
-      _emit();
-    }
+    if (_request?.pack == pack) await _drop();
     await _store.uninstall(pack.modelId, beforeDelete: _onRetired);
   });
 
@@ -112,6 +113,12 @@ class ModelDownloadService implements VoicePackDownloads {
     _installed = await _store.installed();
     if (installed.contains(_default)) return;
     _store.writeDefault(_default = installed.firstOrNull);
+  }
+
+  Future<T> _inTaskOrder<T>(Future<T> Function() body) {
+    final work = _taskWork.then((_) => body());
+    _taskWork = work.then((_) {}, onError: (_) {});
+    return work;
   }
 
   Future<void> _exclusive(Future<void> Function() body) {
@@ -155,36 +162,53 @@ class ModelDownloadService implements VoicePackDownloads {
       // mới, lần chuẩn bị cũ (nếu còn chạy) tự dừng.
       if (current.taskId == null) return _begin();
       if (current.paused) return _continue();
-      return _applyAllowMobile(current.taskId!, allowMobile);
+      return _applyAllowMobile(current.taskId!);
     }
-    await _drop();
-    _save(DownloadRequest(pack, allowMobile: allowMobile));
-    await _begin();
+    final dropped = _drop(
+      next: DownloadRequest(pack, allowMobile: allowMobile),
+    );
+    final run = _run;
+    await dropped;
+    // Trong lúc chờ, giáo viên có thể đã bấm lại, huỷ, hoặc mạng vừa đổi.
+    if (run == _run) await _begin();
   }
 
-  Future<void> _applyAllowMobile(String taskId, bool allowMobile) async {
+  Future<void> _applyAllowMobile(String taskId) async {
     // Màn hình đổi ngay; lệnh có khi vài giây sau mới có hiệu lực.
     _emit();
     final run = _run;
-    final applied = await _transfer.setAllowMobile(allowMobile);
+    final applied = await _applyLatestChoice(run);
     if (run != _run || applied) return;
     // Chưa chặn được dữ liệu di động thì dừng hẳn, không tải khi chưa được phép.
-    if (!allowMobile) await _transfer.pause(taskId);
+    if (!_request!.allowMobile) {
+      await _inTaskOrder(() => _transfer.pause(taskId));
+    }
     if (run == _run) _fail(VoicePackError.connection);
+  }
+
+  /// Đặt loại mạng theo lựa chọn mới nhất: giáo viên đổi ý trong lúc chờ thì đặt
+  /// lại, để tác vụ không chạy qua 4G khi quyền vừa bị rút. Chỉ dùng kết quả khi
+  /// [run] vẫn là lần tải hiện tại.
+  Future<bool> _applyLatestChoice(int run) async {
+    while (true) {
+      final allowMobile = _request!.allowMobile;
+      final applied = await _transfer.setAllowMobile(allowMobile);
+      if (run != _run || _request!.allowMobile == allowMobile) return applied;
+    }
   }
 
   @override
   Future<void> cancelRequest() async {
     if (_status is VoicePackDownloading || _phase == _Phase.installing) return;
     await _drop();
-    _emit();
   }
 
   @override
   Future<void> pause() async {
     final request = _request;
     if (request?.taskId case final taskId? when !request!.paused) {
-      if (!await _transfer.pause(taskId) || _request?.taskId != taskId) return;
+      final paused = await _inTaskOrder(() => _transfer.pause(taskId));
+      if (!paused || _request?.taskId != taskId) return;
       _save(_request!.copyWith(paused: true));
       _emit();
     }
@@ -204,15 +228,23 @@ class ModelDownloadService implements VoicePackDownloads {
     await (_error == VoicePackError.connection ? _continue() : _begin());
   }
 
-  /// Bỏ yêu cầu hiện tại cùng phần đã tải.
-  Future<void> _drop() async {
+  /// Bỏ yêu cầu hiện tại cùng phần đã tải, thay bằng [next] nếu có. Trạng thái
+  /// đổi ngay trong lời gọi; phần chờ chỉ là huỷ tác vụ và dọn tệp.
+  Future<void> _drop({DownloadRequest? next}) {
     _run++;
     final taskId = _request?.taskId;
-    _request = null;
     _phase = _Phase.preparing;
-    _store.clearRequest();
-    if (taskId != null) await _transfer.cancel(taskId);
-    await _store.clearDownloads();
+    if (next != null) {
+      _save(next);
+    } else {
+      _request = null;
+      _store.clearRequest();
+    }
+    _emit();
+    return _inTaskOrder(() async {
+      if (taskId != null) await _transfer.cancel(taskId);
+      await _store.clearDownloads();
+    });
   }
 
   Future<void> _restore(int run) async {
@@ -232,7 +264,6 @@ class ModelDownloadService implements VoicePackDownloads {
         return;
       case TransferState.canceled:
         await _drop();
-        _emit();
       case TransferState.done when _hasArchive:
         await _install();
       case _:
@@ -256,7 +287,9 @@ class ModelDownloadService implements VoicePackDownloads {
     // Bỏ mã cũ trước khi huỷ, để sự kiện huỷ không bị hiểu là giáo viên bấm Huỷ.
     _save(DownloadRequest(_request!.pack, allowMobile: _request!.allowMobile));
     _emit();
-    if (old != null) await _transfer.cancel(old);
+    await _inTaskOrder(() async {
+      if (old != null) await _transfer.cancel(old);
+    });
     if (run != _run) return;
     // Có mạng lại thì _onNetwork gọi tiếp.
     if (_wait == DownloadWait.network) return;
@@ -275,8 +308,7 @@ class ModelDownloadService implements VoicePackDownloads {
     if (package == null) return _fail(VoicePackError.connection);
     final current = installedPackage(_request!.pack);
     if (current != null && !package.isNewerThan(current)) {
-      await _drop();
-      return _emit();
+      return _drop();
     }
 
     final missing = await _missingSpace(package.size + package.unpackedSize);
@@ -290,15 +322,20 @@ class ModelDownloadService implements VoicePackDownloads {
     _save(_request!.copyWith(package: package, taskId: taskId));
     _phase = _Phase.waiting;
     try {
-      final applied = await _transfer.setAllowMobile(_request!.allowMobile);
+      final applied = await _applyLatestChoice(run);
       if (run != _run) return;
       if (!applied) return _fail(VoicePackError.connection);
-      final started = await _transfer.start(
-        taskId,
-        package,
-        allowMobile: _request!.allowMobile,
+      final started = await _inTaskOrder(
+        () async =>
+            run == _run &&
+            await _transfer.start(
+              taskId,
+              package!,
+              allowMobile: _request!.allowMobile,
+            ),
       );
-      if (run != _run) return await _transfer.cancel(taskId);
+      // Lần tải thay thế đã xếp lệnh huỷ tác vụ này vào hàng đợi.
+      if (run != _run) return;
       if (!started) return _fail(VoicePackError.connection);
     } on Exception {
       if (run == _run) _fail(VoicePackError.connection);
@@ -309,16 +346,17 @@ class ModelDownloadService implements VoicePackDownloads {
 
   /// Tải tiếp phần dở, hoặc tải lại khi không nối được.
   Future<void> _continue() async {
-    final request = _request!;
-    final taskId = request.taskId;
+    final taskId = _request!.taskId;
     if (taskId == null) return _begin();
     final run = ++_run;
     _phase = _Phase.waiting;
     _emit();
-    final applied = await _transfer.setAllowMobile(request.allowMobile);
+    final applied = await _applyLatestChoice(run);
     if (run != _run) return;
     if (!applied) return _fail(VoicePackError.connection);
-    final resumed = await _transfer.resume(taskId);
+    final resumed = await _inTaskOrder(
+      () async => run == _run && await _transfer.resume(taskId),
+    );
     if (run == _run && !resumed) await _begin();
   }
 
@@ -358,7 +396,7 @@ class ModelDownloadService implements VoicePackDownloads {
             return;
           case TransferState.canceled:
             // Giáo viên bấm Huỷ trên thông báo hệ thống.
-            unawaited(_drop().then((_) => _emit()));
+            unawaited(_drop());
             return;
         }
     }
