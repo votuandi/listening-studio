@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chữ trong thông báo tải của background_downloader. -->
+<resources>
+    <string name="bg_downloader_cancel">Huỷ</string>
+    <string name="bg_downloader_pause">Tạm dừng</string>
+    <string name="bg_downloader_resume">Tải tiếp</string>
+    <string name="bg_downloader_notification_channel_name">Tải giọng đọc</string>
+    <string name="bg_downloader_notification_channel_description">Tiến trình tải gói giọng đọc</string>
+</resources>

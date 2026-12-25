@@ -5,6 +5,9 @@ import 'package:listening_studio/app/app.dart';
 import 'package:listening_studio/app/flavor.dart';
 import 'package:listening_studio/app/theme/app_theme.dart';
 import 'package:listening_studio/app/ui_preferences.dart';
+import 'package:listening_studio/core/device/notification_permission.dart';
+import 'package:listening_studio/core/models/model_manifest.dart';
+import 'package:listening_studio/core/models/voice_pack_status.dart';
 import 'package:listening_studio/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -18,6 +21,8 @@ Future<void> pumpApp(
   Flavor flavor = Flavor.prod,
   List<Override>? databaseOverrides,
   UiPreferences? preferences,
+  VoicePackDownloads? downloads,
+  LoadModelManifest loadManifest = _noManifest,
   List<Override> overrides = const [],
 }) async {
   await tester.pumpWidget(
@@ -29,6 +34,11 @@ Future<void> pumpApp(
         uiPreferencesProvider.overrideWithValue(
           preferences ?? FakeUiPreferences(voicePackPostponed: true),
         ),
+        voicePackDownloadsProvider.overrideWithValue(
+          downloads ?? FakeVoicePackDownloads(),
+        ),
+        loadModelManifestProvider.overrideWithValue(loadManifest),
+        requestNotificationPermissionProvider.overrideWithValue(() async {}),
         ...databaseOverrides ?? testDatabaseOverrides(),
         ...overrides,
       ],
@@ -37,6 +47,8 @@ Future<void> pumpApp(
   );
   await tester.pumpAndSettle();
 }
+
+Future<ModelManifest> _noManifest() async => const ModelManifest([]);
 
 /// Mở một widget dùng chung với theme và l10n thật.
 Future<void> pumpWithTheme(

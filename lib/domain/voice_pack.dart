@@ -1,10 +1,14 @@
 import 'project.dart';
 
-/// Gói giọng đọc tải về máy. Dung lượng là số làm tròn để hiển thị; US-07 lấy
-/// số chính xác từ `manifest.json`.
+/// 1 MB theo cách cửa hàng ứng dụng và hệ điều hành ghi dung lượng.
+const bytesPerMb = 1000 * 1000;
+
+/// Gói giọng đọc tải về máy. Dung lượng và số giọng ở đây chỉ để hiển thị khi
+/// chưa đọc được `manifest.json`.
 enum VoicePack {
   /// Kokoro-82M int8.
   standard(
+    modelId: 'kokoro-82m-int8',
     sizeMb: 90,
     voiceCount: 28,
     accents: [Accent.us, Accent.uk],
@@ -13,6 +17,7 @@ enum VoicePack {
 
   /// Kitten TTS nano, cho máy yếu.
   light(
+    modelId: 'kitten-nano-int8',
     sizeMb: 25,
     voiceCount: 8,
     accents: [Accent.us],
@@ -20,12 +25,15 @@ enum VoicePack {
   );
 
   const VoicePack({
+    required this.modelId,
     required this.sizeMb,
     required this.voiceCount,
     required this.accents,
     required this.sampleAsset,
   });
 
+  /// `id` của model trong `manifest.json`.
+  final String modelId;
   final int sizeMb;
   final int voiceCount;
   final List<Accent> accents;

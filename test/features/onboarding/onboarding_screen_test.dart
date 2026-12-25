@@ -29,11 +29,7 @@ void main() {
         await pumpApp(
           tester,
           preferences: FakeUiPreferences(voicePackPostponed: postponed),
-          overrides: [
-            voicePackStatusProvider.overrideWith(
-              () => FakeVoicePackController(status),
-            ),
-          ],
+          downloads: FakeVoicePackDownloads(status),
         );
         expect(find.text(title), findsOneWidget);
       });

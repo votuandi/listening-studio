@@ -12,42 +12,116 @@ class VoicePackMissing extends VoicePackStatus {
   const VoicePackMissing();
 }
 
-/// Giáo viên đã chọn tải nhưng chưa bắt đầu.
+/// Mạng đang thiếu để tải.
+enum DownloadWait {
+  network,
+
+  /// Có dữ liệu di động nhưng giáo viên chưa đồng ý dùng để tải.
+  wifi,
+}
+
+/// Giáo viên đã chọn tải nhưng chưa nhận được dữ liệu nào.
 class VoicePackQueued extends VoicePackStatus {
-  const VoicePackQueued(this.pack, {required this.wifiOnly});
+  const VoicePackQueued(this.pack, {this.wait});
 
   final VoicePack pack;
-  final bool wifiOnly;
+  final DownloadWait? wait;
 }
 
 class VoicePackDownloading extends VoicePackStatus {
-  const VoicePackDownloading(this.pack, this.progress);
+  const VoicePackDownloading(
+    this.pack,
+    this.progress, {
+    this.totalBytes,
+    this.timeRemaining,
+  });
 
   final VoicePack pack;
 
   /// Từ 0 đến 1.
   final double progress;
+  final int? totalBytes;
+  final Duration? timeRemaining;
+}
+
+/// Đang tải dở. Phần đã tải được giữ lại.
+class VoicePackPaused extends VoicePackStatus {
+  const VoicePackPaused(this.pack, this.progress, {this.wait, this.totalBytes});
+
+  final VoicePack pack;
+  final double progress;
+
+  /// `null` khi giáo viên tự bấm tạm dừng; còn lại thì tự tải tiếp khi có mạng.
+  final DownloadWait? wait;
+  final int? totalBytes;
+}
+
+/// Đã tải đủ, đang kiểm SHA256 và giải nén.
+class VoicePackInstalling extends VoicePackStatus {
+  const VoicePackInstalling(this.pack);
+
+  final VoicePack pack;
+}
+
+enum VoicePackError {
+  /// Sai SHA256; tệp đã bị xoá.
+  corrupted,
+  notEnoughSpace,
+
+  /// Không kết nối được, hoặc máy chủ không có gói.
+  connection,
+  installFailed,
+}
+
+class VoicePackFailed extends VoicePackStatus {
+  const VoicePackFailed(this.pack, this.error, {this.missingMb});
+
+  final VoicePack pack;
+  final VoicePackError error;
+
+  /// Số MB cần dọn thêm, chỉ có khi thiếu chỗ và đo được.
+  final int? missingMb;
 }
 
 /// Có ít nhất một gói dùng được.
 class VoicePackReady extends VoicePackStatus {
-  const VoicePackReady();
+  const VoicePackReady({this.voiceCount = 0});
+
+  final int voiceCount;
 }
 
-/// Nơi màn hình gửi yêu cầu tải và đọc tình trạng gói giọng.
-///
-/// US-06 chỉ ghi nhận yêu cầu. US-07 nối trình tải thật vào đây: bắt đầu tải,
-/// phát [VoicePackDownloading], [VoicePackReady] và giữ yêu cầu qua lần mở app.
+/// Trình tải gói giọng. Mỗi lúc chỉ tải một gói.
+abstract interface class VoicePackDownloads {
+  VoicePackStatus get status;
+
+  /// Mọi thay đổi của [status]; nhiều nơi nghe cùng lúc được.
+  Stream<VoicePackStatus> get changes;
+
+  /// Tải [pack], thay gói đang tải nếu khác. [allowMobile] là `false` thì chỉ
+  /// tải qua Wi-Fi, dù lúc bấm đang dùng mạng nào.
+  Future<void> request(VoicePack pack, {required bool allowMobile});
+
+  /// Bỏ yêu cầu; gói đang nhận dữ liệu hoặc đang cài thì giữ nguyên.
+  Future<void> cancelRequest();
+  Future<void> pause();
+  Future<void> resume();
+  Future<void> retry();
+}
+
+/// `main` mở trình tải xong rồi mới mở app, vì màn đầu tiên phụ thuộc việc máy
+/// đã có giọng hay chưa.
+final voicePackDownloadsProvider = Provider<VoicePackDownloads>(
+  (ref) => throw UnimplementedError(),
+);
+
+/// Tình trạng gói giọng cho màn hình.
 class VoicePackController extends Notifier<VoicePackStatus> {
   @override
-  VoicePackStatus build() => const VoicePackMissing();
-
-  void request(VoicePack pack, {required bool wifiOnly}) =>
-      state = VoicePackQueued(pack, wifiOnly: wifiOnly);
-
-  /// Bỏ yêu cầu chưa bắt đầu; gói đang tải hoặc đã có thì giữ nguyên.
-  void cancelRequest() {
-    if (state is VoicePackQueued) state = const VoicePackMissing();
+  VoicePackStatus build() {
+    final downloads = ref.watch(voicePackDownloadsProvider);
+    final subscription = downloads.changes.listen((status) => state = status);
+    ref.onDispose(subscription.cancel);
+    return downloads.status;
   }
 }
 

@@ -343,6 +343,77 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String voicePackQueuedNetwork(String pack) {
+    return 'Chờ mạng để tải gói $pack';
+  }
+
+  @override
+  String voicePackDownloadedSize(String pack, int received, int total) {
+    return 'Gói $pack · $received / $total MB';
+  }
+
+  @override
+  String voicePackDownloadName(String pack) {
+    return 'Gói $pack';
+  }
+
+  @override
+  String voicePackMinutesLeft(int minutes) {
+    return 'còn khoảng $minutes phút';
+  }
+
+  @override
+  String get voicePackLessThanMinuteLeft => 'còn dưới 1 phút';
+
+  @override
+  String get voicePackNeedsWifi => 'cần Wi-Fi';
+
+  @override
+  String get voicePackPausedNetwork => 'Tạm dừng – chờ mạng';
+
+  @override
+  String get voicePackPaused => 'Đã tạm dừng tải';
+
+  @override
+  String get voicePackPause => 'Tạm dừng tải';
+
+  @override
+  String get voicePackResume => 'Tải tiếp';
+
+  @override
+  String get voicePackInstalling => 'Đang cài giọng đọc';
+
+  @override
+  String get voicePackRetry => 'Thử lại';
+
+  @override
+  String get voicePackCorrupted => 'File tải về bị hỏng, thử lại';
+
+  @override
+  String voicePackNotEnoughSpace(int size, String pack) {
+    return 'Máy thiếu chỗ. Cần thêm $size MB trống để tải gói $pack.';
+  }
+
+  @override
+  String get voicePackConnectionFailed =>
+      'Chưa tải được giọng đọc. Kiểm tra mạng rồi thử lại.';
+
+  @override
+  String get voicePackInstallFailed => 'Không cài được giọng đọc, thử lại';
+
+  @override
+  String voicePackReady(int count) {
+    return 'Đã sẵn sàng $count giọng đọc';
+  }
+
+  @override
+  String get voicePackNotification => 'Listening Studio đang tải giọng đọc';
+
+  @override
+  String get libraryEmptyDownloadingMessage =>
+      'Tạo đoạn văn hoặc hội thoại đầu tiên. Bạn có thể soạn ngay trong lúc giọng đọc đang tải.';
+
+  @override
   String get devOpenChoice => 'Mở hộp thoại hai lựa chọn';
 
   @override

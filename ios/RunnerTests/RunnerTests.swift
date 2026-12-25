@@ -1,13 +1,21 @@
-import Flutter
+import Foundation
 import Testing
-import UIKit
+
+@testable import Runner
 
 struct RunnerTests {
 
-  func testExample() {
-    // If you add code to the Runner application, consider adding tests here.
-    // See https://developer.apple.com/xcode/swift-testing/ for more information about using
-    // Swift Testing.
+  @Test func excludesModelDirectoryFromBackup() throws {
+    let directory = FileManager.default.temporaryDirectory
+      .appendingPathComponent(UUID().uuidString, isDirectory: true)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: directory) }
+
+    try DeviceStorage.excludeFromBackup(directory.path)
+
+    let values = try URL(fileURLWithPath: directory.path)
+      .resourceValues(forKeys: [.isExcludedFromBackupKey])
+    #expect(values.isExcludedFromBackup == true)
   }
 
 }

@@ -119,6 +119,12 @@ App chính, theo `pubspec.lock` ở gốc repo:
 | `just_audio` | 0.10.6 | MIT và Apache-2.0 |
 | `audio_session`, `rxdart` (kéo theo bởi `just_audio`) | 0.2.4, 0.28.0 | MIT, Apache-2.0 |
 | AndroidX Media3 ExoPlayer (qua `just_audio`) | 1.4.1 | Apache-2.0 |
+| `synchronized` (kéo theo bởi `just_audio`) | 3.6.1+3 | MIT |
+| `xml`, `petitparser` (kéo theo bởi `dbus`) | 7.2.0, 7.3.0 | MIT |
+| `background_downloader` | 9.8.1 | BSD-3-Clause và MIT |
+| AndroidX WorkManager, Preference, Core và kotlinx-serialization (qua `background_downloader`) | 2.11.0, 1.2.1, 1.17.0, 1.9.0 | Apache-2.0 |
+| `archive`, `posix` | 4.8.0, 6.5.4 | MIT |
+| `crypto`, `path`, `http` | 3.0.8, 1.9.1, 1.7.0 | BSD-3-Clause |
 | `drift_dev`, `build_runner` (chỉ dùng khi build và test) | 2.36.0, 2.17.2 | MIT, BSD-3-Clause |
 | `analyzer` (chỉ dùng khi test) | 14.8.0 | BSD-3-Clause |
 
@@ -126,10 +132,9 @@ Gói dự kiến cho app chính. License theo pub.dev của bản mới nhất; 
 
 | Thành phần | Bản đã tra | License |
 | --- | --- | --- |
-| `background_downloader` | 9.8.1 | BSD-3-Clause và MIT |
-| `archive`, `xml`, `excel`, `csv` | 4.8.0, 7.2.0, 4.0.6, 9.0.0 | MIT |
+| `excel`, `csv` | 4.0.6, 9.0.0 | MIT |
 | `file_picker` | 13.6.3 | MIT |
-| `crypto`, `ffi`, `path` | 3.0.8, 2.2.0, 1.9.1 | BSD-3-Clause |
+| `ffi` | 2.2.0 | BSD-3-Clause |
 
 ## Font
 

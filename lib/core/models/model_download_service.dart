@@ -1,0 +1,389 @@
+import 'dart:async';
+import 'dart:io';
+
+import '../../domain/voice_pack.dart';
+import '../device/network.dart';
+import 'model_manifest.dart';
+import 'model_store.dart';
+import 'model_transfer.dart';
+import 'voice_pack_status.dart';
+
+enum _Phase {
+  /// Đọc manifest, kiểm chỗ trống.
+  preparing,
+  waiting,
+  running,
+  retrying,
+  installing,
+  failed,
+}
+
+/// Tải, kiểm và cài gói giọng. [status] luôn được suy ra từ bước hiện tại, loại
+/// mạng và yêu cầu của giáo viên, nên sự kiện đến theo thứ tự nào cũng được.
+class ModelDownloadService implements VoicePackDownloads {
+  ModelDownloadService({
+    required this._store,
+    required this._transfer,
+    required this._network,
+    required this._loadManifest,
+  });
+
+  final ModelStore _store;
+  final ModelTransfer _transfer;
+  final NetworkMonitor _network;
+  final LoadModelManifest _loadManifest;
+
+  final _changes = StreamController<VoicePackStatus>.broadcast();
+  final _subscriptions = <StreamSubscription<void>>[];
+
+  VoicePackStatus _status = const VoicePackMissing();
+  List<ModelPackage> _installed = const [];
+  NetworkType _networkType = NetworkType.unknown;
+
+  DownloadRequest? _request;
+  _Phase _phase = _Phase.preparing;
+  Duration? _timeRemaining;
+  VoicePackError? _error;
+  int? _missingMb;
+
+  /// Tăng khi bắt đầu hoặc bỏ một lần tải, để phần chờ của lần cũ tự dừng.
+  int _run = 0;
+
+  @override
+  VoicePackStatus get status => _status;
+
+  @override
+  Stream<VoicePackStatus> get changes => _changes.stream;
+
+  /// Đọc những gì đã có trên máy, rồi tiếp tục lần tải dở ở phía sau.
+  Future<void> open() async {
+    await _store.prepare();
+    _installed = await _store.installed();
+    _networkType = await _network.current();
+    _subscriptions
+      ..add(_transfer.updates.listen(_onTransfer))
+      ..add(_network.changes.listen(_onNetwork));
+    _request = _store.readRequest();
+    if (_request == null) await _store.clearDownloads();
+    _emit();
+    if (_request != null) unawaited(_restore(_run));
+  }
+
+  Future<void> close() async {
+    _run++;
+    for (final subscription in _subscriptions) {
+      await subscription.cancel();
+    }
+    await _changes.close();
+  }
+
+  @override
+  Future<void> request(VoicePack pack, {required bool allowMobile}) async {
+    if (_phase == _Phase.installing) return;
+    final current = _request;
+    if (current != null && current.pack == pack) {
+      _save(current.copyWith(allowMobile: allowMobile, paused: false));
+      if (_phase == _Phase.failed) return retry();
+      if (current.taskId == null) return _emit();
+      await _transfer.setAllowMobile(allowMobile);
+      return current.paused ? _continue() : _emit();
+    }
+    await _drop();
+    _save(DownloadRequest(pack, allowMobile: allowMobile));
+    await _begin();
+  }
+
+  @override
+  Future<void> cancelRequest() async {
+    if (_status is VoicePackDownloading || _phase == _Phase.installing) return;
+    await _drop();
+    _emit();
+  }
+
+  @override
+  Future<void> pause() async {
+    final request = _request;
+    if (request?.taskId case final taskId? when !request!.paused) {
+      if (!await _transfer.pause(taskId) || _request?.taskId != taskId) return;
+      _save(_request!.copyWith(paused: true));
+      _emit();
+    }
+  }
+
+  @override
+  Future<void> resume() async {
+    final request = _request;
+    if (request == null || !request.paused) return;
+    _save(request.copyWith(paused: false));
+    await _continue();
+  }
+
+  @override
+  Future<void> retry() async {
+    if (_phase != _Phase.failed) return;
+    await (_error == VoicePackError.connection ? _continue() : _begin());
+  }
+
+  /// Bỏ yêu cầu hiện tại cùng phần đã tải.
+  Future<void> _drop() async {
+    _run++;
+    final taskId = _request?.taskId;
+    _request = null;
+    _phase = _Phase.preparing;
+    _store.clearRequest();
+    if (taskId != null) await _transfer.cancel(taskId);
+    await _store.clearDownloads();
+  }
+
+  Future<void> _restore(int run) async {
+    final taskId = _request?.taskId;
+    if (taskId == null) return _begin();
+    if (_hasArchive) return _install();
+    _phase = _Phase.waiting;
+    _emit();
+    // Mở lại có thể phát ngay các sự kiện đã bỏ lỡ, kể cả tải xong.
+    final state = await _transfer.find(taskId);
+    if (run != _run || _request?.taskId != taskId) return;
+    if (_phase == _Phase.installing || _request!.paused) return;
+    switch (state) {
+      case TransferState.waiting ||
+          TransferState.running ||
+          TransferState.retrying:
+        return;
+      case TransferState.canceled:
+        await _drop();
+        _emit();
+      case TransferState.done when _hasArchive:
+        await _install();
+      case _:
+        await _continue();
+    }
+  }
+
+  bool get _hasArchive => switch (_request?.package) {
+    final package? => _store.archive(package).existsSync(),
+    null => false,
+  };
+
+  /// Tải lại từ đầu: đọc manifest, kiểm chỗ trống rồi giao cho [_transfer].
+  Future<void> _begin() async {
+    // Lần cài trước hết chỗ thì tệp vẫn còn, không cần tải lại.
+    if (_hasArchive) return _install();
+    final run = ++_run;
+    _phase = _Phase.preparing;
+    _timeRemaining = null;
+    if (_request!.taskId case final old?) await _transfer.cancel(old);
+    if (run != _run) return;
+    _save(DownloadRequest(_request!.pack, allowMobile: _request!.allowMobile));
+    _emit();
+    // Có mạng lại thì _onNetwork gọi tiếp.
+    if (_wait == DownloadWait.network) return;
+
+    final ModelPackage? package;
+    try {
+      package = (await _loadManifest()).find(_request!.pack.modelId);
+    } on Exception {
+      if (run == _run) _fail(VoicePackError.connection);
+      return;
+    }
+    if (run != _run) return;
+    if (package == null) return _fail(VoicePackError.connection);
+    if (_installed.any(
+      (p) => p.id == package!.id && p.version == package.version,
+    )) {
+      await _drop();
+      return _emit();
+    }
+
+    final missing = await _missingSpace(package.size + package.unpackedSize);
+    if (run != _run) return;
+    if (missing != null) return _failSpace(missing);
+
+    final taskId =
+        '${package.id}-${package.version}-'
+        '${DateTime.now().microsecondsSinceEpoch}';
+    // Lưu trước khi giao việc, để app bị tắt giữa chừng vẫn tìm lại được.
+    _save(_request!.copyWith(package: package, taskId: taskId));
+    _phase = _Phase.waiting;
+    try {
+      await _transfer.setAllowMobile(_request!.allowMobile);
+      if (run != _run) return;
+      final started = await _transfer.start(taskId, package);
+      if (run != _run) return await _transfer.cancel(taskId);
+      if (!started) return _fail(VoicePackError.connection);
+    } on Exception {
+      if (run == _run) _fail(VoicePackError.connection);
+      return;
+    }
+    _emit();
+  }
+
+  /// Tải tiếp phần dở, hoặc tải lại khi không nối được.
+  Future<void> _continue() async {
+    final request = _request!;
+    final taskId = request.taskId;
+    if (taskId == null) return _begin();
+    final run = ++_run;
+    _phase = _Phase.waiting;
+    _emit();
+    await _transfer.setAllowMobile(request.allowMobile);
+    if (run != _run) return;
+    final resumed = await _transfer.resume(taskId);
+    if (run == _run && !resumed) await _begin();
+  }
+
+  void _onTransfer(TransferUpdate update) {
+    final request = _request;
+    if (request == null || update.taskId != request.taskId) return;
+    // Sự kiện đến muộn không được kéo lùi việc cài.
+    if (_phase == _Phase.installing) return;
+    switch (update) {
+      case TransferProgress(:final progress, :final timeRemaining):
+        _phase = _Phase.running;
+        _timeRemaining = timeRemaining;
+        final saved = (request.progress * 20).floor();
+        _request = request.copyWith(progress: progress);
+        if ((progress * 20).floor() != saved) _store.writeRequest(_request!);
+      case TransferStateChange(:final state):
+        switch (state) {
+          case TransferState.waiting || TransferState.paused:
+            _phase = _Phase.waiting;
+          case TransferState.running:
+            _phase = _Phase.running;
+          case TransferState.retrying:
+            _phase = _Phase.retrying;
+          case TransferState.done:
+            unawaited(_install());
+            return;
+          case TransferState.failed:
+            return _fail(VoicePackError.connection);
+          case TransferState.failedStorage:
+            unawaited(_failFullStorage(request.package!.size));
+            return;
+          case TransferState.canceled:
+            // Giáo viên bấm Huỷ trên thông báo hệ thống.
+            unawaited(_drop().then((_) => _emit()));
+            return;
+        }
+    }
+    _emit();
+  }
+
+  void _onNetwork(NetworkType type) {
+    final wasBlocked = _wait != null;
+    _networkType = type;
+    final request = _request;
+    if (request != null && !request.paused && wasBlocked && _wait == null) {
+      if (_phase == _Phase.preparing) {
+        unawaited(_begin());
+        return;
+      }
+      if (_phase == _Phase.failed && _error == VoicePackError.connection) {
+        unawaited(_continue());
+        return;
+      }
+    }
+    _emit();
+  }
+
+  Future<void> _install() async {
+    _run++;
+    _phase = _Phase.installing;
+    _emit();
+    final package = _request!.package!;
+    try {
+      await _store.install(package);
+      _installed = await _store.installed();
+    } on ModelCorruptedException {
+      // Mở lại app không tự tải lại hàng chục MB; giáo viên bấm thử lại.
+      _fail(VoicePackError.corrupted);
+      return _store.clearRequest();
+    } on FileSystemException {
+      return _failFullStorage(package.unpackedSize);
+    }
+    _request = null;
+    _phase = _Phase.preparing;
+    _store.clearRequest();
+    _emit();
+  }
+
+  /// Số MB còn thiếu để có [required] byte trống, `null` khi đủ hoặc không đo
+  /// được.
+  Future<int?> _missingSpace(int required) async {
+    final free = await _store.freeBytes();
+    if (free == null || free >= required) return null;
+    return ((required - free) / bytesPerMb).ceil();
+  }
+
+  Future<void> _failFullStorage(int required) async {
+    final run = ++_run;
+    final missing = await _missingSpace(required);
+    if (run != _run) return;
+    missing == null ? _fail(VoicePackError.installFailed) : _failSpace(missing);
+  }
+
+  void _failSpace(int missingMb) =>
+      _fail(VoicePackError.notEnoughSpace, missingMb: missingMb);
+
+  void _fail(VoicePackError error, {int? missingMb}) {
+    _phase = _Phase.failed;
+    _error = error;
+    _missingMb = missingMb;
+    _emit();
+  }
+
+  void _save(DownloadRequest request) =>
+      _store.writeRequest(_request = request);
+
+  DownloadWait? get _wait => switch (_networkType) {
+    NetworkType.offline => DownloadWait.network,
+    NetworkType.mobile when !(_request?.allowMobile ?? false) =>
+      DownloadWait.wifi,
+    _ => null,
+  };
+
+  void _emit() {
+    if (_changes.isClosed) return;
+    _changes.add(_status = _current());
+  }
+
+  VoicePackStatus _current() {
+    final request = _request;
+    if (request == null) {
+      if (_installed.isEmpty) return const VoicePackMissing();
+      return VoicePackReady(
+        voiceCount: _installed.fold(0, (sum, p) => sum + p.voiceIds.length),
+      );
+    }
+    final DownloadRequest(:pack, :progress, :package) = request;
+    final totalBytes = package?.size;
+    if (_phase == _Phase.installing) return VoicePackInstalling(pack);
+    // Lỗi kết nối lúc thiếu mạng sẽ tự tải tiếp khi có mạng, nên là tạm dừng.
+    if (_phase == _Phase.failed &&
+        (_error != VoicePackError.connection || _wait == null)) {
+      return VoicePackFailed(pack, _error!, missingMb: _missingMb);
+    }
+    if (request.paused) {
+      return VoicePackPaused(pack, progress, totalBytes: totalBytes);
+    }
+    final wait =
+        _wait ?? (_phase == _Phase.retrying ? DownloadWait.network : null);
+    if (progress == 0 && _phase != _Phase.running) {
+      return VoicePackQueued(pack, wait: wait);
+    }
+    if (wait != null) {
+      return VoicePackPaused(
+        pack,
+        progress,
+        wait: wait,
+        totalBytes: totalBytes,
+      );
+    }
+    return VoicePackDownloading(
+      pack,
+      progress,
+      totalBytes: totalBytes,
+      timeRemaining: _phase == _Phase.running ? _timeRemaining : null,
+    );
+  }
+}

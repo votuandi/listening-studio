@@ -1,15 +1,15 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:listening_studio/app/app.dart';
 import 'package:listening_studio/core/audio/asset_player.dart';
 import 'package:listening_studio/core/device/device_memory.dart';
 import 'package:listening_studio/core/device/network.dart';
+import 'package:listening_studio/core/models/model_manifest.dart';
 import 'package:listening_studio/core/models/voice_pack_status.dart';
 import 'package:listening_studio/domain/voice_pack.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/fakes.dart';
+import '../../support/layout_checks.dart';
 import '../../support/pump_app.dart';
 
 const _recommended = 'Đề xuất cho máy của bạn';
@@ -18,6 +18,7 @@ const _libraryTitle = 'Thư viện bài nghe';
 
 late FakeAssetPlayer _player;
 late FakeNetworkMonitor _network;
+late FakeVoicePackDownloads _downloads;
 
 /// Mở màn chọn gói từ banner ở Thư viện.
 Future<void> _open(
@@ -26,11 +27,15 @@ Future<void> _open(
   NetworkType network = NetworkType.wifi,
   bool fromOnboarding = false,
   FakeUiPreferences? preferences,
+  LoadModelManifest? loadManifest,
 }) async {
   _player = FakeAssetPlayer();
   _network = FakeNetworkMonitor(network);
+  _downloads = FakeVoicePackDownloads();
   await pumpApp(
     tester,
+    downloads: _downloads,
+    loadManifest: loadManifest ?? () async => const ModelManifest([]),
     preferences:
         preferences ?? FakeUiPreferences(voicePackPostponed: !fromOnboarding),
     overrides: <Override>[
@@ -47,14 +52,34 @@ Future<void> _open(
   expect(find.text('Chọn gói giọng đọc'), findsOneWidget);
 }
 
+/// Mọi dạng thẻ ở đầu Thư viện, chuỗi dài nhất của mỗi dạng.
+const _libraryStatuses = <VoicePackStatus>[
+  VoicePackQueued(VoicePack.standard, wait: DownloadWait.network),
+  VoicePackDownloading(
+    VoicePack.standard,
+    0.42,
+    totalBytes: 109000000,
+    timeRemaining: Duration(minutes: 12),
+  ),
+  VoicePackPaused(
+    VoicePack.standard,
+    0.42,
+    wait: DownloadWait.wifi,
+    totalBytes: 109000000,
+  ),
+  VoicePackPaused(VoicePack.standard, 0.42, totalBytes: 109000000),
+  VoicePackInstalling(VoicePack.standard),
+  VoicePackFailed(
+    VoicePack.standard,
+    VoicePackError.notEnoughSpace,
+    missingMb: 1234,
+  ),
+];
+
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.tap(finder);
   await tester.pumpAndSettle();
 }
-
-VoicePackStatus _status(WidgetTester tester) =>
-    ProviderScope.containerOf(tester.element(find.byType(App)))
-        .read(voicePackStatusProvider);
 
 void main() {
   testWidgets('mỗi gói hiện dung lượng, số giọng, accent và nút nghe mẫu', (
@@ -145,17 +170,26 @@ void main() {
       expect(find.text(_libraryTitle), findsOneWidget);
       expect(find.text('Đang chờ tải gói Nhẹ'), findsOneWidget);
       expect(find.text('Chưa có giọng đọc'), findsNothing);
-      expect(
-        _status(tester),
-        isA<VoicePackQueued>()
-            .having((s) => s.pack, 'pack', VoicePack.light)
-            .having((s) => s.wifiOnly, 'wifiOnly', isFalse),
-      );
+      expect(_downloads.requests, [
+        (pack: VoicePack.light, allowMobile: false),
+      ]);
     });
 
-    for (final (button, wifiOnly, chip) in [
-      ('Tải ngay', false, 'Đang chờ tải gói Chuẩn'),
-      ('Chờ Wi-Fi', true, 'Chờ Wi-Fi để tải gói Chuẩn'),
+    for (final network in [NetworkType.offline, NetworkType.unknown]) {
+      testWidgets('mạng ${network.name}: không tự cho dùng dữ liệu di động', (
+        tester,
+      ) async {
+        await _open(tester, network: network);
+        await _tap(tester, find.text('Tải gói Chuẩn · 90 MB'));
+        expect(_downloads.requests, [
+          (pack: VoicePack.standard, allowMobile: false),
+        ]);
+      });
+    }
+
+    for (final (button, allowMobile) in [
+      ('Tải ngay', true),
+      ('Chờ Wi-Fi', false),
     ]) {
       testWidgets('dữ liệu di động: cảnh báo rồi chọn $button', (tester) async {
         await _open(tester, network: NetworkType.mobile);
@@ -165,19 +199,13 @@ void main() {
         );
         await _tap(tester, find.text('Tải gói Chuẩn · 90 MB'));
         expect(find.text(_dialogTitle), findsOneWidget);
-        expect(_status(tester), isA<VoicePackMissing>());
+        expect(_downloads.requests, isEmpty);
 
         await _tap(tester, find.text(button));
         expect(find.text(_libraryTitle), findsOneWidget);
-        expect(find.text(chip), findsOneWidget);
-        expect(
-          _status(tester),
-          isA<VoicePackQueued>().having(
-            (s) => s.wifiOnly,
-            'wifiOnly',
-            wifiOnly,
-          ),
-        );
+        expect(_downloads.requests, [
+          (pack: VoicePack.standard, allowMobile: allowMobile),
+        ]);
       });
     }
 
@@ -188,7 +216,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(_dialogTitle), findsNothing);
       expect(find.text('Chọn gói giọng đọc'), findsOneWidget);
-      expect(_status(tester), isA<VoicePackMissing>());
+      expect(_downloads.requests, isEmpty);
     });
 
     testWidgets('mạng đổi từ Wi-Fi sang di động thì vẫn cảnh báo', (
@@ -224,27 +252,38 @@ void main() {
     await _open(tester, network: NetworkType.mobile);
     await _tap(tester, find.text('Tải gói Chuẩn · 90 MB'));
     await _tap(tester, find.text('Chờ Wi-Fi'));
+    _downloads.change(
+      const VoicePackQueued(VoicePack.standard, wait: DownloadWait.wifi),
+    );
+    await tester.pumpAndSettle();
     await _tap(tester, find.text('Chờ Wi-Fi để tải gói Chuẩn'));
     await _tap(tester, find.text('Để sau'));
+    expect(_downloads.calls, ['cancelRequest']);
     expect(find.text('Chưa có giọng đọc'), findsOneWidget);
   });
 
-  testWidgets('Thư viện hiện tiến trình tải và ẩn chip khi đã có giọng', (
-    tester,
-  ) async {
-    final controller = FakeVoicePackController(
-      const VoicePackDownloading(VoicePack.standard, 0.129),
-    );
-    await pumpApp(
+  testWidgets('dung lượng và số giọng lấy từ manifest', (tester) async {
+    await _open(
       tester,
-      overrides: [voicePackStatusProvider.overrideWith(() => controller)],
+      network: NetworkType.mobile,
+      loadManifest: () async => ModelManifest([
+        ModelPackage.fromJson({
+          'id': VoicePack.standard.modelId,
+          'version': '1',
+          'url': 'https://example.com/a.zip',
+          'sha256': '0' * 64,
+          'size': 108200000,
+          'voices': [
+            for (var i = 0; i < 27; i++) {'id': 'v$i'},
+          ],
+        }),
+      ]),
     );
-    expect(find.text('Đang tải giọng đọc 12%'), findsOneWidget);
-
-    controller.change(const VoicePackReady());
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Đang tải'), findsNothing);
-    expect(find.text('Chưa có giọng đọc'), findsNothing);
+    expect(find.text('~109 MB'), findsOneWidget);
+    expect(find.text('27 giọng'), findsOneWidget);
+    expect(find.text('~25 MB'), findsOneWidget);
+    await _tap(tester, find.text('Tải gói Chuẩn · 109 MB'));
+    expect(find.text('Tải khoảng 109MB qua 4G?'), findsOneWidget);
   });
 
   for (final brightness in Brightness.values) {
@@ -262,6 +301,11 @@ void main() {
       await expectLater(tester, meetsGuideline(textContrastGuideline));
       await _tap(tester, find.text('Chờ Wi-Fi'));
       await expectLater(tester, meetsGuideline(textContrastGuideline));
+      for (final status in _libraryStatuses) {
+        _downloads.change(status);
+        await settle(tester);
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+      }
     });
 
     testWidgets('màn hẹp, chữ gấp đôi, nền ${brightness.name}: không tràn', (
@@ -285,6 +329,12 @@ void main() {
       await check('cảnh báo 4G');
       await _tap(tester, find.text('Chờ Wi-Fi'));
       await check('Thư viện');
+      for (final status in _libraryStatuses) {
+        _downloads.change(status);
+        // Thẻ đang cài có hoạt ảnh lặp vô hạn.
+        await settle(tester);
+        await check('$status');
+      }
     });
   }
 }

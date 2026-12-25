@@ -26,7 +26,7 @@ abstract interface class NetworkMonitor {
   Stream<NetworkType> get changes;
 }
 
-class _DeviceNetworkMonitor implements NetworkMonitor {
+class DeviceNetworkMonitor implements NetworkMonitor {
   final _connectivity = Connectivity();
 
   @override
@@ -44,7 +44,7 @@ class _DeviceNetworkMonitor implements NetworkMonitor {
 }
 
 final networkMonitorProvider = Provider<NetworkMonitor>(
-  (ref) => _DeviceNetworkMonitor(),
+  (ref) => DeviceNetworkMonitor(),
 );
 
 /// Loại mạng để hiển thị, cập nhật khi mạng đổi. Trước khi tải phải hỏi lại

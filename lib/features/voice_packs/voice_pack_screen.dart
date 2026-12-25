@@ -8,6 +8,8 @@ import '../../app/theme/app_theme_extensions.dart';
 import '../../app/ui_preferences.dart';
 import '../../core/device/device_memory.dart';
 import '../../core/device/network.dart';
+import '../../core/device/notification_permission.dart';
+import '../../core/models/model_manifest.dart';
 import '../../core/models/voice_pack_status.dart';
 import '../../domain/voice_pack.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -40,34 +42,51 @@ class _VoicePackScreenState extends ConsumerState<VoicePackScreen> {
       // Hỏi lại lúc bấm vì mạng có thể vừa đổi.
       final network = await ref.read(networkMonitorProvider).current();
       if (!mounted) return;
-      var wifiOnly = false;
+      // Chưa có mạng hoặc không rõ loại mạng thì chưa ai đồng ý dùng dữ liệu di
+      // động, nên chỉ tải khi có Wi-Fi.
+      var allowMobile = false;
       if (network == NetworkType.mobile) {
         final l10n = AppLocalizations.of(context);
         final choice = await showChoiceDialog(
           context,
           icon: Icons.signal_cellular_alt,
-          title: l10n.voicePackMobileDialogTitle(pack.sizeMb),
+          title: l10n.voicePackMobileDialogTitle(_info(pack).sizeMb),
           message: l10n.voicePackMobileDialogMessage,
-          primary: (label: l10n.voicePackMobileDialogWait, value: true),
-          secondary: (label: l10n.voicePackMobileDialogNow, value: false),
+          primary: (label: l10n.voicePackMobileDialogWait, value: false),
+          secondary: (label: l10n.voicePackMobileDialogNow, value: true),
         );
         if (choice == null || !mounted) return;
-        wifiOnly = choice;
+        allowMobile = choice;
       }
-      ref
-          .read(voicePackStatusProvider.notifier)
-          .request(pack, wifiOnly: wifiOnly);
+      final downloads = ref.read(voicePackDownloadsProvider);
+      final askPermission = ref.read(requestNotificationPermissionProvider);
       context.go(AppRoutes.library);
+      // Từ chối thông báo thì vẫn tải, chỉ không thấy tiến trình ngoài app.
+      await (
+        downloads.request(pack, allowMobile: allowMobile),
+        askPermission(),
+      ).wait;
     } finally {
       _starting = false;
     }
   }
 
+  /// Số của manifest, hoặc số ghi sẵn khi chưa đọc được.
+  ({int sizeMb, int voiceCount}) _info(VoicePack pack) {
+    final package = ref.read(modelManifestProvider).value?.find(pack.modelId);
+    return package == null
+        ? (sizeMb: pack.sizeMb, voiceCount: pack.voiceCount)
+        : (
+            sizeMb: (package.size / bytesPerMb).ceil(),
+            voiceCount: package.voiceIds.length,
+          );
+  }
+
   Future<void> _postpone() async {
-    ref.read(voicePackStatusProvider.notifier).cancelRequest();
+    final canceled = ref.read(voicePackDownloadsProvider).cancelRequest();
     final saved = ref.read(uiPreferencesProvider).postponeVoicePack();
     context.go(AppRoutes.library);
-    await saved;
+    await (canceled, saved).wait;
   }
 
   Future<void> _toggleSample(VoicePack pack) async {
@@ -84,6 +103,7 @@ class _VoicePackScreenState extends ConsumerState<VoicePackScreen> {
       ref.watch(deviceRamMbProvider).value,
     );
     final playing = ref.watch(samplePlaybackProvider);
+    ref.watch(modelManifestProvider);
     return DecoratedBox(
       decoration: BoxDecoration(gradient: AppBackgrounds.of(context).purple),
       child: Scaffold(
@@ -122,6 +142,7 @@ class _VoicePackScreenState extends ConsumerState<VoicePackScreen> {
               for (final pack in VoicePack.values) ...[
                 _PackCard(
                   pack: pack,
+                  info: _info(pack),
                   selected: pack == _selected,
                   recommended: pack == recommended,
                   playing: pack == playing,
@@ -150,7 +171,7 @@ class _VoicePackScreenState extends ConsumerState<VoicePackScreen> {
               AppButton(
                 label: l10n.voicePackDownload(
                   _selected.name(l10n),
-                  _selected.sizeMb,
+                  _info(_selected).sizeMb,
                 ),
                 icon: Icons.download_outlined,
                 size: AppButtonSize.large,
@@ -173,6 +194,7 @@ class _VoicePackScreenState extends ConsumerState<VoicePackScreen> {
 class _PackCard extends StatelessWidget {
   const _PackCard({
     required this.pack,
+    required this.info,
     required this.selected,
     required this.recommended,
     required this.playing,
@@ -181,6 +203,7 @@ class _PackCard extends StatelessWidget {
   });
 
   final VoicePack pack;
+  final ({int sizeMb, int voiceCount}) info;
   final bool selected;
   final bool recommended;
   final bool playing;
@@ -279,8 +302,8 @@ class _PackCard extends StatelessWidget {
                           runSpacing: 6,
                           children: [
                             for (final label in [
-                              l10n.voicePackSize(pack.sizeMb),
-                              l10n.voicePackVoices(pack.voiceCount),
+                              l10n.voicePackSize(info.sizeMb),
+                              l10n.voicePackVoices(info.voiceCount),
                               pack.accentLabel(l10n),
                             ])
                               _Pill(

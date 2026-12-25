@@ -4,6 +4,7 @@ import 'package:listening_studio/app/ui_preferences.dart';
 import 'package:listening_studio/core/audio/asset_player.dart';
 import 'package:listening_studio/core/device/network.dart';
 import 'package:listening_studio/core/models/voice_pack_status.dart';
+import 'package:listening_studio/domain/voice_pack.dart';
 
 class FakeUiPreferences implements UiPreferences {
   FakeUiPreferences({this.voicePackPostponed = false});
@@ -69,14 +70,40 @@ class FakeAssetPlayer implements AssetPlayer {
   }
 }
 
-/// Đặt sẵn tình trạng gói giọng, và đổi được giữa test.
-class FakeVoicePackController extends VoicePackController {
-  FakeVoicePackController([this._initial = const VoicePackMissing()]);
-
-  final VoicePackStatus _initial;
+/// Trình tải giả: ghi lại lời gọi, tình trạng do test đặt bằng [change].
+class FakeVoicePackDownloads implements VoicePackDownloads {
+  FakeVoicePackDownloads([this.status = const VoicePackMissing()]);
 
   @override
-  VoicePackStatus build() => _initial;
+  VoicePackStatus status;
 
-  void change(VoicePackStatus status) => state = status;
+  final _changes = StreamController<VoicePackStatus>.broadcast();
+  final requests = <({VoicePack pack, bool allowMobile})>[];
+  final calls = <String>[];
+
+  void change(VoicePackStatus value) => _changes.add(status = value);
+
+  @override
+  Stream<VoicePackStatus> get changes => _changes.stream;
+
+  @override
+  Future<void> request(VoicePack pack, {required bool allowMobile}) async {
+    requests.add((pack: pack, allowMobile: allowMobile));
+    change(VoicePackQueued(pack));
+  }
+
+  @override
+  Future<void> cancelRequest() async {
+    calls.add('cancelRequest');
+    change(const VoicePackMissing());
+  }
+
+  @override
+  Future<void> pause() async => calls.add('pause');
+
+  @override
+  Future<void> resume() async => calls.add('resume');
+
+  @override
+  Future<void> retry() async => calls.add('retry');
 }
