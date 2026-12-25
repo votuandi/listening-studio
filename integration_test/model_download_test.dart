@@ -190,5 +190,38 @@ void main() {
       isEmpty,
       reason: 'không còn tệp nào của lần tải hỏng',
     );
+    // Một lần đứt rồi tải tiếp, không tải lại gói lần nữa.
+    expect(server.offsets, hasLength(2));
+  });
+
+  testWidgets('hệ thống đã bỏ tác vụ đang tải: mở lại app thì tải lại', (
+    tester,
+  ) async {
+    final server = await _ModelServer.start(archive);
+    final package = (await fetchModelManifest(server.manifest))
+        .find(VoicePack.standard.modelId)!;
+    const taskId = 'lost-task';
+    final task = DownloadTask(taskId: taskId, url: '${package.url}');
+    await FileDownloader().database.updateRecord(
+      TaskRecord(task, TaskStatus.running, 0.4, package.size),
+    );
+    final store = ModelStore(root, const NativeDeviceStorage());
+    await store.prepare();
+    store.writeRequest(
+      DownloadRequest(
+        VoicePack.standard,
+        allowMobile: false,
+        progress: 0.4,
+        package: package,
+        taskId: taskId,
+      ),
+    );
+
+    final (_, service) = await openService(server);
+    await openApp(tester, downloads: service);
+    await waitFor(tester, find.text('Đã sẵn sàng 28 giọng đọc'));
+    expect(server.offsets.first, 0);
+    expect(server.offsets, hasLength(2));
+    expect(await FileDownloader().database.recordForId(taskId), isNull);
   });
 }

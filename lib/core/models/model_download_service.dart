@@ -250,6 +250,9 @@ class ModelDownloadService implements VoicePackDownloads {
     if (request == null || update.taskId != request.taskId) return;
     // Sự kiện đến muộn không được kéo lùi việc cài.
     if (_phase == _Phase.installing) return;
+    // Chỉ lỗi kết nối mới còn tác vụ để chạy tiếp; các lỗi khác chờ giáo viên bấm
+    // thử lại.
+    if (_phase == _Phase.failed && _error != VoicePackError.connection) return;
     switch (update) {
       case TransferProgress(:final progress, :final timeRemaining):
         _phase = _Phase.running;
