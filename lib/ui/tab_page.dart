@@ -10,6 +10,7 @@ class TabPage extends StatelessWidget {
     required this.background,
     required this.body,
     this.eyebrow,
+    this.banner,
     super.key,
   });
 
@@ -18,6 +19,9 @@ class TabPage extends StatelessWidget {
   /// Dòng nhỏ phía trên tiêu đề; có dòng này thì tiêu đề dùng cỡ lớn nhất.
   final String? eyebrow;
   final LinearGradient background;
+
+  /// Thông báo nằm giữa tiêu đề và nội dung.
+  final Widget? banner;
 
   /// Nội dung ngắn được căn giữa phần còn lại của màn hình.
   final Widget body;
@@ -61,6 +65,13 @@ class TabPage extends StatelessWidget {
               ),
             ),
           ),
+          if (banner case final banner?)
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.screen,
+              ),
+              sliver: SliverToBoxAdapter(child: banner),
+            ),
           SliverFillRemaining(
             hasScrollBody: false,
             child: Padding(

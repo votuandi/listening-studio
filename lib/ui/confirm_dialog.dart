@@ -17,34 +17,103 @@ Future<bool> showConfirmDialog(
 }) async {
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (context) => _ConfirmDialog(
-      title: title,
-      message: message,
-      confirmLabel: confirmLabel,
-      cancelLabel: cancelLabel ?? AppLocalizations.of(context).actionCancel,
-      icon: icon,
-      destructive: destructive,
-    ),
+    builder: (context) {
+      final scheme = Theme.of(context).colorScheme;
+      return _MessageDialog(
+        title: title,
+        message: message,
+        icon: icon,
+        iconBackground: destructive
+            ? scheme.errorContainer
+            : scheme.primaryContainer,
+        iconColor: destructive ? scheme.error : scheme.primary,
+        actions: Row(
+          spacing: AppSpacing.sm,
+          children: [
+            Expanded(
+              child: AppButton(
+                label: cancelLabel ?? AppLocalizations.of(context).actionCancel,
+                variant: AppButtonVariant.outline,
+                size: AppButtonSize.medium,
+                onPressed: () => Navigator.of(context).pop(false),
+              ),
+            ),
+            Expanded(
+              child: AppButton(
+                label: confirmLabel,
+                variant: destructive
+                    ? AppButtonVariant.danger
+                    : AppButtonVariant.primary,
+                size: AppButtonSize.medium,
+                onPressed: () => Navigator.of(context).pop(true),
+              ),
+            ),
+          ],
+        ),
+      );
+    },
   );
   return confirmed ?? false;
 }
 
-class _ConfirmDialog extends StatelessWidget {
-  const _ConfirmDialog({
+/// Hỏi chọn một trong hai cách làm, nút xếp dọc. Trả về giá trị của nút được
+/// bấm, hoặc `null` khi đóng hộp thoại mà không chọn.
+Future<T?> showChoiceDialog<T extends Object>(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required ({String label, T value}) primary,
+  required ({String label, T value}) secondary,
+  IconData? icon,
+}) {
+  return showDialog<T>(
+    context: context,
+    builder: (context) {
+      final scheme = Theme.of(context).colorScheme;
+      return _MessageDialog(
+        title: title,
+        message: message,
+        icon: icon,
+        iconBackground: scheme.secondaryContainer,
+        iconColor: scheme.onSecondaryContainer,
+        actions: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.sm,
+          children: [
+            AppButton(
+              label: primary.label,
+              size: AppButtonSize.medium,
+              onPressed: () => Navigator.of(context).pop(primary.value),
+            ),
+            AppButton(
+              label: secondary.label,
+              variant: AppButtonVariant.outline,
+              size: AppButtonSize.medium,
+              onPressed: () => Navigator.of(context).pop(secondary.value),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+class _MessageDialog extends StatelessWidget {
+  const _MessageDialog({
     required this.title,
     required this.message,
-    required this.confirmLabel,
-    required this.cancelLabel,
     required this.icon,
-    required this.destructive,
+    required this.iconBackground,
+    required this.iconColor,
+    required this.actions,
   });
 
   final String title;
   final String message;
-  final String confirmLabel;
-  final String cancelLabel;
   final IconData? icon;
-  final bool destructive;
+  final Color iconBackground;
+  final Color iconColor;
+  final Widget actions;
 
   @override
   Widget build(BuildContext context) {
@@ -63,17 +132,12 @@ class _ConfirmDialog extends StatelessWidget {
           if (icon != null)
             DecoratedBox(
               decoration: BoxDecoration(
-                color: destructive
-                    ? scheme.errorContainer
-                    : scheme.primaryContainer,
+                color: iconBackground,
                 borderRadius: BorderRadius.circular(AppRadius.button),
               ),
               child: SizedBox.square(
                 dimension: 56,
-                child: Icon(
-                  icon,
-                  color: destructive ? scheme.error : scheme.primary,
-                ),
+                child: Icon(icon, color: iconColor),
               ),
             ),
           Text(title, style: theme.textTheme.titleLarge),
@@ -89,29 +153,7 @@ class _ConfirmDialog extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          Row(
-            spacing: AppSpacing.sm,
-            children: [
-              Expanded(
-                child: AppButton(
-                  label: cancelLabel,
-                  variant: AppButtonVariant.outline,
-                  size: AppButtonSize.medium,
-                  onPressed: () => Navigator.of(context).pop(false),
-                ),
-              ),
-              Expanded(
-                child: AppButton(
-                  label: confirmLabel,
-                  variant: destructive
-                      ? AppButtonVariant.danger
-                      : AppButtonVariant.primary,
-                  size: AppButtonSize.medium,
-                  onPressed: () => Navigator.of(context).pop(true),
-                ),
-              ),
-            ],
-          ),
+          actions,
         ],
       ),
     );

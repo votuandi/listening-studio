@@ -193,4 +193,158 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get devDatabaseErrorMessage => 'Thử lại hoặc cài lại bản dev.';
+
+  @override
+  String get onboardingSkip => 'Bỏ qua';
+
+  @override
+  String get onboardingNext => 'Tiếp tục';
+
+  @override
+  String onboardingStep(int step, int total) {
+    return 'Bước $step trên $total';
+  }
+
+  @override
+  String get onboardingCreateTitle => 'Tạo bài nghe tiếng Anh trong 1 phút';
+
+  @override
+  String get onboardingCreateMessage =>
+      'Gõ hoặc import đoạn văn, hội thoại 2–4 người. App đọc bằng giọng AI chạy ngay trên máy, không cần mạng.';
+
+  @override
+  String get onboardingExamTitle => 'Đúng cấu trúc đề thi của bạn';
+
+  @override
+  String get onboardingExamMessage =>
+      'Chỉnh tốc độ, khoảng nghỉ và số lần phát, rồi xuất file âm thanh kèm transcript để dùng trên lớp.';
+
+  @override
+  String get onboardingSampleLineA => 'Good morning! How can I help you?';
+
+  @override
+  String get onboardingSampleLineB => 'I\'d like to book a room, please.';
+
+  @override
+  String get onboardingSampleRepeat => 'Phát 2 lần';
+
+  @override
+  String get onboardingSamplePause => 'Nghỉ 5 giây giữa các câu';
+
+  @override
+  String get onboardingSampleExport => 'MP3 và transcript';
+
+  @override
+  String get voicePackTitle => 'Chọn gói giọng đọc';
+
+  @override
+  String get voicePackSubtitle => 'Có thể đổi sau trong Cài đặt';
+
+  @override
+  String get voicePackSubtitleOnboarding =>
+      'Bước 3/3 · có thể đổi sau trong Cài đặt';
+
+  @override
+  String get voicePackStandard => 'Chuẩn';
+
+  @override
+  String get voicePackStandardMessage =>
+      'Giọng tự nhiên, rõ chữ. Hợp cho đề thi Cambridge, IELTS.';
+
+  @override
+  String get voicePackLight => 'Nhẹ';
+
+  @override
+  String get voicePackLightMessage => 'Tải nhanh, chạy mượt trên máy RAM thấp.';
+
+  @override
+  String voicePackSize(int size) {
+    return '~$size MB';
+  }
+
+  @override
+  String voicePackVoices(int count) {
+    return '$count giọng';
+  }
+
+  @override
+  String get voicePackAccentUs => 'Mỹ';
+
+  @override
+  String get voicePackAccentBoth => 'Mỹ + Anh';
+
+  @override
+  String get voicePackRecommended => 'Đề xuất cho máy của bạn';
+
+  @override
+  String get voicePackPlaySample => 'Nghe mẫu';
+
+  @override
+  String get voicePackStopSample => 'Dừng';
+
+  @override
+  String get voicePackSampleFailed => 'Không phát được câu mẫu';
+
+  @override
+  String get voicePackWifiTitle => 'Đang dùng Wi-Fi.';
+
+  @override
+  String get voicePackMobileTitle => 'Đang dùng dữ liệu di động.';
+
+  @override
+  String get voicePackOfflineTitle => 'Chưa có mạng.';
+
+  @override
+  String get voicePackNetworkMessage =>
+      'Gói giọng chỉ tải một lần, sau đó app chạy hoàn toàn offline.';
+
+  @override
+  String voicePackDownload(String pack, int size) {
+    return 'Tải gói $pack · $size MB';
+  }
+
+  @override
+  String get voicePackLater => 'Để sau';
+
+  @override
+  String voicePackMobileDialogTitle(int size) {
+    return 'Tải khoảng ${size}MB qua 4G?';
+  }
+
+  @override
+  String get voicePackMobileDialogMessage =>
+      'Bạn đang dùng dữ liệu di động. Có thể chờ Wi-Fi để tải miễn phí.';
+
+  @override
+  String get voicePackMobileDialogWait => 'Chờ Wi-Fi';
+
+  @override
+  String get voicePackMobileDialogNow => 'Tải ngay';
+
+  @override
+  String get voicePackMissing => 'Chưa có giọng đọc';
+
+  @override
+  String get voicePackMissingAction => 'Tải ngay';
+
+  @override
+  String voicePackQueued(String pack) {
+    return 'Đang chờ tải gói $pack';
+  }
+
+  @override
+  String voicePackQueuedWifi(String pack) {
+    return 'Chờ Wi-Fi để tải gói $pack';
+  }
+
+  @override
+  String voicePackDownloading(int percent) {
+    return 'Đang tải giọng đọc $percent%';
+  }
+
+  @override
+  String get devOpenChoice => 'Mở hộp thoại hai lựa chọn';
+
+  @override
+  String get devSampleSecondary => 'Lựa chọn khác';
 }

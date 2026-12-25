@@ -47,10 +47,14 @@ void main() {
     await tester.tap(find.byTooltip('Đóng'));
     await tester.pumpAndSettle();
 
-    for (final label in ['Mở hộp thoại xác nhận', 'Mở hộp thoại xoá']) {
+    for (final (label, close) in [
+      ('Mở hộp thoại xác nhận', 'Huỷ'),
+      ('Mở hộp thoại xoá', 'Huỷ'),
+      ('Mở hộp thoại hai lựa chọn', 'Lựa chọn khác'),
+    ]) {
       await tapVisible(tester, label);
       expect(find.byType(AlertDialog), findsOneWidget, reason: label);
-      await tester.tap(find.text('Huỷ'));
+      await tester.tap(find.text(close));
       await tester.pumpAndSettle();
     }
 

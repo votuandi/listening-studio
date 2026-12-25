@@ -116,6 +116,18 @@ class ComponentsScreen extends StatelessWidget {
                   ),
                 ),
                 AppButton(
+                  label: l10n.devOpenChoice,
+                  variant: AppButtonVariant.outline,
+                  onPressed: () => showChoiceDialog(
+                    context,
+                    title: l10n.devSampleTitle,
+                    message: l10n.devSampleMessage,
+                    primary: (label: l10n.devSampleConfirm, value: true),
+                    secondary: (label: l10n.devSampleSecondary, value: false),
+                    icon: Icons.info_outline,
+                  ),
+                ),
+                AppButton(
                   label: l10n.devOpenToast,
                   variant: AppButtonVariant.outline,
                   onPressed: () => showAppToast(context, l10n.devSampleToast),

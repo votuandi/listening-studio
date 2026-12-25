@@ -444,6 +444,270 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Thử lại hoặc cài lại bản dev.'**
   String get devDatabaseErrorMessage;
+
+  /// Nút bỏ qua phần giới thiệu để tới màn chọn gói giọng
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ qua'**
+  String get onboardingSkip;
+
+  /// Nút sang bước giới thiệu tiếp theo
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếp tục'**
+  String get onboardingNext;
+
+  /// Nhãn trợ năng của dãy chấm chỉ bước
+  ///
+  /// In vi, this message translates to:
+  /// **'Bước {step} trên {total}'**
+  String onboardingStep(int step, int total);
+
+  /// Tiêu đề màn giới thiệu 1
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo bài nghe tiếng Anh trong 1 phút'**
+  String get onboardingCreateTitle;
+
+  /// Mô tả màn giới thiệu 1
+  ///
+  /// In vi, this message translates to:
+  /// **'Gõ hoặc import đoạn văn, hội thoại 2–4 người. App đọc bằng giọng AI chạy ngay trên máy, không cần mạng.'**
+  String get onboardingCreateMessage;
+
+  /// Tiêu đề màn giới thiệu 2
+  ///
+  /// In vi, this message translates to:
+  /// **'Đúng cấu trúc đề thi của bạn'**
+  String get onboardingExamTitle;
+
+  /// Mô tả màn giới thiệu 2
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉnh tốc độ, khoảng nghỉ và số lần phát, rồi xuất file âm thanh kèm transcript để dùng trên lớp.'**
+  String get onboardingExamMessage;
+
+  /// Câu thoại trong hình minh hoạ, giữ tiếng Anh
+  ///
+  /// In vi, this message translates to:
+  /// **'Good morning! How can I help you?'**
+  String get onboardingSampleLineA;
+
+  /// Câu thoại trong hình minh hoạ, giữ tiếng Anh
+  ///
+  /// In vi, this message translates to:
+  /// **'I\'d like to book a room, please.'**
+  String get onboardingSampleLineB;
+
+  /// Thẻ trong hình minh hoạ màn giới thiệu 2
+  ///
+  /// In vi, this message translates to:
+  /// **'Phát 2 lần'**
+  String get onboardingSampleRepeat;
+
+  /// Thẻ trong hình minh hoạ màn giới thiệu 2
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghỉ 5 giây giữa các câu'**
+  String get onboardingSamplePause;
+
+  /// Thẻ trong hình minh hoạ màn giới thiệu 2
+  ///
+  /// In vi, this message translates to:
+  /// **'MP3 và transcript'**
+  String get onboardingSampleExport;
+
+  /// Tiêu đề màn chọn gói giọng
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn gói giọng đọc'**
+  String get voicePackTitle;
+
+  /// Dòng dưới tiêu đề màn chọn gói khi mở từ Thư viện
+  ///
+  /// In vi, this message translates to:
+  /// **'Có thể đổi sau trong Cài đặt'**
+  String get voicePackSubtitle;
+
+  /// Dòng dưới tiêu đề màn chọn gói trong lần mở đầu
+  ///
+  /// In vi, this message translates to:
+  /// **'Bước 3/3 · có thể đổi sau trong Cài đặt'**
+  String get voicePackSubtitleOnboarding;
+
+  /// Tên gói giọng Kokoro
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuẩn'**
+  String get voicePackStandard;
+
+  /// Mô tả gói Chuẩn
+  ///
+  /// In vi, this message translates to:
+  /// **'Giọng tự nhiên, rõ chữ. Hợp cho đề thi Cambridge, IELTS.'**
+  String get voicePackStandardMessage;
+
+  /// Tên gói giọng Kitten
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhẹ'**
+  String get voicePackLight;
+
+  /// Mô tả gói Nhẹ
+  ///
+  /// In vi, this message translates to:
+  /// **'Tải nhanh, chạy mượt trên máy RAM thấp.'**
+  String get voicePackLightMessage;
+
+  /// Dung lượng gói giọng
+  ///
+  /// In vi, this message translates to:
+  /// **'~{size} MB'**
+  String voicePackSize(int size);
+
+  /// Số giọng trong gói
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} giọng'**
+  String voicePackVoices(int count);
+
+  /// Gói chỉ có giọng Anh-Mỹ
+  ///
+  /// In vi, this message translates to:
+  /// **'Mỹ'**
+  String get voicePackAccentUs;
+
+  /// Gói có giọng Anh-Mỹ và Anh-Anh
+  ///
+  /// In vi, this message translates to:
+  /// **'Mỹ + Anh'**
+  String get voicePackAccentBoth;
+
+  /// Nhãn trên gói Nhẹ khi máy có ít RAM
+  ///
+  /// In vi, this message translates to:
+  /// **'Đề xuất cho máy của bạn'**
+  String get voicePackRecommended;
+
+  /// Nút phát câu mẫu của gói giọng
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghe mẫu'**
+  String get voicePackPlaySample;
+
+  /// Nút dừng câu mẫu đang phát
+  ///
+  /// In vi, this message translates to:
+  /// **'Dừng'**
+  String get voicePackStopSample;
+
+  /// Thông báo khi phát câu mẫu bị lỗi
+  ///
+  /// In vi, this message translates to:
+  /// **'Không phát được câu mẫu'**
+  String get voicePackSampleFailed;
+
+  /// Phần in đậm của ô thông tin mạng
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang dùng Wi-Fi.'**
+  String get voicePackWifiTitle;
+
+  /// Phần in đậm của ô thông tin mạng
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang dùng dữ liệu di động.'**
+  String get voicePackMobileTitle;
+
+  /// Phần in đậm của ô thông tin mạng
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có mạng.'**
+  String get voicePackOfflineTitle;
+
+  /// Nội dung ô thông tin mạng
+  ///
+  /// In vi, this message translates to:
+  /// **'Gói giọng chỉ tải một lần, sau đó app chạy hoàn toàn offline.'**
+  String get voicePackNetworkMessage;
+
+  /// Nút tải gói đang chọn
+  ///
+  /// In vi, this message translates to:
+  /// **'Tải gói {pack} · {size} MB'**
+  String voicePackDownload(String pack, int size);
+
+  /// Nút bỏ qua bước tải gói giọng
+  ///
+  /// In vi, this message translates to:
+  /// **'Để sau'**
+  String get voicePackLater;
+
+  /// Tiêu đề cảnh báo khi tải bằng dữ liệu di động
+  ///
+  /// In vi, this message translates to:
+  /// **'Tải khoảng {size}MB qua 4G?'**
+  String voicePackMobileDialogTitle(int size);
+
+  /// Nội dung cảnh báo khi tải bằng dữ liệu di động
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đang dùng dữ liệu di động. Có thể chờ Wi-Fi để tải miễn phí.'**
+  String get voicePackMobileDialogMessage;
+
+  /// Nút chờ có Wi-Fi rồi mới tải
+  ///
+  /// In vi, this message translates to:
+  /// **'Chờ Wi-Fi'**
+  String get voicePackMobileDialogWait;
+
+  /// Nút tải luôn bằng dữ liệu di động
+  ///
+  /// In vi, this message translates to:
+  /// **'Tải ngay'**
+  String get voicePackMobileDialogNow;
+
+  /// Banner ở Thư viện khi chưa có gói giọng
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có giọng đọc'**
+  String get voicePackMissing;
+
+  /// Hành động trong banner chưa có giọng đọc
+  ///
+  /// In vi, this message translates to:
+  /// **'Tải ngay'**
+  String get voicePackMissingAction;
+
+  /// Chip ở Thư viện khi đã chọn tải nhưng chưa bắt đầu
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang chờ tải gói {pack}'**
+  String voicePackQueued(String pack);
+
+  /// Chip ở Thư viện khi chờ Wi-Fi
+  ///
+  /// In vi, this message translates to:
+  /// **'Chờ Wi-Fi để tải gói {pack}'**
+  String voicePackQueuedWifi(String pack);
+
+  /// Chip tiến trình tải ở Thư viện
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tải giọng đọc {percent}%'**
+  String voicePackDownloading(int percent);
+
+  /// Nút mở mẫu
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở hộp thoại hai lựa chọn'**
+  String get devOpenChoice;
+
+  /// Nút dùng trong các mẫu
+  ///
+  /// In vi, this message translates to:
+  /// **'Lựa chọn khác'**
+  String get devSampleSecondary;
 }
 
 class _AppLocalizationsDelegate

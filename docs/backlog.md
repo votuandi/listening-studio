@@ -41,6 +41,10 @@ Mục tiêu: có số liệu thật để chốt model TTS và license trước 
 Mục tiêu: app tải được model về, đọc được một câu bất kỳ bằng mọi giọng, và không làm đơ UI.
 
 - [ ] [US-06](stories/US-06.md) Onboarding lần đầu và chọn gói giọng đọc (3 SP, Must)
+  - Giới thiệu, màn chọn gói, nghe mẫu, cảnh báo 4G và banner ở Thư viện đã có. Còn nợ kiểm trên máy Android thật (nhãn đề xuất ở máy RAM 3 GB, cảnh báo khi dùng SIM) và iOS (`before_release`).
+  - Bấm tải mới chỉ ghi nhận yêu cầu, chưa tải gì. US-07 nối trình tải vào `VoicePackController` (`lib/core/models/voice_pack_status.dart`): chạy tiến trình cho chip "Đang tải giọng đọc 12%", báo đã có gói, và giữ yêu cầu qua lần mở app. Đến lúc đó, đã chọn tải mà chưa có gói thì lần mở sau vẫn hiện giới thiệu, đúng theo AC1.
+  - "Bỏ qua" ở phần giới thiệu dẫn tới màn chọn gói. Link "Dùng giọng hệ thống" trong mockup O02 để lại cho US-37.
+  - Cần chủ dự án xem: gói Chuẩn ghi 90 MB theo story, còn gói thử ở US-01 nén 109 MB, nên US-07 phải bỏ bớt giọng hoặc sửa số; chữ và hình của màn giới thiệu 2 do agent soạn vì mockup chỉ có màn 1.
 - [ ] [US-07](stories/US-07.md) Download manager cho model (5 SP, Must)
 - [ ] [US-08](stories/US-08.md) TTS Engine service (isolate, queue, huỷ) (5 SP, Must)
 - [ ] [US-09](stories/US-09.md) Màn Giọng đọc: danh sách và nghe thử (3 SP, Must)

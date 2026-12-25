@@ -1,27 +1,49 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/models/voice_pack_status.dart';
 import '../features/dev/components_screen.dart';
 import '../features/dev/database_screen.dart';
 import '../features/library/library_screen.dart';
+import '../features/onboarding/onboarding_screen.dart';
 import '../features/settings/settings_screen.dart';
+import '../features/voice_packs/voice_pack_screen.dart';
 import '../features/voices/voices_screen.dart';
 import 'app_shell.dart';
 import 'flavor.dart';
+import 'ui_preferences.dart';
 
 abstract final class AppRoutes {
   static const library = '/library';
   static const voices = '/voices';
   static const settings = '/settings';
 
+  /// Giới thiệu lần đầu; màn chọn gói mở tiếp từ đây là bước cuối của nó.
+  static const onboarding = '/onboarding';
+  static const onboardingVoicePacks = '/onboarding/voice-packs';
+
+  /// Màn chọn gói mở lại từ Thư viện.
+  static const voicePacks = '/voice-packs';
+
   /// Hai trang dưới chỉ có ở flavor dev.
   static const devComponents = '/dev/components';
   static const devDatabase = '/dev/db';
 }
 
+/// Giới thiệu hiện khi máy chưa có gói giọng và giáo viên chưa bấm "Để sau";
+/// lần mở đầu tiên luôn thoả cả hai.
+final showOnboardingProvider = Provider<bool>(
+  (ref) =>
+      ref.watch(voicePackStatusProvider) is! VoicePackReady &&
+      !ref.watch(uiPreferencesProvider).voicePackPostponed,
+);
+
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
-    initialLocation: AppRoutes.library,
+    // Chỉ xét lúc mở app: tải xong hay bấm "Để sau" không được dựng lại router.
+    initialLocation: ref.read(showOnboardingProvider)
+        ? AppRoutes.onboarding
+        : AppRoutes.library,
     // Đường dẫn không tồn tại thì về Thư viện thay cho trang lỗi tiếng Anh.
     onException: (context, state, router) => router.go(AppRoutes.library),
     routes: [
@@ -54,6 +76,21 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: AppRoutes.onboarding,
+        builder: (context, state) => const OnboardingScreen(),
+        routes: [
+          GoRoute(
+            path: 'voice-packs',
+            builder: (context, state) =>
+                const VoicePackScreen(isOnboarding: true),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: AppRoutes.voicePacks,
+        builder: (context, state) => const VoicePackScreen(),
       ),
       if (ref.watch(flavorProvider) == Flavor.dev) ...[
         GoRoute(

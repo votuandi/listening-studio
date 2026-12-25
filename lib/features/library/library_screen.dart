@@ -4,6 +4,7 @@ import '../../app/theme/app_theme_extensions.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/empty_state.dart';
 import '../../ui/tab_page.dart';
+import '../voice_packs/voice_pack_banner.dart';
 
 /// Tab Thư viện. US-11 thêm danh sách bài và nút tạo bài.
 class LibraryScreen extends StatelessWidget {
@@ -16,6 +17,7 @@ class LibraryScreen extends StatelessWidget {
       eyebrow: l10n.libraryGreeting,
       title: l10n.libraryTitle,
       background: AppBackgrounds.of(context).orange,
+      banner: const VoicePackBanner(),
       body: EmptyState(
         icon: Icons.headphones_outlined,
         title: l10n.libraryEmptyTitle,
