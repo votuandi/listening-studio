@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
 import 'package:listening_studio/app/app.dart';
 import 'package:listening_studio/app/ui_preferences.dart';
 import 'package:listening_studio/core/device/notification_permission.dart';
@@ -14,6 +15,23 @@ import 'package:listening_studio/data/database.dart';
 import 'package:listening_studio/data/providers.dart';
 import 'package:listening_studio/domain/voice_pack.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// Gọi đầu tiên trong `main` của mọi tệp, trước `testWidgets`. Mặc định của
+/// integration test là không giới hạn, một test treo sẽ giữ máy ảo mãi.
+void initIntegrationTest() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized().defaultTestTimeout =
+      const Timeout(Duration(minutes: 3));
+}
+
+/// Gỡ app khỏi màn hình rồi mới đóng DB. Đóng khi app còn mở sẽ treo:
+/// Riverpod tạm dừng stream của màn bị che, còn Drift chờ mọi nơi nghe stream
+/// nhận được tín hiệu đóng.
+Future<void> closeApp(WidgetTester tester) async {
+  final container = ProviderScope.containerOf(tester.element(find.byType(App)));
+  final db = container.read(appDatabaseProvider);
+  await tester.pumpWidget(const SizedBox.shrink());
+  await db.close();
+}
 
 /// Mở app cho một integration test với DB trong bộ nhớ, hoặc với
 /// [openConnection]. Gọi lần nữa là khởi động lại app: trạng thái cũ bị bỏ và
@@ -28,7 +46,6 @@ Future<void> openApp(
 }) async {
   await tester.pumpWidget(const SizedBox.shrink());
   final db = AppDatabase(openConnection());
-  addTearDown(db.close);
   await tester.pumpWidget(
     ProviderScope(
       key: UniqueKey(),
@@ -46,6 +63,12 @@ Future<void> openApp(
       child: const App(),
     ),
   );
+  final container = ProviderScope.containerOf(tester.element(find.byType(App)));
+  addTearDown(() async {
+    // Test hỏng giữa chừng thì app còn mở, xem [closeApp].
+    container.dispose();
+    await db.close();
+  });
   await tester.pumpAndSettle();
   // Thư viện đọc DB xong thì vẽ thêm một lần.
   await tester.pump(const Duration(milliseconds: 300));

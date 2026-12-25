@@ -1,7 +1,6 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 import 'package:listening_studio/app/app.dart';
 import 'package:listening_studio/data/database.dart';
 import 'package:listening_studio/data/providers.dart';
@@ -14,7 +13,7 @@ import 'common/database.dart';
 import 'common/model_packs.dart';
 
 void main() {
-  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  initIntegrationTest();
 
   testWidgets('tạo hai bài, tìm, lọc, khởi động lại app thì bài còn', (
     tester,
@@ -53,7 +52,7 @@ void main() {
     await tap(find.byType(BackButton));
     await waitFor(tester, find.text('2 bài nghe'));
 
-    await closeAppDatabase(tester);
+    await closeApp(tester);
     await openApp(tester, openConnection: openDatabaseFile);
     await waitFor(tester, find.text('2 bài nghe'));
 

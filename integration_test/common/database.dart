@@ -1,11 +1,8 @@
 import 'dart:io';
 
 import 'package:drift/drift.dart' show QueryExecutor, driftRuntimeOptions;
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:listening_studio/app/app.dart';
 import 'package:listening_studio/data/database.dart';
-import 'package:listening_studio/data/providers.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// Tệp riêng để không đụng dữ liệu của bản dev đang cài.
@@ -21,12 +18,6 @@ Future<void> useDatabaseFile() async {
   await _delete();
   addTearDown(_delete);
 }
-
-/// Đóng DB của app đang mở, trước khi mở lại app trên cùng tệp.
-Future<void> closeAppDatabase(WidgetTester tester) =>
-    ProviderScope.containerOf(tester.element(find.byType(App)))
-        .read(appDatabaseProvider)
-        .close();
 
 Future<void> _delete() async {
   final directory = await getApplicationSupportDirectory();

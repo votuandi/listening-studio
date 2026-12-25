@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 import 'package:listening_studio/app/ui_preferences.dart';
 import 'package:listening_studio/core/audio/pcm_player.dart';
 import 'package:listening_studio/core/tts/tts_providers.dart';
@@ -16,7 +15,7 @@ import 'common/app.dart';
 import 'common/model_packs.dart';
 
 void main() {
-  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  initIntegrationTest();
 
   List<String> names(WidgetTester tester) => [
     for (final tile in tester.widgetList<VoiceTile>(find.byType(VoiceTile)))

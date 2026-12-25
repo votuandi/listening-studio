@@ -8,7 +8,6 @@ import 'package:background_downloader/background_downloader.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 import 'package:listening_studio/app/app.dart';
 import 'package:listening_studio/core/audio/audio_cache.dart';
 import 'package:listening_studio/core/device/network.dart';
@@ -66,7 +65,7 @@ ModelDownloadService _service(ModelStore store, LoadModelManifest load) =>
     );
 
 void main() {
-  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  initIntegrationTest();
 
   tearDown(() => FileDownloader().requireWiFi(RequireWiFi.asSetByTask));
 

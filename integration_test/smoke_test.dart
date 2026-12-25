@@ -1,12 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 import 'package:listening_studio/app/flavor.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'common/app.dart';
 
 void main() {
-  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  initIntegrationTest();
 
   testWidgets('mở app flavor dev vào Thư viện trống', (tester) async {
     await openApp(tester);

@@ -7,7 +7,6 @@ import 'package:archive/archive.dart';
 import 'package:background_downloader/background_downloader.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 import 'package:listening_studio/core/device/device_storage.dart';
 import 'package:listening_studio/core/device/network.dart';
 import 'package:listening_studio/core/models/model_download_service.dart';
@@ -100,7 +99,7 @@ class _ModelServer {
 }
 
 void main() {
-  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  initIntegrationTest();
 
   // Dữ liệu ngẫu nhiên không nén được, nên gói tải về cũng khoảng 6 MB.
   final random = Random(7);

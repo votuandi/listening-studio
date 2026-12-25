@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'common/app.dart';
@@ -29,7 +28,7 @@ Finder _count(String table, int rows) => find.descendant(
 );
 
 void main() {
-  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  initIntegrationTest();
 
   testWidgets('seed ở /dev/db, khởi động lại app thì dữ liệu còn', (
     tester,
@@ -42,7 +41,7 @@ void main() {
     await _waitFor(tester, _count('projects', 2));
     expect(_count('segments', 6), findsOneWidget);
 
-    await closeAppDatabase(tester);
+    await closeApp(tester);
 
     await _openDatabaseScreen(tester);
     expect(_count('projects', 2), findsOneWidget);
