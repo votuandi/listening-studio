@@ -12,7 +12,7 @@
 	<array>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>Text</string>
+			<string>Text or Word document</string>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>LSHandlerRank</key>
@@ -20,6 +20,7 @@
 			<key>LSItemContentTypes</key>
 			<array>
 				<string>public.plain-text</string>
+				<string>org.openxmlformats.wordprocessingml.document</string>
 			</array>
 		</dict>
 	</array>

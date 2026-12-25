@@ -1612,8 +1612,8 @@ abstract class AppLocalizations {
   /// Lỗi import
   ///
   /// In vi, this message translates to:
-  /// **'File lớn hơn 1 MB nên không import được. Hãy chia thành file nhỏ hơn.'**
-  String get importTooLarge;
+  /// **'File lớn hơn {megabytes} MB nên không import được. Hãy chia thành file nhỏ hơn.'**
+  String importTooLarge(int megabytes);
 
   /// Lỗi import
   ///
@@ -1627,11 +1627,17 @@ abstract class AppLocalizations {
   /// **'File này không có chữ nào'**
   String get importEmpty;
 
-  /// Lỗi import khi file hỏng, không phải văn bản hoặc không có quyền đọc
+  /// Lỗi import khi file hỏng, không phải văn bản hoặc không có quyền đọc. Cũng là tiêu đề hộp thoại khi file có mật khẩu
   ///
   /// In vi, this message translates to:
   /// **'Không đọc được file này'**
   String get importUnreadable;
+
+  /// Nội dung hộp thoại khi import file có mật khẩu
+  ///
+  /// In vi, this message translates to:
+  /// **'File này được đặt mật khẩu. Hãy bỏ mật khẩu rồi thử lại.'**
+  String get importPasswordProtected;
 }
 
 class _AppLocalizationsDelegate

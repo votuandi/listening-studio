@@ -109,6 +109,33 @@ Future<T?> showChoiceDialog<T extends Object>(
   );
 }
 
+/// Báo một việc cần giáo viên đọc kỹ hơn thông báo ngắn, chỉ có nút Đóng.
+Future<void> showMessageDialog(
+  BuildContext context, {
+  required String title,
+  required String message,
+  IconData? icon,
+}) {
+  return showDialog<void>(
+    context: context,
+    builder: (context) {
+      final scheme = Theme.of(context).colorScheme;
+      return _MessageDialog(
+        title: title,
+        message: message,
+        icon: icon,
+        iconBackground: scheme.secondaryContainer,
+        iconColor: scheme.onSecondaryContainer,
+        actions: AppButton(
+          label: AppLocalizations.of(context).actionClose,
+          size: AppButtonSize.medium,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      );
+    },
+  );
+}
+
 class _MessageDialog extends StatelessWidget {
   const _MessageDialog({
     required this.title,

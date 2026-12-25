@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:listening_studio/core/import/import_file.dart';
 import 'package:listening_studio/core/import/passage_import.dart';
 
+import '../../support/docx.dart';
+
 void main() {
   late Directory directory;
 
@@ -32,7 +34,7 @@ void main() {
   test('đúng 1 MB thì nhận, hơn một byte thì báo quá lớn', () async {
     final line = 'word '.padRight(1024).codeUnits;
     final bytes = [for (var i = 0; i < 1024; i++) ...line];
-    expect(bytes.length, maxImportBytes);
+    expect(bytes.length, maxTxtBytes);
     expect((await readPassageFile(write(bytes))).wordCount, 1024);
 
     final large = write([...bytes, 0x20]);
@@ -53,6 +55,52 @@ void main() {
       failsWith(ImportFailure.tooLong, words: 5001),
     );
   });
+
+  test('.docx: nhận theo đuôi hoặc theo nội dung khi thiếu đuôi', () async {
+    final bytes = docx(p('My name is Tom.'));
+    for (final name in ['a.docx', 'A.DOCX ', 'khong-duoi']) {
+      final file = write(bytes, name);
+      expect((await readPassageFile(file)).text, 'My name is Tom.');
+      expect(File(file.path).existsSync(), isFalse);
+    }
+    // Chữ thường đổi đuôi thành .docx không phải tệp Word.
+    await expectLater(
+      readPassageFile(write('Hello.'.codeUnits, 'a.docx')),
+      failsWith(ImportFailure.unreadable),
+    );
+  });
+
+  test(
+    '.docx: hơn 1 MB vẫn nhận, hơn 20 MB, quá dài hoặc trống thì báo',
+    () async {
+      // Phần thêm sau zip như ảnh: không được đọc tới.
+      List<int> padded(int length) {
+        final bytes = docx(p('Hi.'));
+        return [...List.filled(length - bytes.length, 0), ...bytes];
+      }
+
+      expect(
+        (await readPassageFile(write(padded(maxTxtBytes + 1), 'a.docx'))).text,
+        'Hi.',
+      );
+      await expectLater(
+        readPassageFile(write(padded(maxDocxBytes + 1), 'a.docx')),
+        throwsA(
+          isA<ImportException>()
+              .having((e) => e.failure, 'failure', ImportFailure.tooLarge)
+              .having((e) => e.maxMegabytes, 'maxMegabytes', 20),
+        ),
+      );
+      await expectLater(
+        readPassageFile(write(docx(p('word ' * 5001)), 'a.docx')),
+        failsWith(ImportFailure.tooLong, words: 5001),
+      );
+      await expectLater(
+        readPassageFile(write(docx('<w:p/>'), 'a.docx')),
+        failsWith(ImportFailure.empty),
+      );
+    },
+  );
 
   test('tệp không có chữ, tệp nhị phân và tệp đã mất', () async {
     await expectLater(
