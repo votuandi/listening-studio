@@ -1,8 +1,34 @@
 {
   "schema_version": 2,
   "repository": "votuandi/listening-studio",
-  "generation": 157,
-  "active": null,
+  "generation": 158,
+  "active": {
+    "run_id": "15363e83-a6e1-4ee9-8ced-55a09b0038bf",
+    "task": {
+      "id": "us-10-360a1e4d7e",
+      "title": "[US-10](stories/US-10.md) Quản lý model: dung lượng, xoá, đổi mặc định (2 SP, Should)",
+      "section": "Sprint 1 · Engine TTS & quản lý model (tuần 3–4, 18 SP)",
+      "release": "MVP",
+      "line": 75,
+      "done": false
+    },
+    "base_sha": "8471945fe3006bbab7b31c24fe392f55512df0f1",
+    "branch": "agent/us-10-360a1e4d7e",
+    "phase": "scope",
+    "pr_number": null,
+    "head_sha": null,
+    "evidence_version": 2,
+    "pending": [],
+    "definition_of_done": false,
+    "flatform": "android",
+    "mode": "auto",
+    "session_ref": "",
+    "lease": {
+      "owner": "3153b697-93c5-440c-bb06-86b65e374ff7",
+      "expires_at": 1798195357.5618708
+    },
+    "updated_at": 1798193557.5618708
+  },
   "history": [
     {
       "run_id": "adfaedc6-dfcb-4348-bec5-2c4c934eac2e",
