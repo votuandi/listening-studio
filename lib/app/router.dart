@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../core/models/voice_pack_status.dart';
 import '../features/dev/components_screen.dart';
 import '../features/dev/database_screen.dart';
+import '../features/dev/tts_screen.dart';
 import '../features/library/library_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import '../features/settings/settings_screen.dart';
@@ -25,9 +26,10 @@ abstract final class AppRoutes {
   /// Màn chọn gói mở lại từ Thư viện.
   static const voicePacks = '/voice-packs';
 
-  /// Hai trang dưới chỉ có ở flavor dev.
+  /// Ba trang dưới chỉ có ở flavor dev.
   static const devComponents = '/dev/components';
   static const devDatabase = '/dev/db';
+  static const devTts = '/dev/tts';
 }
 
 /// Giới thiệu hiện khi máy chưa có gói giọng và giáo viên chưa bấm "Để sau";
@@ -100,6 +102,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         GoRoute(
           path: AppRoutes.devDatabase,
           builder: (context, state) => const DatabaseScreen(),
+        ),
+        GoRoute(
+          path: AppRoutes.devTts,
+          builder: (context, state) => const TtsScreen(),
         ),
       ],
     ],

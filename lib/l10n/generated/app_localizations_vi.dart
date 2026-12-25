@@ -422,4 +422,75 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get devSampleSecondary => 'Lựa chọn khác';
+
+  @override
+  String get devTtsOpen => 'Thử giọng đọc';
+
+  @override
+  String get devTtsTitle => 'Thử giọng đọc';
+
+  @override
+  String get devTtsText => 'Câu tiếng Anh';
+
+  @override
+  String get devTtsVoice => 'Giọng';
+
+  @override
+  String get devTtsSpeak => 'Đọc';
+
+  @override
+  String get devTtsSpeaking => 'Đang tạo…';
+
+  @override
+  String devTtsMetrics(int elapsed, int duration, String rtf) {
+    return 'Tạo trong $elapsed ms, dài $duration ms, RTF $rtf';
+  }
+
+  @override
+  String get devTtsPlayFailed => 'Đã tạo xong nhưng không phát được';
+
+  @override
+  String devTtsStress(int count) {
+    return 'Stress test $count câu';
+  }
+
+  @override
+  String devTtsStressProgress(int done, int count) {
+    return 'Đã tạo $done/$count câu';
+  }
+
+  @override
+  String devTtsStressDone(int count) {
+    return 'Đã tạo đủ $count câu';
+  }
+
+  @override
+  String devTtsCancelled(int index, int count) {
+    return 'Đã huỷ ở câu $index/$count';
+  }
+
+  @override
+  String devTtsRow(int index) {
+    return 'Câu $index';
+  }
+
+  @override
+  String get ttsNothingToRead => 'Chưa có chữ nào để đọc';
+
+  @override
+  String ttsUnreadableWords(String words) {
+    return 'Chưa đọc được: $words';
+  }
+
+  @override
+  String get ttsTextTooLong => 'Câu quá dài, hãy tách thành nhiều câu';
+
+  @override
+  String get ttsVoiceUnavailable => 'Chưa cài gói có giọng này';
+
+  @override
+  String get ttsCancelled => 'Đã huỷ';
+
+  @override
+  String get ttsFailed => 'Không tạo được giọng đọc, thử lại';
 }

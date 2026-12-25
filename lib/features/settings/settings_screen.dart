@@ -33,6 +33,7 @@ class SettingsScreen extends ConsumerWidget {
                   for (final (label, route) in [
                     (l10n.devComponentsOpen, AppRoutes.devComponents),
                     (l10n.devDatabaseOpen, AppRoutes.devDatabase),
+                    (l10n.devTtsOpen, AppRoutes.devTts),
                   ])
                     AppButton(
                       label: label,
