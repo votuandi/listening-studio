@@ -168,7 +168,7 @@ Mục tiêu: app chạy ổn định trên máy yếu, giấy tờ license đầ
   - Từ US-08: engine TTS không nhả model theo `didHaveMemoryPressure`, vì Flutter trên Android gửi tín hiệu này mỗi lần bấm Home (`TRIM_MEMORY_UI_HIDDEN`), có lúc trước cả `hidden`. Đã thử trên máy ảo: 3 lần bấm Home làm nạp lại model 3 lần. Muốn nhả khi thiếu bộ nhớ thật thì phải chuyển level của `onTrimMemory` từ native sang.
   - Từ review US-10: `lib/core/models/model_transfer.dart:280`, sau khi quá hạn, lệnh `forNoTasks` còn chờ có thể mở 4G trong khoảnh khắc trước khi `forAllTasks` được áp dụng.
   - Đã sửa (ghi ở US-07): `test/core/models/model_download_service_test.dart` chập chờn khi máy bận. Nguyên nhân nằm ở mã, không phải ở test.
-  - Từ review PR 18 (US-07), chưa sửa: `lib/core/models/model_download_service.dart:171` và `:244`. Đổi gói mà lệnh huỷ tác vụ cũ ném lỗi thì gói mới không bắt đầu tải, thẻ của nó đứng ở "đang chờ" và không có nút Tải (`lib/features/voice_packs/manage_voice_packs_screen.dart:470`). Chỉ thoát được bằng cách tải gói kia hoặc mở lại app.
+  - Từ review PR 18 (US-07), chưa sửa: `lib/core/models/model_download_service.dart:171` và `:245`. Đổi gói mà lệnh huỷ tác vụ cũ ném lỗi thì gói mới không bắt đầu tải, thẻ của nó đứng ở "đang chờ" và không có nút Tải (`lib/features/voice_packs/manage_voice_packs_screen.dart:470`). Chỉ thoát được bằng cách tải gói kia hoặc mở lại app.
 - [ ] [US-40](stories/US-40.md) Màn Giới thiệu, giấy phép mã nguồn mở, điều khoản (2 SP, Must)
 - [ ] [US-41](stories/US-41.md) QA regression và beta test (5 SP, Must)
   - Gate 2: crash-free ≥ 99,5% trong tuần beta, ≥ 5 giáo viên phản hồi, 0 bug P0/P1. Chưa đạt thì không phát hành.
