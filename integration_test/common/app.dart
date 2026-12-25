@@ -6,6 +6,8 @@ import 'package:listening_studio/app/app.dart';
 import 'package:listening_studio/app/ui_preferences.dart';
 import 'package:listening_studio/core/device/notification_permission.dart';
 import 'package:listening_studio/core/models/voice_pack_status.dart';
+import 'package:listening_studio/core/tts/tts_engine.dart';
+import 'package:listening_studio/core/tts/tts_providers.dart';
 import 'package:listening_studio/data/database.dart';
 import 'package:listening_studio/data/providers.dart';
 import 'package:listening_studio/domain/voice_pack.dart';
@@ -19,6 +21,7 @@ Future<void> openApp(
   QueryExecutor Function() openConnection = NativeDatabase.memory,
   UiPreferences preferences = const _OnboardedPreferences(),
   VoicePackDownloads downloads = const _NoDownloads(),
+  ResolveTtsBackend? ttsBackends,
 }) async {
   await tester.pumpWidget(const SizedBox.shrink());
   final db = AppDatabase(openConnection());
@@ -30,6 +33,8 @@ Future<void> openApp(
         appDatabaseProvider.overrideWithValue(db),
         uiPreferencesProvider.overrideWithValue(preferences),
         voicePackDownloadsProvider.overrideWithValue(downloads),
+        if (ttsBackends != null)
+          ttsBackendsProvider.overrideWithValue(ttsBackends),
         // Hộp thoại của hệ điều hành che app và test không bấm được.
         requestNotificationPermissionProvider.overrideWithValue(() async {}),
       ],

@@ -50,12 +50,21 @@ Mục tiêu: app tải được model về, đọc được một câu bất k�
   - Trình tải, kiểm SHA256, giải nén, kiểm chỗ trống và thẻ tiến trình ở Thư viện đã có. Định dạng manifest và yêu cầu với máy chủ: `docs/model-manifest.md`.
   - Chưa kiểm với host thật: `modelManifestUrl` (`lib/core/models/model_config.dart`) là giá trị giữ chỗ nên app chưa tải được gói nào, mới chạy với máy chủ thử trong integration test. Khi chủ dự án chốt nơi host: đóng gói lại hai model không kèm `espeak-ng-data`, đăng, đổi địa chỉ, rồi tải thử cả hai gói.
   - Còn nợ máy thật (`before_release`): tải khi tắt màn hình, tắt hẳn app giữa lúc tải rồi mở lại (mới có test với trình tải giả), tắt và bật Wi-Fi giữa chừng trên máy có SIM, và toàn bộ phần iOS (tải nền, cờ không sao lưu iCloud, thông báo).
+  - Còn nợ máy thật (`before_release`): cờ `requiresWiFi` khi máy đang dùng 4G thật, với plugin tải thật.
   - Chưa đồng ý dùng dữ liệu di động thì chỉ tải qua Wi-Fi, kể cả khi đang tải mà rớt sang 4G; thẻ ghi "Tạm dừng – chờ mạng · cần Wi-Fi", bấm vào để đổi ý.
   - Trước khi lên App Store: `background_downloader` có mã đụng tới thư viện ảnh (tắt bằng biến môi trường `BYPASS_PERMISSION_IOS…` lúc build, hoặc khai báo trong `Info.plist`), và đọc dung lượng trống cần khai báo trong privacy manifest.
   - Việc cho story sau: US-08 lấy thư mục model từ `ModelStore.directory`; US-10 thêm tải gói thứ hai, xoá gói và cập nhật phiên bản (cài bản mới đã tự xoá bản cũ).
 - [ ] [US-08](stories/US-08.md) TTS Engine service (isolate, queue, huỷ) (5 SP, Must)
+  - `TtsEngine` (`lib/core/tts/`), backend Kokoro và Kitten, và trang `/dev/tts` (mở từ tab Cài đặt của bản dev) đã có. Cách chạy với gói model cục bộ: `docs/model-manifest.md`.
+  - Còn nợ máy thật (`before_release`): đo 60 fps bằng DevTools khi chạy stress test (AC2), RTF, RAM trước và sau khi giải phóng model, và việc giải phóng khi app ở nền quá 5 phút. Hệ điều hành có thể đóng băng app ở nền (iOS, Android 11 trở lên), khi đó hẹn giờ không chạy và model chỉ mất khi hệ thống dừng app. Chưa chạy trên iOS.
+  - App ở nền mà đang tạo bài thì không giải phóng model; 5 phút tính lại từ khi đọc xong câu cuối.
+  - Huỷ: câu đang đọc chạy hết và trả về đủ, các câu sau báo huỷ. Engine không ghi cache; US-24 chỉ ghi âm thanh engine trả về.
+  - Từ không có cách đọc (tên Việt có dấu, chữ số) làm cả câu báo lỗi kèm danh sách từ, không bỏ qua im lặng. Câu trên 500 âm vị bị từ chối vì Kitten làm sập app từ khoảng 505.
+  - Ranh giới với US-16: `lib/core/tts/g2p.dart` là bản tạm chép từ thử nghiệm US-02, còn các lỗi đọc đã ghi ở `docs/spikes/us-02-g2p.md`. US-16 chuyển nó vào `packages/text_prep`, thêm chuẩn hoá và tách câu dưới 500 âm vị. Khoá cache nên gồm phiên bản G2P.
+  - Tạm thời cho đến Gate 1, đặt ở `lib/core/tts/tts_config.dart`: số luồng bằng nửa số nhân, tối đa 4.
 - [ ] [US-09](stories/US-09.md) Màn Giọng đọc: danh sách và nghe thử (3 SP, Must)
 - [ ] [US-10](stories/US-10.md) Quản lý model: dung lượng, xoá, đổi mặc định (2 SP, Should)
+  - Chuyển từ review US-07: `model_download_service.dart` bỏ qua kết quả của `setAllowMobile`, nên lệnh này quá hạn thì thẻ tải không báo gì; `_requirement` trong `model_transfer.dart` giữ giá trị mới dù chưa áp dụng được.
 
 ### Sprint 2 · Thư viện project & đoạn văn (tuần 5–6, 19 SP)
 
