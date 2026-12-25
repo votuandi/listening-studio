@@ -135,6 +135,9 @@ void main() {
         find.byType(TextField),
         'The train leaves at 7:45.',
       );
+      // Danh sách tự cuộn về con trỏ và bỏ qua cú chạm trong lúc đó.
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
       await press(tester, find.byTooltip('Nghe George'));
       await waitPlaying('George');
       await waitUntil(tester, () => !player.isPlaying, () => 'không phát hết');
