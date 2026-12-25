@@ -71,6 +71,7 @@ Mục tiêu: app tải được model về, đọc được một câu bất k�
   - Còn nợ máy thật (`before_release`): bấm ▶ tới lúc có tiếng ≤ 1,5 giây (lần đầu còn phải nạp model), và chạy trên iOS. Cần người nghe thử từng giọng; integration test chỉ chứng minh trình phát chạy.
   - Gói Chuẩn có 10 giọng đã chọn ở US-01, không phải 28 như mockup (không có Lily, Lewis); màn hình ghi số giọng thật. Tên giọng gói Nhẹ lấy từ `config.json` của Kitten. Cài cả hai gói thì hiện gói Chuẩn cho đến khi US-10 có gói mặc định.
   - Ô Câu thử đọc được giờ (7:45) nhờ bản tạm `lib/core/tts/clock_times.dart`; số khác báo "Chưa đọc được". US-16 thay tệp này bằng `TextPrep`.
+  - Góp ý từ review, chưa làm: đổi bộ lọc làm ẩn giọng đang phát thì không còn nút dừng giọng đó trên màn hình.
 - [ ] [US-10](stories/US-10.md) Quản lý model: dung lượng, xoá, đổi mặc định (2 SP, Should)
   - Chuyển từ review US-07: `model_download_service.dart` bỏ qua kết quả của `setAllowMobile`, nên lệnh này quá hạn thì thẻ tải không báo gì; `_requirement` trong `model_transfer.dart` giữ giá trị mới dù chưa áp dụng được.
 
@@ -104,6 +105,7 @@ Mục tiêu: giáo viên soạn được hội thoại 2–4 nhân vật, bằng
 Mục tiêu: có bản demo end-to-end. Giáo viên soạn bài, gán giọng, bấm Tạo âm thanh rồi nghe được bài hoàn chỉnh ngay trong app.
 
 - [ ] [US-21](stories/US-21.md) Gán giọng cho nhân vật và đoạn văn (3 SP, Must)
+  - Từ review US-09: journey của US-07 nêu 28 giọng, journey của US-21 nêu Lily và Lewis, nhưng gói Chuẩn chỉ có 10 giọng (US-01) và không có hai giọng này. Khi làm US-21 thì dùng giọng có thật trong `ttsVoices`.
 - [ ] [US-22](stories/US-22.md) Nghe thử từng câu / lượt thoại (3 SP, Must)
 - [ ] [US-23](stories/US-23.md) Pipeline tạo bài nghe (render, ghép, tiến trình) (8 SP, Must)
 - [ ] [US-24](stories/US-24.md) Cache audio theo câu (3 SP, Must)
