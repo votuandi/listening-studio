@@ -900,4 +900,60 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get editorMissingMessage => 'Bài này đã bị xoá khỏi thư viện.';
+
+  @override
+  String get importFile => 'Import file';
+
+  @override
+  String get importReading => 'Đang đọc file…';
+
+  @override
+  String importDone(int words) {
+    final intl.NumberFormat wordsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String wordsString = wordsNumberFormat.format(words);
+
+    return 'Đã import $wordsString từ';
+  }
+
+  @override
+  String get importChoiceTitle => 'Bài đang có nội dung';
+
+  @override
+  String importChoiceMessage(String name, int words) {
+    final intl.NumberFormat wordsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String wordsString = wordsNumberFormat.format(words);
+
+    return 'File $name có $wordsString từ. Bạn muốn đưa vào thế nào?';
+  }
+
+  @override
+  String get importAppend => 'Chèn vào cuối';
+
+  @override
+  String get importReplace => 'Thay thế nội dung';
+
+  @override
+  String get importTooLarge =>
+      'File lớn hơn 1 MB nên không import được. Hãy chia thành file nhỏ hơn.';
+
+  @override
+  String importTooLong(int words, int max) {
+    final intl.NumberFormat wordsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String wordsString = wordsNumberFormat.format(words);
+    final intl.NumberFormat maxNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String maxString = maxNumberFormat.format(max);
+
+    return 'File có $wordsString từ, mỗi bài tối đa $maxString từ. Hãy chia thành nhiều file.';
+  }
+
+  @override
+  String get importEmpty => 'File này không có chữ nào';
+
+  @override
+  String get importUnreadable => 'Không đọc được file này';
 }

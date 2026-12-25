@@ -123,6 +123,9 @@ void main() {
       // Sang tab khác thì vị trí phát đứng yên.
       await tester.tap(find.text('Thư viện'));
       await waitUntil(tester, () => !player.isPlaying, () => 'vẫn phát');
+      // `just_audio` báo dừng với vị trí ước tính, vài chục ms sau máy mới báo vị
+      // trí thật.
+      await tester.pump(const Duration(milliseconds: 300));
       final stopped = player.position;
       await tester.pump(const Duration(milliseconds: 500));
       expect(player.position, stopped);

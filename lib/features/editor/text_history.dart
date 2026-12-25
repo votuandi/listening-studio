@@ -45,6 +45,9 @@ class TextHistory {
     _groupDeletes = deletes;
   }
 
+  /// Lần đổi chữ kế tiếp là một bước riêng, không gộp với lần gõ trước.
+  void startStep() => _groupStart = null;
+
   TextEditingValue undo() => _move(canUndo ? -1 : 0);
 
   TextEditingValue redo() => _move(canRedo ? 1 : 0);

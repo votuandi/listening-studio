@@ -1,0 +1,79 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:listening_studio/core/import/import_file.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
+
+import 'common/app.dart';
+import 'common/database.dart';
+import 'common/model_packs.dart';
+
+/// Trình chọn tệp và "Mở bằng" là màn hình của hệ điều hành, test không bấm
+/// được nên thay ở ranh giới; phần sau đó chạy thật trên máy.
+void main() {
+  initIntegrationTest();
+
+  testWidgets(
+    'mở file từ app khác thành bài mới, import thêm file khác, mở lại còn đủ',
+    (tester) async {
+      await useDatabaseFile();
+      final opened = StreamController<ImportFile>();
+      addTearDown(() => unawaited(opened.close()));
+      final temp = await getTemporaryDirectory();
+
+      Future<ImportFile> write(String name, List<int> bytes) async {
+        final file = File('${temp.path}/import_test_$name');
+        await file.writeAsBytes(bytes);
+        return ImportFile(path: file.path, name: name);
+      }
+
+      Future<void> tap(Finder finder) async {
+        await waitFor(tester, finder);
+        await tester.pumpAndSettle();
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+
+      final body = find.byType(EditableText).last;
+      String text() => tester.widget<EditableText>(body).controller.text;
+
+      // UTF-16 LE có BOM, như Notepad lưu dạng "Unicode".
+      const greeting = 'Chào Tom.\r\n\r\nIt’s £2.50.';
+      final picked = await write('unit6.txt', [
+        0xFF,
+        0xFE,
+        for (final unit in greeting.codeUnits) ...[unit & 0xFF, unit >> 8],
+      ]);
+      await openApp(
+        tester,
+        openConnection: openDatabaseFile,
+        openedFiles: opened.stream,
+        pickFile: () async => picked,
+      );
+      opened.add(await write('Unit 5.txt', utf8.encode('My name is Tom.')));
+      await waitFor(tester, find.text('Soạn đoạn văn'));
+      await tester.pumpAndSettle();
+      expect(find.text('Unit 5'), findsOneWidget);
+      expect(text(), 'My name is Tom.');
+
+      await tap(find.byTooltip('Lựa chọn khác'));
+      await tap(find.text('Import file'));
+      await tap(find.text('Chèn vào cuối'));
+      const both = 'My name is Tom.\n\nChào Tom.\n\nIt’s £2.50.';
+      expect(text(), both);
+      expect(find.text('3 đoạn · 3 câu'), findsOneWidget);
+      expect(File(picked.path).existsSync(), isFalse);
+      await waitFor(tester, find.text('Đã tự lưu'));
+
+      await closeApp(tester);
+      await openApp(tester, openConnection: openDatabaseFile);
+      await tap(find.text('Unit 5'));
+      await waitFor(tester, find.text('3 đoạn · 3 câu'));
+      expect(text(), both);
+      await closeApp(tester);
+    },
+  );
+}

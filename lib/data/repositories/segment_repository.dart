@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:text_prep/text_prep.dart';
 
 import '../../domain/passage.dart';
+import '../../domain/project.dart';
 import '../../domain/segment.dart';
 import '../database.dart';
 import 'project_repository.dart';
@@ -78,6 +79,21 @@ class SegmentRepository {
   Future<String> readPassage(int projectId) async => joinParagraphs([
     for (final segment in await getByProject(projectId)) segment.content,
   ]);
+
+  /// Tạo bài đoạn văn có sẵn nội dung; hỏng giữa chừng thì không để lại bài
+  /// trống.
+  Future<Project> createPassage({
+    required String title,
+    required Accent accent,
+    required String text,
+  }) => _db.transaction(() async {
+    final project = await ProjectRepository(
+      _db,
+      clock: _clock,
+    ).create(title: title, type: ProjectType.passage, accent: accent);
+    await savePassage(project.id, text);
+    return project;
+  });
 
   /// Lưu văn bản, mỗi đoạn một dòng; đoạn không đổi thì không ghi lại. Trả về
   /// false khi bài không còn.

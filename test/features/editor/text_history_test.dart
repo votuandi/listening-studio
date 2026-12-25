@@ -34,6 +34,16 @@ void main() {
     expect(history.redo().text, 'Hi one two');
   });
 
+  test('bước riêng không gộp với lần gõ ngay trước và ngay sau', () {
+    type('Hi one');
+    history.startStep();
+    type('Hi one, imported', afterMs: 100);
+    history.startStep();
+    type('Hi one, imported!', afterMs: 100);
+    expect(history.undo().text, 'Hi one, imported');
+    expect(history.undo().text, 'Hi one');
+  });
+
   test('gõ sát nhau là một bước, hoàn tác ngay vẫn làm lại được', () {
     type('Hi o');
     type('Hi on', afterMs: 100);

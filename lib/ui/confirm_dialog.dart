@@ -56,15 +56,17 @@ Future<bool> showConfirmDialog(
   return confirmed ?? false;
 }
 
-/// Hỏi chọn một trong hai cách làm, nút xếp dọc. Trả về giá trị của nút được
-/// bấm, hoặc `null` khi đóng hộp thoại mà không chọn.
+/// Hỏi chọn một trong hai cách làm, nút xếp dọc; có [cancelLabel] thì thêm nút
+/// huỷ. Trả về giá trị của nút được bấm, hoặc `null` khi huỷ hay đóng hộp thoại.
 Future<T?> showChoiceDialog<T extends Object>(
   BuildContext context, {
   required String title,
   required String message,
   required ({String label, T value}) primary,
   required ({String label, T value}) secondary,
+  String? cancelLabel,
   IconData? icon,
+  bool warning = true,
 }) {
   return showDialog<T>(
     context: context,
@@ -74,8 +76,10 @@ Future<T?> showChoiceDialog<T extends Object>(
         title: title,
         message: message,
         icon: icon,
-        iconBackground: scheme.secondaryContainer,
-        iconColor: scheme.onSecondaryContainer,
+        iconBackground: warning
+            ? scheme.secondaryContainer
+            : scheme.primaryContainer,
+        iconColor: warning ? scheme.onSecondaryContainer : scheme.primary,
         actions: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: AppSpacing.sm,
@@ -91,6 +95,13 @@ Future<T?> showChoiceDialog<T extends Object>(
               size: AppButtonSize.medium,
               onPressed: () => Navigator.of(context).pop(secondary.value),
             ),
+            if (cancelLabel != null)
+              AppButton(
+                label: cancelLabel,
+                variant: AppButtonVariant.ghost,
+                size: AppButtonSize.medium,
+                onPressed: () => Navigator.of(context).pop(),
+              ),
           ],
         ),
       );

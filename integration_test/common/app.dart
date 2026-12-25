@@ -6,6 +6,9 @@ import 'package:integration_test/integration_test.dart';
 import 'package:listening_studio/app/app.dart';
 import 'package:listening_studio/app/ui_preferences.dart';
 import 'package:listening_studio/core/device/notification_permission.dart';
+import 'package:listening_studio/core/import/import_file.dart';
+import 'package:listening_studio/core/import/opened_files.dart';
+import 'package:listening_studio/core/import/passage_import.dart';
 import 'package:listening_studio/core/models/model_manifest.dart';
 import 'package:listening_studio/core/models/voice_pack_status.dart';
 import 'package:listening_studio/core/tts/tts_engine.dart';
@@ -43,6 +46,8 @@ Future<void> openApp(
   VoicePackDownloads downloads = const StaticDownloads(),
   ResolveTtsBackend? ttsBackends,
   LoadModelManifest? loadManifest,
+  PickImportFile? pickFile,
+  Stream<ImportFile>? openedFiles,
 }) async {
   await tester.pumpWidget(const SizedBox.shrink());
   final db = AppDatabase(openConnection());
@@ -57,6 +62,10 @@ Future<void> openApp(
           ttsBackendsProvider.overrideWithValue(ttsBackends),
         if (loadManifest != null)
           loadModelManifestProvider.overrideWithValue(loadManifest),
+        if (pickFile != null)
+          pickPassageFileProvider.overrideWithValue(pickFile),
+        if (openedFiles != null)
+          openedFilesProvider.overrideWithValue(openedFiles),
         // Hộp thoại của hệ điều hành che app và test không bấm được.
         requestNotificationPermissionProvider.overrideWithValue(() async {}),
       ],
