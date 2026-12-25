@@ -92,13 +92,6 @@ class TtsEngine {
     if (releaseAt != null && !_now().isBefore(releaseAt)) _release();
   }
 
-  /// Máy thiếu bộ nhớ: giải phóng ngay nếu không có câu nào đang đọc hay chờ.
-  void handleMemoryPressure() {
-    if (_pumping != null) return;
-    _cancelRelease();
-    _release();
-  }
-
   Future<void> close() async {
     _closed = true;
     _failQueued((_) => true);

@@ -202,30 +202,6 @@ void main() {
     });
   });
 
-  group('máy thiếu bộ nhớ', () {
-    test('đang rảnh thì giải phóng, gọi lại thì nạp lại', () async {
-      final engine = engineOf((_) => FakeTtsBackendSpec(port.sendPort));
-      engine.handleMemoryPressure();
-      await engine.synthesize('One.', voiceId: 'v');
-      engine.handleMemoryPressure();
-      await seen('dispose fake');
-      await engine.synthesize('Two.', voiceId: 'v');
-      expect(count('load fake'), 2);
-    });
-
-    test('đang đọc thì giữ model, các câu vẫn đủ', () async {
-      final engine = engineOf((_) => FakeTtsBackendSpec(port.sendPort));
-      final first = engine.synthesize('One.', voiceId: 'v');
-      final second = engine.synthesize('Two.', voiceId: 'v');
-      await seen('start One.');
-      engine.handleMemoryPressure();
-      expect((await first).samples, fakeAudio('One.').samples);
-      expect((await second).samples, fakeAudio('Two.').samples);
-      expect(events, isNot(contains('dispose fake')));
-      expect(count('load fake'), 1);
-    });
-  });
-
   group('hàng đợi', () {
     test('nghe thử chen lên trước bài đang tạo', () async {
       final engine = engineOf((_) => FakeTtsBackendSpec(port.sendPort));

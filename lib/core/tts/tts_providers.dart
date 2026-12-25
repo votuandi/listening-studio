@@ -41,25 +41,15 @@ final ttsBackendsProvider = Provider<ResolveTtsBackend>(
 
 final ttsEngineProvider = Provider<TtsEngine>((ref) {
   final engine = TtsEngine(ref.watch(ttsBackendsProvider));
+  // Không nghe didHaveMemoryPressure: Android gửi nó mỗi lần bấm Home, có lúc
+  // trước cả onHide, nên không phân biệt được với thiếu bộ nhớ thật.
   final lifecycle = AppLifecycleListener(
     onHide: engine.enterBackground,
     onShow: engine.enterForeground,
   );
-  final memory = _MemoryPressureObserver(engine.handleMemoryPressure);
-  WidgetsBinding.instance.addObserver(memory);
   ref.onDispose(() {
     lifecycle.dispose();
-    WidgetsBinding.instance.removeObserver(memory);
     engine.close();
   });
   return engine;
 });
-
-class _MemoryPressureObserver with WidgetsBindingObserver {
-  _MemoryPressureObserver(this._onPressure);
-
-  final VoidCallback _onPressure;
-
-  @override
-  void didHaveMemoryPressure() => _onPressure();
-}

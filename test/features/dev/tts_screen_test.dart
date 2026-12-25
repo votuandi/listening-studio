@@ -45,9 +45,6 @@ class _FakeEngine implements TtsEngine {
   void enterForeground() {}
 
   @override
-  void handleMemoryPressure() {}
-
-  @override
   Future<void> close() async {}
 }
 
