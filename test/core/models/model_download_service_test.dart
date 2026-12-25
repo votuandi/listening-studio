@@ -179,6 +179,7 @@ void main() {
       service.status,
       isA<VoicePackReady>().having((s) => s.voiceCount, 'voiceCount', 28),
     );
+    expect(service.installed, {VoicePack.standard});
 
     await restart();
     expect(service.status, isA<VoicePackReady>());

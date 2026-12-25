@@ -55,6 +55,12 @@ class ModelDownloadService implements VoicePackDownloads {
   @override
   Stream<VoicePackStatus> get changes => _changes.stream;
 
+  @override
+  Set<VoicePack> get installed => {
+    for (final pack in VoicePack.values)
+      if (_installed.any((package) => package.id == pack.modelId)) pack,
+  };
+
   /// Đọc những gì đã có trên máy, rồi tiếp tục lần tải dở ở phía sau.
   Future<void> open() async {
     await _store.prepare();

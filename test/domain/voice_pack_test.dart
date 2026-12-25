@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:listening_studio/core/tts/tts_voices.dart';
 import 'package:listening_studio/domain/voice_pack.dart';
 
 void main() {
@@ -20,6 +21,13 @@ void main() {
       expect(recommendedVoicePack(ramMb), expected, reason: '$ramMb MB');
     }
   });
+
+  for (final pack in VoicePack.values) {
+    test('gói ${pack.name}: số giọng dự phòng khớp số giọng đọc được', () {
+      final voices = ttsVoices.where((voice) => voice.pack == pack);
+      expect(pack.voiceCount, voices.length);
+    });
+  }
 
   test('các file nghe mẫu có thật và tổng không quá 300 KB', () {
     final sizes = [

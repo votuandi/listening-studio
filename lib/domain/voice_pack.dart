@@ -10,7 +10,7 @@ enum VoicePack {
   standard(
     modelId: 'kokoro-82m-int8',
     sizeMb: 90,
-    voiceCount: 28,
+    voiceCount: 10,
     accents: [Accent.us, Accent.uk],
     sampleAsset: 'assets/samples/standard.m4a',
   ),

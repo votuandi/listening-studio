@@ -8,6 +8,7 @@ import 'package:listening_studio/core/device/notification_permission.dart';
 import 'package:listening_studio/core/models/voice_pack_status.dart';
 import 'package:listening_studio/core/tts/tts_engine.dart';
 import 'package:listening_studio/core/tts/tts_providers.dart';
+import 'package:listening_studio/core/tts/tts_voices.dart';
 import 'package:listening_studio/data/database.dart';
 import 'package:listening_studio/data/providers.dart';
 import 'package:listening_studio/domain/voice_pack.dart';
@@ -52,11 +53,20 @@ class _OnboardedPreferences implements UiPreferences {
 
   @override
   Future<void> postponeVoicePack() async {}
+
+  @override
+  VoiceFilter get voiceFilter => const VoiceFilter();
+
+  @override
+  Future<void> saveVoiceFilter(VoiceFilter filter) async {}
 }
 
 /// Máy chưa có gói giọng và không tải gì.
 class _NoDownloads implements VoicePackDownloads {
   const _NoDownloads();
+
+  @override
+  Set<VoicePack> get installed => const {};
 
   @override
   VoicePackStatus get status => const VoicePackMissing();

@@ -100,6 +100,9 @@ abstract interface class VoicePackDownloads {
   /// Mọi thay đổi của [status]; nhiều nơi nghe cùng lúc được.
   Stream<VoicePackStatus> get changes;
 
+  /// Các gói dùng được trên máy, kể cả khi đang tải gói khác.
+  Set<VoicePack> get installed;
+
   /// Tải [pack], thay gói đang tải nếu khác. [allowMobile] là `false` thì chỉ
   /// tải qua Wi-Fi, dù lúc bấm đang dùng mạng nào.
   Future<void> request(VoicePack pack, {required bool allowMobile});
@@ -132,3 +135,11 @@ final voicePackStatusProvider =
     NotifierProvider<VoicePackController, VoicePackStatus>(
       VoicePackController.new,
     );
+
+/// Gói đang dùng để đọc, `null` khi máy chưa có gói nào. Có cả hai thì dùng gói
+/// Chuẩn cho đến khi US-10 cho chọn gói mặc định.
+final activeVoicePackProvider = Provider<VoicePack?>((ref) {
+  ref.watch(voicePackStatusProvider);
+  final installed = ref.watch(voicePackDownloadsProvider).installed;
+  return VoicePack.values.where(installed.contains).firstOrNull;
+});

@@ -83,6 +83,14 @@ class Exports extends Table {
   DateTimeColumn get createdAt => dateTime()();
 }
 
+/// Giọng được đánh dấu ★; có dòng là yêu thích.
+class FavoriteVoices extends Table {
+  TextColumn get voiceId => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {voiceId};
+}
+
 class Pronunciations extends Table {
   TextColumn get word => text()();
   TextColumn get replacement => text()();

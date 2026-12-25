@@ -235,6 +235,77 @@ class AppLocalizationsVi extends AppLocalizations {
   String get onboardingSampleExport => 'MP3 và transcript';
 
   @override
+  String get voicesDownload => 'Tải giọng đọc';
+
+  @override
+  String voicesSubtitle(String pack, int count) {
+    return 'Gói $pack · $count giọng · offline';
+  }
+
+  @override
+  String get voicesSampleLabel => 'Câu thử';
+
+  @override
+  String get voicesSampleText =>
+      'Hello, I\'m Emma. Welcome to today\'s listening lesson.';
+
+  @override
+  String get voicesFilterAll => 'Tất cả';
+
+  @override
+  String get voicesFilterUs => 'Mỹ';
+
+  @override
+  String get voicesFilterUk => 'Anh';
+
+  @override
+  String get voicesFemale => 'Nữ';
+
+  @override
+  String get voicesMale => 'Nam';
+
+  @override
+  String get voicesFavorites => 'Yêu thích';
+
+  @override
+  String get voicesGroupUk => 'Anh-Anh (UK)';
+
+  @override
+  String get voicesGroupUs => 'Anh-Mỹ (US)';
+
+  @override
+  String get voicesAccentUk => 'Anh-Anh';
+
+  @override
+  String get voicesAccentUs => 'Anh-Mỹ';
+
+  @override
+  String voicesVoiceDetail(String gender, String accent) {
+    return '$gender · $accent';
+  }
+
+  @override
+  String get voicesNoMatch => 'Không có giọng nào khớp bộ lọc';
+
+  @override
+  String voicesFavorite(String name) {
+    return 'Yêu thích $name';
+  }
+
+  @override
+  String voicesPlay(String name) {
+    return 'Nghe $name';
+  }
+
+  @override
+  String voicesStop(String name) {
+    return 'Dừng $name';
+  }
+
+  @override
+  String get voicesPlayFailed => 'Không phát được giọng đọc, thử lại';
+
+  @override
   String get voicePackTitle => 'Chọn gói giọng đọc';
 
   @override

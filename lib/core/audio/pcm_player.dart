@@ -20,6 +20,9 @@ abstract interface class PcmPlayer {
   /// khi không phát được, kể cả khi trình phát đã đóng.
   Future<void> play(PcmAudio audio);
 
+  /// Dừng câu đang phát hoặc đang nạp.
+  Future<void> stop();
+
   /// Đang thật sự phát, không tính lúc nạp tệp hoặc đã phát hết.
   bool get isPlaying;
 
@@ -69,6 +72,12 @@ class _JustAudioPcmPlayer implements PcmPlayer {
     } finally {
       if (file.existsSync()) file.deleteSync();
     }
+  }
+
+  @override
+  Future<void> stop() async {
+    _turn++;
+    if (!_disposed) await _player.pause();
   }
 
   @override

@@ -89,7 +89,7 @@ void main() {
     for (final text in [
       'Chuẩn',
       '~90 MB',
-      '28 giọng',
+      '10 giọng',
       'Mỹ + Anh',
       'Nhẹ',
       '~25 MB',
