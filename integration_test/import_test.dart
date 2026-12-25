@@ -21,7 +21,7 @@ void main() {
     (tester) async {
       await useDatabaseFile();
       final opened = StreamController<ImportFile>();
-      addTearDown(opened.close);
+      addTearDown(() => unawaited(opened.close()));
       final temp = await getTemporaryDirectory();
 
       Future<ImportFile> write(String name, List<int> bytes) async {

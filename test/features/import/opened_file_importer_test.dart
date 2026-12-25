@@ -23,7 +23,8 @@ void main() {
     db = openTestDatabase();
     addTearDown(db.close);
     opened = StreamController();
-    addTearDown(opened.close);
+    // `close` chỉ xong khi đã có nơi nghe, nên không chờ.
+    addTearDown(() => unawaited(opened.close()));
   });
 
   final editor = find.text('Soạn đoạn văn');
@@ -110,7 +111,6 @@ void main() {
     );
     opened.addError(const ImportException(ImportFailure.unreadable));
     await waitForImport(tester, find.text('Không đọc được file này'));
-    await settle(tester);
     expect(await projects(tester), isEmpty);
   });
 
@@ -146,7 +146,6 @@ void main() {
       ),
     );
     await waitForImport(tester, find.text('B.'));
-    await settle(tester);
     expect([for (final p in await projects(tester)) p.title], ['a', 'b']);
   });
 }
