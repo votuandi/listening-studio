@@ -4,22 +4,33 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:listening_studio/app/app.dart';
 import 'package:listening_studio/app/flavor.dart';
 import 'package:listening_studio/app/theme/app_theme.dart';
+import 'package:listening_studio/app/ui_preferences.dart';
 import 'package:listening_studio/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'fakes.dart';
 import 'test_database.dart';
 
-/// Mở cả app với theme, router và l10n thật, DB trong bộ nhớ.
+/// Mở cả app với theme, router và l10n thật, DB trong bộ nhớ. Mặc định đã qua
+/// phần giới thiệu nên vào thẳng Thư viện; truyền [preferences] để đổi.
 Future<void> pumpApp(
   WidgetTester tester, {
   Flavor flavor = Flavor.prod,
   List<Override>? databaseOverrides,
+  UiPreferences? preferences,
+  List<Override> overrides = const [],
 }) async {
   await tester.pumpWidget(
     ProviderScope(
+      // Gọi lần nữa trong một test là khởi động lại app.
+      key: UniqueKey(),
       overrides: [
         flavorProvider.overrideWithValue(flavor),
+        uiPreferencesProvider.overrideWithValue(
+          preferences ?? FakeUiPreferences(voicePackPostponed: true),
+        ),
         ...databaseOverrides ?? testDatabaseOverrides(),
+        ...overrides,
       ],
       child: const App(),
     ),

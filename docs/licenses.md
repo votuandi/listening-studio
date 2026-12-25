@@ -69,6 +69,8 @@ Dữ liệu sinh từ espeak-ng có phải tuân theo GPL không là câu hỏi 
 
 33 file âm thanh mẫu ở `docs/spikes/us-01-samples/` là giọng đọc câu văn tự viết, không chứa từ điển hay mã espeak-ng. Giữ lại làm mẫu nội bộ, không đưa vào app.
 
+Hai câu nghe mẫu trong app (`assets/samples/`, US-06) được tạo riêng bằng Kokoro (`bf_emma`) và Kitten nano với G2P từ CMUdict, không qua từ điển nào ở bảng trên. Tạo lại: `spikes/tts_benchmark/tool/pack_samples.dart`.
+
 ## LAME (MP3, US-32)
 
 [LAME 4.1](https://sourceforge.net/projects/lame/files/lame/4.1/), GNU Library GPL 2.0 trở lên. App bán đóng mã vẫn dùng được với các điều kiện:
@@ -111,6 +113,12 @@ App chính, theo `pubspec.lock` ở gốc repo:
 | `drift`, `drift_flutter` | 2.36.0, 0.3.1 | MIT |
 | `sqlite3` | 3.9.4 | MIT (SQLite đi kèm thuộc phạm vi công cộng) |
 | `path_provider` | 2.1.7 | BSD-3-Clause |
+| `shared_preferences` | 2.5.6 | BSD-3-Clause |
+| `connectivity_plus`, `device_info_plus` | 7.3.2, 13.3.0 | BSD-3-Clause |
+| `nm`, `dbus` (kéo theo bởi `connectivity_plus`, chỉ chạy trên Linux) | 0.6.0, 0.8.1 | MPL-2.0, không sửa mã nên chỉ cần ghi nguồn |
+| `just_audio` | 0.10.6 | MIT và Apache-2.0 |
+| `audio_session`, `rxdart` (kéo theo bởi `just_audio`) | 0.2.4, 0.28.0 | MIT, Apache-2.0 |
+| AndroidX Media3 ExoPlayer (qua `just_audio`) | 1.4.1 | Apache-2.0 |
 | `drift_dev`, `build_runner` (chỉ dùng khi build và test) | 2.36.0, 2.17.2 | MIT, BSD-3-Clause |
 | `analyzer` (chỉ dùng khi test) | 14.8.0 | BSD-3-Clause |
 
