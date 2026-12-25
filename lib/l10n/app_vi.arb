@@ -30,6 +30,8 @@
   "@actionCancel": { "description": "Nút huỷ mặc định trong hộp thoại xác nhận" },
   "actionClose": "Đóng",
   "@actionClose": { "description": "Nhãn trợ năng của nút đóng bảng trượt" },
+  "actionRetry": "Thử lại",
+  "@actionRetry": { "description": "Nút thử lại khi một màn không tải được" },
   "devComponentsOpen": "Xem component",
   "@devComponentsOpen": { "description": "Nút ở tab Cài đặt, chỉ có ở bản dev" },
   "devComponentsTitle": "Component dùng chung",
@@ -99,5 +101,24 @@
   "devSampleConfirm": "Đồng ý",
   "@devSampleConfirm": { "description": "Nút dùng trong các mẫu" },
   "devSampleToast": "Đây là thông báo mẫu",
-  "@devSampleToast": { "description": "Nội dung thông báo mẫu" }
+  "@devSampleToast": { "description": "Nội dung thông báo mẫu" },
+  "devDatabaseOpen": "Xem database",
+  "@devDatabaseOpen": { "description": "Nút ở tab Cài đặt, chỉ có ở bản dev" },
+  "devDatabaseTitle": "Database",
+  "@devDatabaseTitle": { "description": "Tiêu đề trang /dev/db, chỉ có ở bản dev" },
+  "devDatabaseRows": "{count} bản ghi",
+  "@devDatabaseRows": {
+    "description": "Số bản ghi của một bảng",
+    "placeholders": { "count": { "type": "int", "format": "decimalPattern" } }
+  },
+  "devDatabaseSeed": "Seed dữ liệu mẫu",
+  "@devDatabaseSeed": { "description": "Nút thêm một đoạn văn và một hội thoại mẫu" },
+  "devDatabaseSeeded": "Đã thêm 1 đoạn văn và 1 hội thoại",
+  "@devDatabaseSeeded": { "description": "Thông báo sau khi thêm dữ liệu mẫu" },
+  "devDatabaseSeedFailed": "Không thêm được dữ liệu mẫu",
+  "@devDatabaseSeedFailed": { "description": "Thông báo khi thêm dữ liệu mẫu bị lỗi" },
+  "devDatabaseErrorTitle": "Không đọc được database",
+  "@devDatabaseErrorTitle": { "description": "Tiêu đề khi mở hoặc đọc database bị lỗi" },
+  "devDatabaseErrorMessage": "Thử lại hoặc cài lại bản dev.",
+  "@devDatabaseErrorMessage": { "description": "Hướng dẫn khi mở hoặc đọc database bị lỗi" }
 }

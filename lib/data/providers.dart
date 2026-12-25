@@ -1,0 +1,45 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'database.dart';
+import 'dev_database.dart';
+import 'repositories/audio_cache_repository.dart';
+import 'repositories/character_repository.dart';
+import 'repositories/export_repository.dart';
+import 'repositories/project_repository.dart';
+import 'repositories/pronunciation_repository.dart';
+import 'repositories/segment_repository.dart';
+
+/// DB duy nhất của app, mở ở lần đọc đầu tiên. Test thay bằng DB trong bộ nhớ.
+final appDatabaseProvider = Provider<AppDatabase>((ref) {
+  final db = AppDatabase(openDatabaseConnection());
+  ref.onDispose(db.close);
+  return db;
+});
+
+final projectRepositoryProvider = Provider(
+  (ref) => ProjectRepository(ref.watch(appDatabaseProvider)),
+);
+
+final characterRepositoryProvider = Provider(
+  (ref) => CharacterRepository(ref.watch(appDatabaseProvider)),
+);
+
+final segmentRepositoryProvider = Provider(
+  (ref) => SegmentRepository(ref.watch(appDatabaseProvider)),
+);
+
+final audioCacheRepositoryProvider = Provider(
+  (ref) => AudioCacheRepository(ref.watch(appDatabaseProvider)),
+);
+
+final exportRepositoryProvider = Provider(
+  (ref) => ExportRepository(ref.watch(appDatabaseProvider)),
+);
+
+final pronunciationRepositoryProvider = Provider(
+  (ref) => PronunciationRepository(ref.watch(appDatabaseProvider)),
+);
+
+final devDatabaseProvider = Provider(
+  (ref) => DevDatabase(ref.watch(appDatabaseProvider)),
+);

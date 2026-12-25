@@ -31,6 +31,10 @@ Mục tiêu: có số liệu thật để chốt model TTS và license trước 
   - Cần chủ dự án xem: bảng màu tối do agent chọn vì `design/tokens.json` chỉ có màu sáng (`AppPalette.dark`).
   - Tab Giọng đọc và Cài đặt mới có trạng thái rỗng (US-09, US-36). Nút "Tạo bài nghe" ở Thư viện trống chờ US-11.
 - [ ] [US-05](stories/US-05.md) Data layer: schema drift và repository (3 SP, Must)
+  - Sáu bảng, repository, trang `/dev/db` (mở từ tab Cài đặt của bản dev) và test đã có. Còn nợ kiểm trên máy Android thật và iOS (`before_release`).
+  - Đổi bảng: tăng `schemaVersion` ở `lib/data/database.dart`, chạy các lệnh ghi ở đầu `lib/data/tables.dart`, viết bước migration và test giữ dữ liệu. v1 → v2 thêm chỉ mục cho khoá ngoại.
+  - Việc cho story sau: sửa nhân vật hay lượt thoại chưa đổi `projects.updated_at` (US-11, US-12, US-18); xoá nhân vật còn lượt thoại bị DB chặn, phải chuyển hoặc xoá lượt trước (US-17); xoá bài chỉ xoá bản ghi, chưa xoá tệp (US-38).
+  - Cần chủ dự án chốt trước khi phát hành: Android Auto Backup và iCloud mặc định sao lưu DB, tức là nội dung bài nghe, lên tài khoản đám mây của người dùng. Tắt thì đúng quy tắc 1 theo nghĩa hẹp, nhưng đổi máy sẽ mất bài.
 
 ### Sprint 1 · Engine TTS & quản lý model (tuần 3–4, 18 SP)
 

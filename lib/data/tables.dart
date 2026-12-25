@@ -1,0 +1,92 @@
+import 'package:drift/drift.dart';
+
+import '../domain/character.dart';
+import '../domain/project.dart';
+import '../domain/segment.dart';
+
+// Đổi bảng: tăng `schemaVersion` trong database.dart, chạy các lệnh dưới, rồi
+// viết bước migration và test giữ dữ liệu (test/data/app_database/).
+//
+//   D=test/data/app_database
+//   fvm dart run build_runner build
+//   fvm dart run drift_dev schema dump lib/data/database.dart $D/schemas/
+//   fvm dart run drift_dev schema steps $D/schemas/ lib/data/database.steps.dart
+//   fvm dart run drift_dev schema generate --data-classes --companions \
+//     $D/schemas/ $D/generated/
+
+@UseRowClass(Project)
+class Projects extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get title => text()();
+  TextColumn get type => textEnum<ProjectType>()();
+  TextColumn get accent => textEnum<Accent>()();
+  TextColumn get settingsJson => text().withDefault(const Constant('{}'))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+}
+
+@TableIndex(name: 'characters_by_project', columns: {#projectId, #order})
+@UseRowClass(Character)
+class Characters extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get projectId =>
+      integer().references(Projects, #id, onDelete: KeyAction.cascade)();
+  TextColumn get name => text()();
+  TextColumn get voiceId => text().nullable()();
+  IntColumn get order => integer()();
+}
+
+@TableIndex(name: 'segments_by_project', columns: {#projectId, #order})
+@TableIndex(name: 'segments_by_character', columns: {#characterId})
+@UseRowClass(Segment)
+class Segments extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get projectId =>
+      integer().references(Projects, #id, onDelete: KeyAction.cascade)();
+
+  /// Không cascade: xoá nhân vật còn lượt thoại sẽ báo lỗi, nơi gọi phải
+  /// chuyển hoặc xoá các lượt đó trước (US-17).
+  IntColumn get characterId =>
+      integer().nullable().references(Characters, #id)();
+
+  // `text` trùng tên hàm dựng cột của Table.
+  TextColumn get content => text().named('text')();
+  IntColumn get order => integer()();
+  IntColumn get paragraphIndex => integer()();
+}
+
+@DataClassName('AudioCacheEntry')
+class AudioCache extends Table {
+  TextColumn get hash => text()();
+  TextColumn get filePath => text()();
+  IntColumn get durationMs => integer()();
+  TextColumn get modelId => text()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {hash};
+}
+
+enum ExportFormat { mp3, m4a, wav }
+
+@TableIndex(name: 'exports_by_project', columns: {#projectId})
+@DataClassName('ExportRecord')
+class Exports extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get projectId =>
+      integer().references(Projects, #id, onDelete: KeyAction.cascade)();
+  TextColumn get format => textEnum<ExportFormat>()();
+  TextColumn get filePath => text()();
+
+  /// Số byte của tệp.
+  IntColumn get size => integer()();
+  DateTimeColumn get createdAt => dateTime()();
+}
+
+class Pronunciations extends Table {
+  TextColumn get word => text()();
+  TextColumn get replacement => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {word};
+}

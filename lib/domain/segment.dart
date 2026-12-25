@@ -1,0 +1,47 @@
+/// Một lượt thoại, hoặc một đoạn của bài đọc.
+class Segment {
+  const Segment({
+    required this.id,
+    required this.projectId,
+    required this.characterId,
+    required this.content,
+    required this.order,
+    required this.paragraphIndex,
+  });
+
+  final int id;
+  final int projectId;
+
+  /// Null với đoạn văn.
+  final int? characterId;
+
+  /// Văn bản gốc người dùng nhập, chưa qua TextPrep.
+  final String content;
+  final int order;
+  final int paragraphIndex;
+
+  /// [characterId] là hàm để phân biệt "giữ nguyên" với "bỏ nhân vật".
+  Segment copyWith({
+    int? Function()? characterId,
+    String? content,
+    int? order,
+    int? paragraphIndex,
+  }) => Segment(
+    id: id,
+    projectId: projectId,
+    characterId: characterId == null ? this.characterId : characterId(),
+    content: content ?? this.content,
+    order: order ?? this.order,
+    paragraphIndex: paragraphIndex ?? this.paragraphIndex,
+  );
+
+  Object get _fields =>
+      (id, projectId, characterId, content, order, paragraphIndex);
+
+  @override
+  bool operator ==(Object other) =>
+      other is Segment && other._fields == _fields;
+
+  @override
+  int get hashCode => _fields.hashCode;
+}

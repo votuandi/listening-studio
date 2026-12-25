@@ -181,6 +181,12 @@ abstract class AppLocalizations {
   /// **'Đóng'**
   String get actionClose;
 
+  /// Nút thử lại khi một màn không tải được
+  ///
+  /// In vi, this message translates to:
+  /// **'Thử lại'**
+  String get actionRetry;
+
   /// Nút ở tab Cài đặt, chỉ có ở bản dev
   ///
   /// In vi, this message translates to:
@@ -390,6 +396,54 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Đây là thông báo mẫu'**
   String get devSampleToast;
+
+  /// Nút ở tab Cài đặt, chỉ có ở bản dev
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem database'**
+  String get devDatabaseOpen;
+
+  /// Tiêu đề trang /dev/db, chỉ có ở bản dev
+  ///
+  /// In vi, this message translates to:
+  /// **'Database'**
+  String get devDatabaseTitle;
+
+  /// Số bản ghi của một bảng
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} bản ghi'**
+  String devDatabaseRows(int count);
+
+  /// Nút thêm một đoạn văn và một hội thoại mẫu
+  ///
+  /// In vi, this message translates to:
+  /// **'Seed dữ liệu mẫu'**
+  String get devDatabaseSeed;
+
+  /// Thông báo sau khi thêm dữ liệu mẫu
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã thêm 1 đoạn văn và 1 hội thoại'**
+  String get devDatabaseSeeded;
+
+  /// Thông báo khi thêm dữ liệu mẫu bị lỗi
+  ///
+  /// In vi, this message translates to:
+  /// **'Không thêm được dữ liệu mẫu'**
+  String get devDatabaseSeedFailed;
+
+  /// Tiêu đề khi mở hoặc đọc database bị lỗi
+  ///
+  /// In vi, this message translates to:
+  /// **'Không đọc được database'**
+  String get devDatabaseErrorTitle;
+
+  /// Hướng dẫn khi mở hoặc đọc database bị lỗi
+  ///
+  /// In vi, this message translates to:
+  /// **'Thử lại hoặc cài lại bản dev.'**
+  String get devDatabaseErrorMessage;
 }
 
 class _AppLocalizationsDelegate

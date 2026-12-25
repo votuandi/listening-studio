@@ -108,13 +108,16 @@ App chính, theo `pubspec.lock` ở gốc repo:
 | `go_router` | 18.2.1 | BSD-3-Clause |
 | `material_ui` | 1.14.0 | BSD-3-Clause |
 | `intl` | 0.20.3 | BSD-3-Clause |
+| `drift`, `drift_flutter` | 2.36.0, 0.3.1 | MIT |
+| `sqlite3` | 3.9.4 | MIT (SQLite đi kèm thuộc phạm vi công cộng) |
+| `path_provider` | 2.1.7 | BSD-3-Clause |
+| `drift_dev`, `build_runner` (chỉ dùng khi build và test) | 2.36.0, 2.17.2 | MIT, BSD-3-Clause |
 | `analyzer` (chỉ dùng khi test) | 14.8.0 | BSD-3-Clause |
 
 Gói dự kiến cho app chính. License theo pub.dev của bản mới nhất; kiểm lại theo `pubspec.lock` khi thêm gói:
 
 | Thành phần | Bản đã tra | License |
 | --- | --- | --- |
-| `drift`, `sqlite3` | 2.36.0, 3.9.4 | MIT (SQLite thuộc phạm vi công cộng) |
 | `background_downloader` | 9.8.1 | BSD-3-Clause và MIT |
 | `archive`, `xml`, `excel`, `csv` | 4.8.0, 7.2.0, 4.0.6, 9.0.0 | MIT |
 | `file_picker` | 13.6.3 | MIT |

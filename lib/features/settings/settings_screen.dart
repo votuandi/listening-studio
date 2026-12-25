@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/flavor.dart';
 import '../../app/router.dart';
+import '../../app/theme/app_dimensions.dart';
 import '../../app/theme/app_theme_extensions.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_button.dart';
@@ -25,10 +26,20 @@ class SettingsScreen extends ConsumerWidget {
         title: l10n.settingsEmptyTitle,
         message: l10n.settingsEmptyMessage,
         action: ref.watch(flavorProvider) == Flavor.dev
-            ? AppButton(
-                label: l10n.devComponentsOpen,
-                variant: AppButtonVariant.outline,
-                onPressed: () => context.push(AppRoutes.devComponents),
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                spacing: AppSpacing.sm,
+                children: [
+                  for (final (label, route) in [
+                    (l10n.devComponentsOpen, AppRoutes.devComponents),
+                    (l10n.devDatabaseOpen, AppRoutes.devDatabase),
+                  ])
+                    AppButton(
+                      label: label,
+                      variant: AppButtonVariant.outline,
+                      onPressed: () => context.push(route),
+                    ),
+                ],
               )
             : null,
       ),

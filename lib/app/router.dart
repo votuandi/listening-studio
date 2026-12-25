@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/dev/components_screen.dart';
+import '../features/dev/database_screen.dart';
 import '../features/library/library_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/voices/voices_screen.dart';
@@ -13,8 +14,9 @@ abstract final class AppRoutes {
   static const voices = '/voices';
   static const settings = '/settings';
 
-  /// Chỉ có ở flavor dev.
+  /// Hai trang dưới chỉ có ở flavor dev.
   static const devComponents = '/dev/components';
+  static const devDatabase = '/dev/db';
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -53,11 +55,16 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
-      if (ref.watch(flavorProvider) == Flavor.dev)
+      if (ref.watch(flavorProvider) == Flavor.dev) ...[
         GoRoute(
           path: AppRoutes.devComponents,
           builder: (context, state) => const ComponentsScreen(),
         ),
+        GoRoute(
+          path: AppRoutes.devDatabase,
+          builder: (context, state) => const DatabaseScreen(),
+        ),
+      ],
     ],
   );
   ref.onDispose(router.dispose);

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -11,6 +12,8 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   if (binding is AutomatedTestWidgetsFlutterBinding) {
     binding.defaultTestTimeout = const Timeout(Duration(seconds: 30));
   }
+  // Mỗi test mở một DB riêng nên cảnh báo này không áp dụng.
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   await _loadFont('Baloo 2', ['Baloo2']);
   await _loadFont('Be Vietnam Pro', [
     'BeVietnamPro-Regular',
