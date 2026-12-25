@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 trở xuống. Model tải lại được và lớn hơn hạn mức 25 MB của Auto Backup. -->
+<full-backup-content>
+    <exclude domain="file" path="models/"/>
+</full-backup-content>

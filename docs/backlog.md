@@ -42,10 +42,17 @@ Mục tiêu: app tải được model về, đọc được một câu bất k�
 
 - [ ] [US-06](stories/US-06.md) Onboarding lần đầu và chọn gói giọng đọc (3 SP, Must)
   - Giới thiệu, màn chọn gói, nghe mẫu, cảnh báo 4G và banner ở Thư viện đã có. Còn nợ kiểm trên máy Android thật (nhãn đề xuất ở máy RAM 3 GB, cảnh báo khi dùng SIM) và iOS (`before_release`).
-  - Bấm tải mới chỉ ghi nhận yêu cầu, chưa tải gì. US-07 nối trình tải vào `VoicePackController` (`lib/core/models/voice_pack_status.dart`): chạy tiến trình cho chip "Đang tải giọng đọc 12%", báo đã có gói, và giữ yêu cầu qua lần mở app. Đến lúc đó, đã chọn tải mà chưa có gói thì lần mở sau vẫn hiện giới thiệu, đúng theo AC1.
+  - Đã chọn tải mà chưa cài xong thì lần mở sau vẫn hiện giới thiệu, đúng theo AC1; việc tải vẫn chạy tiếp phía sau (US-07).
+  - Nợ đo máy thật (`before_release`): nghe mẫu lần đầu trễ khoảng 1,8 giây trên máy ảo, mục tiêu của journey là 1 giây.
   - "Bỏ qua" ở phần giới thiệu dẫn tới màn chọn gói. Link "Dùng giọng hệ thống" trong mockup O02 để lại cho US-37.
-  - Cần chủ dự án xem: gói Chuẩn ghi 90 MB theo story, còn gói thử ở US-01 nén 109 MB, nên US-07 phải bỏ bớt giọng hoặc sửa số; chữ và hình của màn giới thiệu 2 do agent soạn vì mockup chỉ có màn 1.
+  - Cần chủ dự án xem: gói Chuẩn ghi 90 MB theo story, còn gói thử ở US-01 nén 109 MB. Màn hình nay lấy số từ manifest (US-07), chỉ dùng 90 MB khi chưa đọc được manifest; muốn đúng 90 MB thì phải bỏ bớt giọng khi đóng gói. Chữ và hình của màn giới thiệu 2 do agent soạn vì mockup chỉ có màn 1.
 - [ ] [US-07](stories/US-07.md) Download manager cho model (5 SP, Must)
+  - Trình tải, kiểm SHA256, giải nén, kiểm chỗ trống và thẻ tiến trình ở Thư viện đã có. Định dạng manifest và yêu cầu với máy chủ: `docs/model-manifest.md`.
+  - Chưa kiểm với host thật: `modelManifestUrl` (`lib/core/models/model_config.dart`) là giá trị giữ chỗ nên app chưa tải được gói nào, mới chạy với máy chủ thử trong integration test. Khi chủ dự án chốt nơi host: đóng gói lại hai model không kèm `espeak-ng-data`, đăng, đổi địa chỉ, rồi tải thử cả hai gói.
+  - Còn nợ máy thật (`before_release`): tải khi tắt màn hình, tắt hẳn app giữa lúc tải rồi mở lại (mới có test với trình tải giả), tắt và bật Wi-Fi giữa chừng trên máy có SIM, và toàn bộ phần iOS (tải nền, cờ không sao lưu iCloud, thông báo).
+  - Chưa đồng ý dùng dữ liệu di động thì chỉ tải qua Wi-Fi, kể cả khi đang tải mà rớt sang 4G; thẻ ghi "Tạm dừng – chờ mạng · cần Wi-Fi", bấm vào để đổi ý.
+  - Trước khi lên App Store: `background_downloader` có mã đụng tới thư viện ảnh (tắt bằng biến môi trường `BYPASS_PERMISSION_IOS…` lúc build, hoặc khai báo trong `Info.plist`), và đọc dung lượng trống cần khai báo trong privacy manifest.
+  - Việc cho story sau: US-08 lấy thư mục model từ `ModelStore.directory`; US-10 thêm tải gói thứ hai, xoá gói và cập nhật phiên bản (cài bản mới đã tự xoá bản cũ).
 - [ ] [US-08](stories/US-08.md) TTS Engine service (isolate, queue, huỷ) (5 SP, Must)
 - [ ] [US-09](stories/US-09.md) Màn Giọng đọc: danh sách và nghe thử (3 SP, Must)
 - [ ] [US-10](stories/US-10.md) Quản lý model: dung lượng, xoá, đổi mặc định (2 SP, Should)

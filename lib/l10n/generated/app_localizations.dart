@@ -697,6 +697,126 @@ abstract class AppLocalizations {
   /// **'Đang tải giọng đọc {percent}%'**
   String voicePackDownloading(int percent);
 
+  /// Chip ở Thư viện khi chưa có mạng
+  ///
+  /// In vi, this message translates to:
+  /// **'Chờ mạng để tải gói {pack}'**
+  String voicePackQueuedNetwork(String pack);
+
+  /// Dòng phụ của thẻ tiến trình tải
+  ///
+  /// In vi, this message translates to:
+  /// **'Gói {pack} · {received} / {total} MB'**
+  String voicePackDownloadedSize(String pack, int received, int total);
+
+  /// Dòng phụ của thẻ tiến trình khi chưa biết dung lượng
+  ///
+  /// In vi, this message translates to:
+  /// **'Gói {pack}'**
+  String voicePackDownloadName(String pack);
+
+  /// Thời gian tải còn lại
+  ///
+  /// In vi, this message translates to:
+  /// **'còn khoảng {minutes} phút'**
+  String voicePackMinutesLeft(int minutes);
+
+  /// Thời gian tải còn lại khi gần xong
+  ///
+  /// In vi, this message translates to:
+  /// **'còn dưới 1 phút'**
+  String get voicePackLessThanMinuteLeft;
+
+  /// Lý do tạm dừng khi máy chỉ có dữ liệu di động
+  ///
+  /// In vi, this message translates to:
+  /// **'cần Wi-Fi'**
+  String get voicePackNeedsWifi;
+
+  /// Tiêu đề thẻ tải khi mất mạng
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạm dừng – chờ mạng'**
+  String get voicePackPausedNetwork;
+
+  /// Tiêu đề thẻ tải khi giáo viên bấm tạm dừng
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tạm dừng tải'**
+  String get voicePackPaused;
+
+  /// Nhãn nút tạm dừng
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạm dừng tải'**
+  String get voicePackPause;
+
+  /// Nhãn nút tải tiếp
+  ///
+  /// In vi, this message translates to:
+  /// **'Tải tiếp'**
+  String get voicePackResume;
+
+  /// Tiêu đề thẻ khi đang kiểm và giải nén gói
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang cài giọng đọc'**
+  String get voicePackInstalling;
+
+  /// Nút tải lại sau khi lỗi
+  ///
+  /// In vi, this message translates to:
+  /// **'Thử lại'**
+  String get voicePackRetry;
+
+  /// Lỗi khi tệp tải về sai SHA256
+  ///
+  /// In vi, this message translates to:
+  /// **'File tải về bị hỏng, thử lại'**
+  String get voicePackCorrupted;
+
+  /// Lỗi khi máy không đủ dung lượng trống
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy thiếu chỗ. Cần thêm {size} MB trống để tải gói {pack}.'**
+  String voicePackNotEnoughSpace(int size, String pack);
+
+  /// Lỗi khi không kết nối được máy chủ
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa tải được giọng đọc. Kiểm tra mạng rồi thử lại.'**
+  String get voicePackConnectionFailed;
+
+  /// Lỗi khi bản build còn địa chỉ manifest giữ chỗ hoặc không phải https
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản app này chưa có nơi tải giọng đọc. Hãy cập nhật app.'**
+  String get voicePackNotConfigured;
+
+  /// Lỗi khi không ghi được gói vào máy
+  ///
+  /// In vi, this message translates to:
+  /// **'Không cài được giọng đọc, thử lại'**
+  String get voicePackInstallFailed;
+
+  /// Thông báo khi tải và cài xong gói giọng
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã sẵn sàng {count} giọng đọc'**
+  String voicePackReady(int count);
+
+  /// Tiêu đề thông báo hệ thống khi đang tải
+  ///
+  /// In vi, this message translates to:
+  /// **'Listening Studio đang tải giọng đọc'**
+  String get voicePackNotification;
+
+  /// Mô tả khi thư viện chưa có bài và đang tải giọng
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo đoạn văn hoặc hội thoại đầu tiên. Bạn có thể soạn ngay trong lúc giọng đọc đang tải.'**
+  String get libraryEmptyDownloadingMessage;
+
   /// Nút mở mẫu
   ///
   /// In vi, this message translates to:
