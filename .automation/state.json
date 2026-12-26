@@ -1,8 +1,34 @@
 {
   "schema_version": 2,
   "repository": "votuandi/listening-studio",
-  "generation": 425,
-  "active": null,
+  "generation": 426,
+  "active": {
+    "run_id": "3c4a6266-2e2a-4969-aa49-11b6302c0250",
+    "task": {
+      "id": "us-26-d281d2859a",
+      "title": "[US-26](stories/US-26.md) Tuỳ chỉnh tốc độ và khoảng nghỉ (3 SP, Must)",
+      "section": "Sprint 5 · Tuỳ chỉnh bài nghe (tuần 11–12, 17 SP)",
+      "release": "MVP",
+      "line": 220,
+      "done": false
+    },
+    "base_sha": "8eb5c17c9b18d1ea369c456de24aea27f4132b9c",
+    "branch": "agent/us-26-d281d2859a",
+    "phase": "scope",
+    "pr_number": null,
+    "head_sha": null,
+    "evidence_version": 2,
+    "pending": [],
+    "definition_of_done": false,
+    "flatform": "android",
+    "mode": "auto",
+    "session_ref": "",
+    "lease": {
+      "owner": "5ae00dff-289f-4509-8159-7b874b96bb8b",
+      "expires_at": 1798302854.4392962
+    },
+    "updated_at": 1798301054.4392962
+  },
   "history": [
     {
       "run_id": "adfaedc6-dfcb-4348-bec5-2c4c934eac2e",
