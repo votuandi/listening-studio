@@ -86,7 +86,7 @@ Mục tiêu: giáo viên tạo được bài nghe dạng đoạn văn bằng cá
 - [ ] [US-11](stories/US-11.md) Màn Thư viện project (3 SP, Must)
   - Danh sách, tìm, lọc theo loại, sắp xếp, tạo bài và màn soạn tối thiểu (chỉ sửa tiêu đề) đã có. Còn nợ máy thật (`before_release`): cuộn 200 bài trên máy Android và iOS thật.
   - Nhãn audio luôn là "Chưa tạo audio" vì chưa có pipeline; US-23 điền `ProjectSummary.audioStatus`, lúc đó thẻ mới có nút nghe. Menu ⋮ trên thẻ chờ US-38.
-  - Bảng ＋ chưa có hai nút "bắt đầu từ file" và mô tả chưa nhắc tới import như mockup B01, L02; thêm lại cùng US-19. US-13 và US-14 không có AC nào đòi nút này.
+  - Hai nút "bắt đầu từ file" ở bảng ＋ và mô tả có nhắc import đã thêm cùng US-19.
   - Thời lượng trên thẻ và ở màn soạn tính 150 từ/phút ở tốc độ 1×, chưa trừ tag (US-27). Bài chưa có tuỳ chỉnh tốc độ; US-26 thêm tốc độ vào `estimateDuration`, dùng chung hai chỗ.
   - Sửa nhân vật hay lượt thoại nay đổi `projects.updated_at` ngay trong repository.
 - [ ] [US-12](stories/US-12.md) Editor đoạn văn (5 SP, Must)
@@ -112,7 +112,7 @@ Mục tiêu: giáo viên tạo được bài nghe dạng đoạn văn bằng cá
   - Chưa làm: chữ ẩn (Hidden) vẫn được lấy; file có phần chính không tên `word/document.xml` (một số bản Word trên web) báo không đọc được.
 - [ ] [US-15](stories/US-15.md) Xử lý file không hỗ trợ và file lỗi (1 SP, Must)
   - Hộp thoại, bảng hướng dẫn 3 bước và log lỗi đã có trên Android. Còn nợ (`before_release`): đi hết journey trên máy Android thật và iPhone.
-  - Hộp thoại .xls chỉ dẫn lưu sang .xlsx hoặc .csv, chưa ghi "rồi import lại" vì app chưa đọc được hai loại đó. US-19 thêm câu này vào `importXlsMessage`, `importGuideXlsStep3`.
+  - Hộp thoại .xls chỉ dẫn lưu sang .xlsx hoặc .csv, kèm câu "rồi import lại" từ khi US-19 đọc được hai loại đó.
   - App không đăng ký "Mở bằng" cho .doc và .xls, để không hiện trong danh sách app mở được các tệp đó. Tệp cũ mà app kia gửi với kiểu .docx hoặc text thì vẫn ra hướng dẫn.
   - Hình minh hoạ vẽ bằng widget, không phải ảnh chụp Word. Tên mục menu theo AC ("Lưu thành"); chưa đối chiếu với Word và WPS bản tiếng Việt.
   - Log gồm nguồn, loại lỗi và tên kiểu của lỗi gốc, ghi vào log hệ điều hành (`logImportError`), không lưu thành tệp.
@@ -138,7 +138,7 @@ Mục tiêu: giáo viên soạn được hội thoại 2–4 nhân vật, bằng
   - Chạm hay bấm giữ chip đều mở bảng có Đổi tên và Xoá. Còn 2 nhân vật thì mục Xoá bị tắt kèm lý do. Nút + đứng đầu dải như mockup E02, có chữ "Nhân vật" như story.
   - Màu lưu ở cột `characters.color_index` (schema v4), không tính theo thứ tự, nên xoá người khác không làm đổi màu. Nhân vật mới lấy màu còn trống và tên theo màu đó (A, B, C, D). Migration thêm A và B cho hội thoại cũ chưa có nhân vật nào.
   - Màu đầu tiên là tím theo `design/tokens.json` và mockup; journey của story ghi "xanh".
-  - Giới hạn 2–4 nhân vật và quy tắc tên nằm trong `CharacterRepository`, báo `CharacterException`. US-19 import phải xử lý lỗi này, và cần cách thay cả nhóm nhân vật khi import đè.
+  - Giới hạn 2–4 nhân vật và quy tắc tên nằm trong `CharacterRepository`, báo `CharacterException`. Import thay cả nhóm nhân vật qua `prepareCast` (US-19).
   - Trình phát (US-25) lấy màu bằng `CharacterColors.of(context).colors[character.colorIndex]` hoặc dùng `CharacterAvatar`; phần trình phát của AC5 kiểm khi có màn đó.
   - Góp ý từ review, chưa sửa: "Hoà" và "Hòa" (hai kiểu đặt dấu) đang được coi là hai tên khác nhau.
 - [ ] [US-18](stories/US-18.md) Editor hội thoại (5 SP, Must)
@@ -149,7 +149,16 @@ Mục tiêu: giáo viên soạn được hội thoại 2–4 nhân vật, bằng
   - Dán nhiều dòng thành một lượt có xuống dòng, không tách thành nhiều lượt; tách lượt từ file là việc của US-19.
   - Chừa chỗ: nút nghe thử từng lượt (US-22) đặt trong `_Turn`, giữa bong bóng và tay cầm; nút "Nhân vật và giọng" (US-21) đặt ở `AppBar.actions`.
   - Chưa làm vì không có trong AC: nút hoàn tác/làm lại khi gõ và Xem trước dạng câu cho hội thoại.
+  - Góp ý từ review, chưa làm: kéo thả lượt thoại chưa có hành động "chuyển lên/xuống" cho TalkBack và VoiceOver (`dialogue_editor.dart`, `_list`); gõ lại y hệt trong vài mili giây sau khi bấm Thêm thì bản nháp có thể không được ghi.
 - [ ] [US-19](stories/US-19.md) Import hội thoại từ .xlsx/.csv (5 SP, Must)
+  - Import từ ⋮, từ bảng ＋ và "Mở bằng" đều qua màn Xem trước; chỉ khi bấm Import mới ghi, trong một transaction. Còn nợ (`before_release`): "Mở bằng" từ Zalo, Files và đi hết journey trên máy Android thật và iPhone; file do WPS và Google Sheets xuất thật, vì mẫu hiện có đều từ Excel 16.
+  - **Chủ dự án cần xem:** không dùng package `excel` như AC1 ghi. Bản mới nhất (4.0.6) không chạy cùng `archive` 4 và `xml` 7 mà import .docx đang dùng. .xlsx được đọc bằng hai package đó, .csv bằng package `csv`. Nếu đồng ý thì sửa AC1 và mục công nghệ trong `AGENTS.md` ở PR riêng.
+  - Màn Xem trước có thêm danh sách "Nhân vật tìm thấy" mà mockup E03 không vẽ, vì story cần chỗ gộp và bỏ tên. Bỏ một tên thì mọi lượt của tên đó bị bỏ qua.
+  - Bài đang có nội dung thì hỏi Thay thế hay Chèn trước khi xem trước. Khi chèn, nhân vật sẵn có tính vào giới hạn 4 và không bỏ được, nhưng gộp được tên trong file vào họ. Khi thay thế, người trùng tên giữ giọng và màu.
+  - File chỉ có một nhân vật thì thêm một nhân vật mặc định, vì hội thoại cần ít nhất hai người.
+  - Giới hạn: .csv 1 MB; .xlsx 20 MB và 32 MB sau giải nén; 10.000 dòng; 5.000 từ; tên 30 ký tự. Sheet ẩn và sheet trống không hiện để chọn.
+  - Cột đảo (lời thoại ở A, tên ở B) không tự đổi; danh sách tên và dòng xem trước cho thấy ngay. Lời thoại trong .csv có dấu phẩy mà không đặt trong nháy kép thì phần sau dấu phẩy bị coi là cột thừa và mất; file do Excel lưu luôn có nháy kép.
+  - Việc cho US-20: mục "Tải file mẫu" đặt vào menu ⋮ của `dialogue_editor.dart` và cạnh thẻ tuỳ chọn của `import_preview_screen.dart`; app chưa nhắc tới file mẫu ở đâu.
 - [ ] [US-20](stories/US-20.md) Tải file Excel mẫu (1 SP, Should)
 
 ### Sprint 4 · Gán giọng & tạo âm thanh (tuần 9–10, 20 SP)
