@@ -9,6 +9,8 @@ import '../../core/tts/voice_assignment.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../data/repositories/project_repository.dart';
+import '../../data/repositories/voice_repository.dart' show VoiceCast;
+import '../../domain/character.dart';
 import '../../domain/lesson_settings.dart';
 import '../../domain/project.dart';
 import '../../domain/project_summary.dart';
@@ -60,6 +62,18 @@ class ProjectVoices {
   final VoicePack? pack;
   final LessonTuning tuning;
   final List<Reader> readers;
+
+  /// Số nhân vật, 0 với đoạn văn.
+  int get characterCount =>
+      project.type == ProjectType.passage ? 0 : readers.length;
+
+  /// Giọng người dẫn nếu giáo viên chọn [voiceId], null thì app chọn.
+  TtsVoice announcer(String? voiceId) => announcerVoice(
+    voiceId,
+    [for (final reader in readers) ?reader.spoken],
+    project.accent,
+    assignmentPack(pack),
+  );
 }
 
 /// Máy chưa có gói nào thì gán sẵn giọng của gói Chuẩn, có gói khác thì quy đổi
@@ -114,35 +128,60 @@ bool Function(Segment turn) rereadCheck(
 /// Tình trạng của [audio] nếu bài có nhịp đọc [tuning].
 AudioStatus lessonAudioStatus(
   ProjectAudioRow? audio,
+  Project project,
+  List<Character> characters,
   List<Segment> turns,
   LessonTuning tuning,
   VoicePack? pack,
-) => audio == null
-    ? AudioStatus.notCreated
-    : audioStatusOf(
-        isStale: audio.isStale,
-        modelId: audio.modelId,
-        activeModelId: pack?.modelId,
-        readingChanged: turns.any(
+) {
+  if (audio == null) return AudioStatus.notCreated;
+  final rendered = audio.settings;
+  final settings = resolveSettings(
+    tuning.settings,
+    cast: voiceCastOf(project, characters),
+    accent: project.accent,
+    pack: audio.pack,
+  );
+  return audioStatusOf(
+    isStale: audio.isStale,
+    modelId: audio.modelId,
+    activeModelId: pack?.modelId,
+    readingChanged:
+        settings.needsAnnouncing(rendered) ||
+        turns.any(
           (t) =>
               t.hasOtherSpeed(tuning.speedOf(t.characterId)) ||
-              readsDifferently(
-                t.content,
-                audio.settings.tags,
-                tuning.settings.tags,
-              ),
+              readsDifferently(t.content, rendered.tags, settings.tags),
         ),
-        pausesChanged: !tuning.settings.hasSamePauses(audio.settings),
-      );
+    layoutChanged: !settings.hasSameLayout(rendered),
+  );
+}
+
+/// Giọng đã gán của mọi người đọc trong [project].
+VoiceCast voiceCastOf(Project project, List<Character> characters) => {
+  if (project.type == ProjectType.passage)
+    null: project.voiceId
+  else
+    for (final character in characters) character.id: character.voiceId,
+};
 
 /// Tình trạng âm thanh của bài, như nhãn trên thẻ ở Thư viện.
 final projectAudioStatusProvider = Provider.autoDispose
     .family<AudioStatus, int>((ref, id) {
+      final project = ref.watch(projectProvider(id)).value;
+      final characters = ref.watch(projectCharactersProvider(id)).value;
       final turns = ref.watch(projectTurnsProvider(id)).value;
       final tuning = ref.watch(lessonTuningProvider(id));
-      if (turns == null || tuning == null) return AudioStatus.notCreated;
+      if (project == null ||
+          characters == null ||
+          turns == null ||
+          tuning == null) {
+        return AudioStatus.notCreated;
+      }
       return lessonAudioStatus(
         ref.watch(projectAudioProvider(id)).value,
+        project,
+        characters,
         turns,
         tuning,
         ref.watch(activeVoicePackProvider),

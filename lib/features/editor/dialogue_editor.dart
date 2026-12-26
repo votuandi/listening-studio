@@ -692,6 +692,8 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
   );
 
   Widget _info(AppLocalizations l10n, List<Segment> turns) {
+    final characterCount =
+        ref.watch(projectCharactersProvider(_projectId)).value?.length ?? 0;
     final wordCount = turns.fold(0, (sum, t) => sum + _sizeOf(t).words);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -706,10 +708,14 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
             EditorStats(
               countLabel: l10n.dialogueTurnCount(turns.length),
               wordCount: wordCount,
-              duration: estimateDuration([
-                for (final turn in turns)
-                  (_sizeOf(turn), _tuning.speedOf(turn.characterId)),
-              ], _tuning.settings),
+              duration: estimateDuration(
+                [
+                  for (final turn in turns)
+                    (_sizeOf(turn), _tuning.speedOf(turn.characterId)),
+                ],
+                _tuning.settings,
+                characterCount: characterCount,
+              ),
               audioStatus: ref.watch(projectAudioStatusProvider(_projectId)),
             ),
             CreateAudioButton(

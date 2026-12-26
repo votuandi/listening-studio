@@ -39,8 +39,13 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
   late final AppLifecycleListener _lifecycle;
 
   List<GlobalKey> _keys() => [
-    for (final _ in widget.timeline.sentences) GlobalKey(),
+    for (final _ in widget.timeline.transcript) GlobalKey(),
   ];
+
+  /// Dòng của câu thứ [sentence] trong `timeline.sentences`: các lần phát của một
+  /// câu chung một dòng.
+  int _rowOf(int sentence) =>
+      widget.timeline.transcript.indexWhere((row) => row.contains(sentence));
 
   @override
   void initState() {
@@ -72,11 +77,13 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
         .read(lessonControllerProvider(widget.projectId))
         .sentence;
     // Câu đầu thì giữ nguyên để còn thấy phần phía trên.
-    if (sentence != null && sentence > 0) _scrollTo(sentence, Duration.zero);
+    if (sentence != null && _rowOf(sentence) > 0) {
+      _scrollTo(sentence, Duration.zero);
+    }
   });
 
   void _scrollTo(int sentence, Duration duration) {
-    final row = _rows.elementAtOrNull(sentence)?.currentContext;
+    final row = _rows.elementAtOrNull(_rowOf(sentence))?.currentContext;
     if (row == null) return;
     unawaited(
       Scrollable.ensureVisible(
@@ -112,7 +119,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
       _scroll.position.userScrollDirection != ScrollDirection.idle;
 
   bool _isVisible(int sentence) {
-    final row = _rows[sentence].currentContext?.findRenderObject();
+    final row = _rows[_rowOf(sentence)].currentContext?.findRenderObject();
     if (row is! RenderBox || !row.attached || !_scroll.hasClients) return false;
     final viewport = RenderAbstractViewport.of(row);
     final position = _scroll.position;
@@ -135,7 +142,7 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
               const <Character>[])
         character.id: character,
     };
-    final sentences = widget.timeline.sentences;
+    final Timeline(:sentences, :transcript) = widget.timeline;
     return SingleChildScrollView(
       controller: _scroll,
       padding: const EdgeInsets.fromLTRB(
@@ -161,25 +168,43 @@ class _TranscriptViewState extends ConsumerState<TranscriptView> {
               ),
             ),
           ),
-          for (final (i, sentence) in sentences.indexed)
+          for (final (i, row) in transcript.indexed)
             _SentenceRow(
               key: _rows[i],
               projectId: widget.projectId,
-              index: i,
-              sentence: sentence,
-              // Lượt nhiều câu chỉ ghi tên ở câu đầu.
-              speaker: i > 0 && sentences[i - 1].segmentId == sentence.segmentId
-                  ? null
-                  : _speaker(sentence.characterId, characters),
+              sentences: [for (final index in row) (index, sentences[index])],
+              speaker: _speaker(
+                sentences[row.first],
+                i == 0 ? null : sentences[transcript[i - 1].first],
+                characters,
+              ),
             ),
         ],
       ),
     );
   }
 
-  /// Null với đoạn văn. Timeline chỉ giữ id, nên người đã bị xoá sau lúc tạo thì
-  /// không còn tên.
-  _Speaker? _speaker(int? id, Map<int, Character> characters) {
+  /// Null với đoạn văn, và khi [previous] cùng lượt: lượt nhiều câu chỉ ghi tên ở
+  /// câu đầu. Timeline chỉ giữ id, nên người đã bị xoá sau lúc tạo thì không còn
+  /// tên.
+  _Speaker? _speaker(
+    TimelineSentence sentence,
+    TimelineSentence? previous,
+    Map<int, Character> characters,
+  ) {
+    final isAnnouncement = sentence.part != LessonPart.body;
+    if (previous != null &&
+        isAnnouncement == (previous.part != LessonPart.body) &&
+        previous.segmentId == sentence.segmentId) {
+      return null;
+    }
+    if (isAnnouncement) {
+      return (
+        name: AppLocalizations.of(context).announcer,
+        color: AppColors.of(context).onAudioStale,
+      );
+    }
+    final id = sentence.characterId;
     if (id == null) return null;
     final character = characters[id];
     if (character == null) {
@@ -200,25 +225,36 @@ typedef _Speaker = ({String name, Color color});
 class _SentenceRow extends ConsumerWidget {
   const _SentenceRow({
     required this.projectId,
-    required this.index,
-    required this.sentence,
+    required this.sentences,
     required this.speaker,
     super.key,
   });
 
   final int projectId;
-  final int index;
-  final TimelineSentence sentence;
+
+  /// Câu này ở từng lần phát, kèm vị trí trong `timeline.sentences`.
+  final List<(int, TimelineSentence)> sentences;
   final _Speaker? speaker;
+
+  /// Lần đang nghe, để bấm thì nghe lại trong chính lần đó. Câu không có ở lần
+  /// đó thì lấy lần gần nhất phía trước, rồi tới lần đầu.
+  TimelineSentence _heardAt(int? play) => sentences
+      .map((s) => s.$2)
+      .lastWhere(
+        (sentence) => sentence.play <= (play ?? 1),
+        orElse: () => sentences.first.$2,
+      );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final provider = lessonControllerProvider(projectId);
     final isCurrent = ref.watch(
-      lessonControllerProvider(projectId).select((s) => s.sentence == index),
+      provider.select((s) => sentences.any((other) => other.$1 == s.sentence)),
     );
+    final sentence = _heardAt(ref.watch(provider.select((s) => s.play)));
     final speaker = this.speaker;
     return Semantics(
       selected: isCurrent,
@@ -235,9 +271,7 @@ class _SentenceRow extends ConsumerWidget {
         child: InkWell(
           // Câu chỉ có dấu câu không có tiếng nên không có chỗ để nhảy tới.
           onTap: sentence.isAudible
-              ? () => ref
-                    .read(lessonControllerProvider(projectId).notifier)
-                    .seek(sentence.seekPosition)
+              ? () => ref.read(provider.notifier).seek(sentence.seekPosition)
               : null,
           child: ConstrainedBox(
             constraints: const BoxConstraints(

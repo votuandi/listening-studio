@@ -62,6 +62,9 @@ typedef LessonState = ({
 
   /// Vị trí trong `timeline.sentences`, null trước câu đầu tiên.
   int? sentence,
+
+  /// Lần phát của câu đó, từ 1.
+  int? play,
   double speed,
 
   /// Lần bấm phát gần nhất không phát được.
@@ -117,7 +120,13 @@ class LessonController extends Notifier<LessonState> {
         leave();
         lifecycle.dispose();
       });
-    return (isPlaying: false, sentence: null, speed: 1, hasFailed: false);
+    return (
+      isPlaying: false,
+      sentence: null,
+      play: null,
+      speed: 1,
+      hasFailed: false,
+    );
   }
 
   Duration get _duration => _lesson?.timeline.duration ?? Duration.zero;
@@ -294,12 +303,16 @@ class LessonController extends Notifier<LessonState> {
     int? Function()? sentence,
     double? speed,
     bool? hasFailed,
-  }) => state = (
-    isPlaying: isPlaying ?? state.isPlaying,
-    sentence: sentence == null ? state.sentence : sentence(),
-    speed: speed ?? state.speed,
-    hasFailed: hasFailed ?? state.hasFailed,
-  );
+  }) {
+    final index = sentence == null ? state.sentence : sentence();
+    state = (
+      isPlaying: isPlaying ?? state.isPlaying,
+      sentence: index,
+      play: index == null ? null : _lesson?.timeline.sentences[index].play,
+      speed: speed ?? state.speed,
+      hasFailed: hasFailed ?? state.hasFailed,
+    );
+  }
 
   /// Nghe hết bài thì lần sau nghe từ đầu.
   void _save() {

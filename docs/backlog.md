@@ -240,6 +240,15 @@ Mục tiêu: bài nghe có cấu trúc và nhịp đọc giống đề thi thậ
   - Việc cho US-34: chữ của transcript lấy từ `transcriptText`; `timeline.json` đã lưu sẵn dạng này.
   - Góp ý ngoài phạm vi, thuộc US-25: rời màn nghe đúng lúc trình phát còn đang nạp thì `just_audio` ném `PlayerInterruptedException` từ `setAndroidAudioAttributes` mà không ai bắt. Bài vẫn dừng đúng, nhưng lỗi sẽ hiện trong báo cáo lỗi.
 - [ ] [US-28](stories/US-28.md) Lặp lại bài, câu dẫn, beep (3 SP, Should)
+  - Đã có đủ 4 AC trên máy ảo Android: nhóm "Cấu trúc bài thi" trong Cài đặt bài nghe (số lần phát 1–3, thời gian đọc câu hỏi 0–120 giây, beep, ba câu dẫn sửa được, giọng người dẫn), nhãn "Lần 1", "Lần 2" trên thanh tua. Còn nợ (`before_release`): nghe bằng tai thứ tự các phần, độ to của beep và giọng người dẫn trên máy Android thật; toàn bộ story trên iPhone.
+  - Mặc định là tắt, nên bài và cài đặt có từ trước giữ nguyên, không phải tạo lại. Bật lên lần đầu: phát 2 lần, 30 giây, có beep. Không đổi schema: tất cả nằm trong JSON cài đặt của bài và của "mặc định cho bài mới".
+  - Quy tắc nghỉ (`Pauses`, `TimelineBuilder`): nghỉ đầu, cuối bài nằm ở hai đầu tệp, ngoài beep; giữa hai phần dùng nghỉ giữa lượt; `[pause N]` ở mép một phần thay cho nghỉ lượt ở đó. Thời gian đọc câu hỏi thay cho mọi khoảng nghỉ ở chỗ của nó, kể cả `[pause N]`, để im lặng đúng N giây. Tắt phần nào thì khoảng nghỉ của phần đó cũng mất.
+  - Câu mẫu: câu giới thiệu theo loại bài và số nhân vật; câu báo thời gian theo đúng số giây đang chọn cho tới khi giáo viên tự sửa. Vì vậy đổi số giây mà còn dùng câu mẫu thì phải đọc lại đúng câu đó, và thêm hay xoá nhân vật thì phải đọc lại câu giới thiệu. Đổi số lần phát, beep, hoặc bỏ câu dẫn thì chỉ ghép lại.
+  - Câu báo thời gian do giáo viên tự viết: app không đọc hiểu và không sửa ký tự nào. Dưới ô luôn có dòng "Sau câu này máy im lặng N giây. Hãy kiểm lại thời gian trong câu bạn tự viết.", không chặn tạo. Nút "Dùng câu mẫu" hoặc gõ lại đúng câu mẫu thì câu lại đi theo thanh trượt. Đã thử tự đổi số trong câu tự viết qua năm vòng review và bỏ, vì không đủ chắc để khỏi sửa nhầm chữ của giáo viên; đừng thêm lại.
+  - Giọng người dẫn: chưa chọn thì app chọn giọng không trùng nhân vật; đã chọn mà nhân vật lấy mất giọng đó, hoặc đổi gói, thì lấy giọng gần nhất còn trống. Giọng của nhân vật không bao giờ đổi vì người dẫn.
+  - `timeline.json` lên phiên bản 2: mỗi câu có loại (`part`) và lần phát (`play`), beep và thời gian đọc câu hỏi nằm trong `sounds`. Bản 1 vẫn đọc được. Việc cho US-34: dùng `Timeline.transcript`, mỗi câu một dòng dù bài phát mấy lần, câu dẫn phân biệt bằng `part`.
+  - Việc cho US-30: beep được tạo sẵn ở mức RMS -18 dBFS, còn giọng đọc chưa chuẩn hoá nên hiện có thể lệch nhau vài dB; khi chuẩn hoá thì đừng đổi mức của beep.
+  - Đã sửa góp ý review US-27: giới hạn tổng khoảng nghỉ hai phút nay tính theo cùng ranh giới đoạn ở màn soạn và lúc kiểm trước khi tạo.
 - [ ] [US-29](stories/US-29.md) Từ điển phát âm tuỳ chỉnh (3 SP, Should)
 - [ ] [US-30](stories/US-30.md) Chuẩn hoá âm lượng khi ghép (3 SP, Should)
 

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:audio_mix/audio_mix.dart' show LessonPart;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -316,6 +317,7 @@ class _Progress extends StatelessWidget {
         if (progress.text case final text?)
           _CurrentSentence(
             projectId: projectId,
+            part: progress.part,
             characterId: progress.characterId,
             text: text,
           ),
@@ -458,11 +460,13 @@ class _RingPainter extends CustomPainter {
 class _CurrentSentence extends ConsumerWidget {
   const _CurrentSentence({
     required this.projectId,
+    required this.part,
     required this.characterId,
     required this.text,
   });
 
   final int projectId;
+  final LessonPart part;
   final int? characterId;
   final String text;
 
@@ -475,7 +479,9 @@ class _CurrentSentence extends ConsumerWidget {
         .value
         ?.where((character) => character.id == characterId)
         .firstOrNull;
-    final name = speaker?.name ?? l10n.castVoicesNarrator;
+    final name =
+        speaker?.name ??
+        (part == LessonPart.body ? l10n.castVoicesNarrator : l10n.announcer);
     // Người đọc của đoạn văn có màu cam như ở màn soạn.
     final colorIndex = speaker?.colorIndex ?? 1;
     final radius = BorderRadius.circular(AppRadius.card);
@@ -618,10 +624,20 @@ class _Failure extends StatelessWidget {
             icon: Icons.error_outline,
             title: l10n.renderFailedTitle,
             message: switch (error) {
-              RenderSentenceException(:final number, :final turn) =>
-                isDialogue
-                    ? l10n.renderFailedTurnSentence(number, turn)
-                    : l10n.renderFailedPassageSentence(number, turn),
+              RenderSentenceException(
+                :final part,
+                :final number,
+                :final turn,
+              ) =>
+                switch (part) {
+                  LessonPart.intro => l10n.renderFailedIntro,
+                  LessonPart.question => l10n.renderFailedQuestion,
+                  LessonPart.again => l10n.renderFailedAgain,
+                  _ =>
+                    isDialogue
+                        ? l10n.renderFailedTurnSentence(number, turn)
+                        : l10n.renderFailedPassageSentence(number, turn),
+                },
               RenderTagException(:final count) => l10n.renderFailedTags(count),
               RenderNothingToReadException() => l10n.ttsNothingToRead,
               RenderNoVoiceException() => l10n.renderFailedNoVoice,

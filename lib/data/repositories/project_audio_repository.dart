@@ -40,8 +40,8 @@ class ProjectAudioRepository {
       _db.transaction(() async {
         final cast = await VoiceRepository(_db).readSpoken(projectId, pack);
         if (cast == null) return null;
-        final (project, voices) = cast;
-        final tuning = LessonTuning(project.settings, {
+        final (project, voices, settings) = cast;
+        final tuning = LessonTuning(settings, {
           for (final character in await CharacterRepository(
             _db,
           ).getByProject(projectId))
@@ -52,7 +52,7 @@ class ProjectAudioRepository {
           projectId: projectId,
           title: project.title,
           pack: pack,
-          settings: project.settings,
+          settings: settings,
           lines: [
             for (final segment in await SegmentRepository(
               _db,
@@ -72,7 +72,8 @@ class ProjectAudioRepository {
   Future<bool> isCurrent(RenderScript script) async {
     final now = await readScript(script.projectId, script.pack);
     return now != null &&
-        now.settings.hasSamePauses(script.settings) &&
+        now.settings.hasSameLayout(script.settings) &&
+        !now.settings.needsAnnouncing(script.settings) &&
         listEquals(now.lines, script.lines) &&
         !_readsDifferently(script, now.settings);
   }
@@ -83,15 +84,17 @@ class ProjectAudioRepository {
         (line) => readsDifferently(line.text, script.settings.tags, other.tags),
       );
 
-  /// Bản đang có chỉ khác [script] ở khoảng nghỉ, nên ghép lại từ tệp của nó là
-  /// đủ. Null khi có câu phải đọc lại, chưa có bản nào, hoặc không đổi gì: khi
+  /// Bản đang có chỉ khác [script] ở khoảng nghỉ hoặc cấu trúc bài thi, nên nội
+  /// dung bài lấy được từ tệp của nó; riêng câu dẫn có thể phải đọc mới, xem
+  /// [LessonSettings.needsAnnouncing]. Null khi có câu của bài phải đọc lại, chưa có bản nào, hoặc không đổi gì: khi
   /// đó bấm tạo lại là để dùng model hay cách đọc mới của app.
   Future<ProjectAudioRow?> findForMix(RenderScript script) =>
       _db.transaction(() async {
         final audio = await find(script.projectId);
         if (audio == null ||
             audio.isStale ||
-            audio.settings.hasSamePauses(script.settings) ||
+            audio.settings.hasSameLayout(script.settings) &&
+                !script.settings.needsAnnouncing(audio.settings) ||
             audio.modelId != script.pack.modelId ||
             _readsDifferently(script, audio.settings)) {
           return null;
@@ -108,14 +111,18 @@ class ProjectAudioRepository {
         return isRead ? audio : null;
       });
 
-  /// Gói của bản đang có nếu chỉ cần ghép lại. Ghép không đọc câu nào nên làm
-  /// được cả khi gói đó đã bị xoá.
+  /// Gói của bản đang có nếu chỉ cần ghép lại, không đọc câu nào. Khi đó làm được
+  /// cả khi gói đó đã bị xoá.
   Future<VoicePack?> findPackForMix(int projectId) async {
     final audio = await find(projectId);
     for (final pack in VoicePack.values) {
       if (pack.modelId != audio?.modelId) continue;
       final script = await readScript(projectId, pack);
-      if (script != null && await findForMix(script) != null) return pack;
+      if (script == null) continue;
+      final old = await findForMix(script);
+      if (old != null && !script.settings.needsAnnouncing(old.settings)) {
+        return pack;
+      }
     }
     return null;
   }

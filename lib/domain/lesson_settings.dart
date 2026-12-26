@@ -1,7 +1,9 @@
 import 'dart:convert';
 
-import 'package:audio_mix/audio_mix.dart' show Pauses;
-import 'package:text_prep/text_prep.dart' show TagOptions;
+import 'package:audio_mix/audio_mix.dart' show LessonPart, Pauses;
+import 'package:text_prep/text_prep.dart' show TagOptions, readsDifferently;
+
+import 'exam_settings.dart';
 
 /// Tốc độ đọc là số nguyên phần trăm (85 là 0.85x), để so sánh và làm khoá cache
 /// không dính sai số của số thập phân. Đây là tham số `speed` của model.
@@ -19,7 +21,7 @@ const maxTurnPauseMs = 5000;
 const maxEdgePauseMs = 5000;
 const pauseStepMs = 100;
 
-/// Nhịp đọc của một bài. Giá trị mặc định là nhịp của mọi bài có trước khi chỉnh
+/// Nhịp đọc và cấu trúc của một bài. Giá trị mặc định là nhịp của mọi bài có trước khi chỉnh
 /// được, nên không đổi: bài cũ sẽ bị coi là cần tạo lại.
 class LessonSettings {
   const LessonSettings({
@@ -28,6 +30,7 @@ class LessonSettings {
     this.turnPauseMs = 800,
     this.edgePauseMs = 0,
     this.tags = const TagOptions(),
+    this.exam = const ExamSettings(),
   });
 
   /// Đọc cột `settings_json`. Phần thiếu hoặc hỏng thì lấy mặc định, giá trị
@@ -64,6 +67,7 @@ class LessonSettings {
         doubleDigits: flag(_doubleDigits, standard.tags.doubleDigits),
         zeroAsOh: flag(_zeroAsOh, standard.tags.zeroAsOh),
       ),
+      exam: ExamSettings.fromJson(data is Map ? data[_exam] : null),
     );
   }
 
@@ -74,6 +78,7 @@ class LessonSettings {
   static const _doubleLetters = 'doubleLetters';
   static const _doubleDigits = 'doubleDigits';
   static const _zeroAsOh = 'zeroAsOh';
+  static const _exam = 'exam';
 
   /// Tốc độ chung của bài.
   final int speed;
@@ -87,6 +92,8 @@ class LessonSettings {
 
   /// Cách đọc `{spell:}` và `{digits:}`.
   final TagOptions tags;
+
+  final ExamSettings exam;
 
   Pauses get pauses => Pauses(
     sentence: Duration(milliseconds: sentencePauseMs),
@@ -106,18 +113,43 @@ class LessonSettings {
       turnPauseMs == other.turnPauseMs &&
       edgePauseMs == other.edgePauseMs;
 
+  /// Bản chốt để tạo bài, xem [ExamSettings.resolve].
+  LessonSettings resolve(int characterCount, {String? announcerId}) =>
+      copyWith(exam: exam.resolve(characterCount, announcerId: announcerId));
+
+  /// Mọi thứ không phải đọc lại đều giống nhau. Hai bên phải là bản chốt.
+  bool hasSameLayout(LessonSettings other) =>
+      hasSamePauses(other) && exam.hasSameParts(other.exam);
+
+  /// Câu dẫn của [part] nghe giống hệt ở [other]. Hai bên phải là bản chốt.
+  bool announcesLike(LessonSettings other, LessonPart part) {
+    final text = exam.texts[part] ?? '';
+    return text == (other.exam.texts[part] ?? '') &&
+        exam.voiceId == other.exam.voiceId &&
+        speed == other.speed &&
+        !readsDifferently(text, tags, other.tags);
+  }
+
+  /// Có câu dẫn phải đọc mới so với [rendered]. Hai bên phải là bản chốt.
+  bool needsAnnouncing(LessonSettings rendered) => announcedParts.any(
+    (part) =>
+        (exam.texts[part] ?? '').isNotEmpty && !announcesLike(rendered, part),
+  );
+
   LessonSettings copyWith({
     int? speed,
     int? sentencePauseMs,
     int? turnPauseMs,
     int? edgePauseMs,
     TagOptions? tags,
+    ExamSettings? exam,
   }) => LessonSettings(
     speed: speed ?? this.speed,
     sentencePauseMs: sentencePauseMs ?? this.sentencePauseMs,
     turnPauseMs: turnPauseMs ?? this.turnPauseMs,
     edgePauseMs: edgePauseMs ?? this.edgePauseMs,
     tags: tags ?? this.tags,
+    exam: exam ?? this.exam,
   );
 
   String toJson() => jsonEncode({
@@ -128,6 +160,7 @@ class LessonSettings {
     _doubleLetters: tags.doubleLetters,
     _doubleDigits: tags.doubleDigits,
     _zeroAsOh: tags.zeroAsOh,
+    if (exam != const ExamSettings()) _exam: exam,
   });
 
   @override
@@ -135,11 +168,12 @@ class LessonSettings {
       other is LessonSettings &&
       speed == other.speed &&
       tags == other.tags &&
+      exam == other.exam &&
       hasSamePauses(other);
 
   @override
   int get hashCode =>
-      Object.hash(speed, sentencePauseMs, turnPauseMs, edgePauseMs, tags);
+      Object.hash(speed, sentencePauseMs, turnPauseMs, edgePauseMs, tags, exam);
 }
 
 /// Nhịp đọc theo trình độ. Không đụng tới nghỉ đầu, cuối bài và tốc độ riêng

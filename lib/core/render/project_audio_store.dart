@@ -128,6 +128,19 @@ class ProjectAudioLostException implements Exception {
   const ProjectAudioLostException();
 }
 
+/// Lỗi đọc tệp nguồn khác lỗi ghi: đọc hỏng thì còn tạo lại từ đầu được.
+T _readable<T>(T Function() read) {
+  try {
+    return read();
+  } on FileSystemException {
+    throw const ProjectAudioLostException();
+  }
+}
+
+/// Các mẫu từ [start] tới trước [end] của tệp WAV ở [path], đặt sau [silence] mẫu
+/// im lặng. [path] là null khi chép từ phần đã ghi của chính bài này.
+typedef AudioPiece = ({String? path, int silence, int start, int end});
+
 /// Một bài đang được ghi dần, nên bài dài cũng không nằm trọn trong bộ nhớ.
 class ProjectAudioDraft {
   ProjectAudioDraft._(this._path);
@@ -149,47 +162,34 @@ class ProjectAudioDraft {
     });
   }
 
-  /// Ghi các câu của bản [old] ở [path] theo khoảng nghỉ của [timeline], bản
-  /// ghép lại của nó. Chép thẳng từng mẫu nên tiếng không đổi. Ném
-  /// [ProjectAudioLostException] khi không đọc được bản cũ.
-  Future<void> copyFrom(String path, Timeline old, Timeline timeline) {
+  /// Chép [pieces] vào cuối bài, thẳng từng mẫu nên tiếng không đổi. Ném
+  /// [ProjectAudioLostException] khi không đọc được tệp nguồn.
+  Future<void> copy(List<AudioPiece> pieces) {
     final wav = _wav;
     return Isolate.run(() {
-      final RandomAccessFile source;
+      final sources = <String, RandomAccessFile>{};
+      final file = File(wav).openSync(mode: FileMode.append);
       try {
-        source = File(path).openSync();
-      } on FileSystemException {
-        throw const ProjectAudioLostException();
-      }
-      // Đọc từng câu: bài dài chiếm cả trăm MB.
-      Uint8List read(TimelineSentence sentence) {
-        final length = (sentence.endSample - sentence.startSample) * 2;
-        final Uint8List bytes;
-        try {
-          source.setPositionSync(wavHeaderLength + sentence.startSample * 2);
-          bytes = source.readSync(length);
-        } on FileSystemException {
-          throw const ProjectAudioLostException();
-        }
-        if (bytes.length != length) throw const ProjectAudioLostException();
-        return bytes;
-      }
-
-      try {
-        final file = File(wav).openSync(mode: FileMode.append);
-        try {
-          var end = 0;
-          for (final (i, sentence) in timeline.sentences.indexed) {
-            _writeSilence(file, sentence.startSample - end);
-            file.writeFromSync(read(old.sentences[i]));
-            end = sentence.endSample;
+        for (final (:path, :silence, :start, :end) in pieces) {
+          _writeSilence(file, silence);
+          final source = _readable(
+            () =>
+                (sources[path ?? wav] ??= File(path ?? wav).openSync())
+                  ..setPositionSync(wavHeaderLength + start * 2),
+          );
+          // Từng khối: bài dài chiếm cả trăm MB.
+          for (var left = (end - start) * 2; left > 0; left -= _blockSize) {
+            final length = min(left, _blockSize);
+            final bytes = _readable(() => source.readSync(length));
+            if (bytes.length != length) throw const ProjectAudioLostException();
+            file.writeFromSync(bytes);
           }
-          _writeSilence(file, timeline.trailingSilence);
-        } finally {
-          file.closeSync();
         }
       } finally {
-        source.closeSync();
+        file.closeSync();
+        for (final source in sources.values) {
+          source.closeSync();
+        }
       }
     });
   }
@@ -236,10 +236,13 @@ final projectAudioStoreProvider = FutureProvider<ProjectAudioStore>((
   return ProjectAudioStore(root);
 });
 
+/// Số byte ghi hoặc chép mỗi lần, chẵn để không cắt đôi mẫu.
+const _blockSize = 1 << 16;
+
 /// Ghi [samples] mẫu im lặng theo từng khối nhỏ: `[pause N]` của nhiều lượt liền
 /// nhau có thể dài hàng chục phút.
 void _writeSilence(RandomAccessFile file, int samples) {
-  final block = Uint8List(min(samples * 2, 1 << 16));
+  final block = Uint8List(min(samples * 2, _blockSize));
   for (var left = samples * 2; left > 0; left -= block.length) {
     file.writeFromSync(block, 0, min(left, block.length));
   }

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:audio_mix/audio_mix.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -63,9 +64,17 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
           final speakers = {
             for (final sentence in timeline.sentences) ?sentence.characterId,
           };
-          return speakers.isEmpty
-              ? l10n.playerPassageDetail(duration)
-              : l10n.playerDialogueDetail(speakers.length, duration);
+          final plays = timeline.playStarts.length;
+          return switch ((speakers.length, plays > 1)) {
+            (0, false) => l10n.playerPassageDetail(duration),
+            (0, true) => l10n.playerPassagePlaysDetail(plays, duration),
+            (final count, false) => l10n.playerDialogueDetail(count, duration),
+            (final count, true) => l10n.playerDialoguePlaysDetail(
+              count,
+              plays,
+              duration,
+            ),
+          };
         }(),
       _ => null,
     };
@@ -127,13 +136,21 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
 
   Widget _lesson(Lesson lesson) {
     final l10n = AppLocalizations.of(context);
+    final Timeline(:sentences, :transcript) = lesson.timeline;
+    // Mỗi câu một lần, dù bài phát mấy lần.
+    final rows = [for (final row in transcript) sentences[row.first]];
+    final body = rows.where((s) => s.part == LessonPart.body);
     final unknown = [
-      for (final (i, sentence) in lesson.timeline.sentences.indexed)
+      for (final sentence in rows)
+        if (sentence.part != LessonPart.body &&
+            sentence.unknownWords.isNotEmpty)
+          l10n.playerUnknownAnnouncement(sentence.unknownWords.join(', ')),
+      for (final (i, sentence) in body.indexed)
         if (sentence.unknownWords.isNotEmpty)
           l10n.playerUnknownSentence(i + 1, sentence.unknownWords.join(', ')),
     ];
     final controls = _Controls(projectId: widget.projectId, lesson: lesson);
-    final transcript = TranscriptView(
+    final transcriptView = TranscriptView(
       projectId: widget.projectId,
       timeline: lesson.timeline,
       header: unknown.isEmpty
@@ -148,13 +165,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(child: SingleChildScrollView(child: controls)),
-                Expanded(child: transcript),
+                Expanded(child: transcriptView),
               ],
             )
           : Column(
               children: [
                 controls,
-                Expanded(child: transcript),
+                Expanded(child: transcriptView),
               ],
             ),
     );
@@ -201,6 +218,8 @@ class _Controls extends ConsumerWidget {
                     ref.watch(lessonPeaksProvider(lesson.wavPath)).value ??
                     const [],
                 turnStarts: timeline.turnStarts,
+                playStarts: timeline.playStarts,
+                playAt: timeline.playAt,
                 onSeek: controller.seek,
               ),
               Wrap(

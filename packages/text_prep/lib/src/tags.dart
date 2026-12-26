@@ -6,7 +6,8 @@
 ///   quanh nội dung. Tag phải đóng trên cùng một dòng và không lồng nhau.
 /// - Ngoặc không mở đầu bằng tên tag (`[note]`, `{x}`) là chữ thường.
 /// - `[pause N]`: 0.1 đến 60 giây, phần lẻ viết bằng dấu chấm hoặc dấu phẩy.
-/// - Các `[pause N]` trong một câu cộng lại tối đa hai phút.
+/// - Các `[pause N]` trong một câu cộng lại tối đa hai phút. Dòng trống luôn hết
+///   câu, kể cả khi trước nó chỉ có `[pause N]`.
 /// - Tag sai được giữ nguyên trong văn bản và kèm [TagProblem].
 library;
 
@@ -188,18 +189,23 @@ Set<int> _overlongPauses(String text, List<InlineTag> tags) {
   if (!_mayPauseTooLong(text, tags)) return const {};
   final over = <int>{};
   var next = 0;
-  var from = 0;
-  for (final sentence in splitSentences(text)) {
-    from = text.indexOf(sentence, from) + sentence.length;
-    var total = Duration.zero;
-    for (; next < tags.length && tags[next].start < from; next++) {
-      final InlineTag(:pause, :start) = tags[next];
-      if (total + pause > maxSentencePause) {
-        over.add(start);
-      } else {
-        total += pause;
+  var start = 0;
+  // Bài được lưu và đọc theo từng đoạn, nên câu không vắt qua dòng trống.
+  for (final paragraph in splitParagraphs(text)) {
+    var from = start;
+    for (final sentence in splitSentences(paragraph)) {
+      from = text.indexOf(sentence, from) + sentence.length;
+      var total = Duration.zero;
+      for (; next < tags.length && tags[next].start < from; next++) {
+        final InlineTag(:pause, :start) = tags[next];
+        if (total + pause > maxSentencePause) {
+          over.add(start);
+        } else {
+          total += pause;
+        }
       }
     }
+    start += paragraph.length;
   }
   return over;
 }

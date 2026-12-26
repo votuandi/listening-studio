@@ -26,6 +26,8 @@ class RenderScript {
   final int projectId;
   final String title;
   final VoicePack pack;
+
+  /// Bản chốt, xem [LessonSettings.resolve]. Có đủ câu dẫn và giọng đọc chúng.
   final LessonSettings settings;
   final List<RenderLine> lines;
 }

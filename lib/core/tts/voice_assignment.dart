@@ -1,5 +1,6 @@
 import 'package:text_prep/text_prep.dart' show countTagProblems;
 
+import '../../domain/lesson_settings.dart';
 import '../../domain/project.dart';
 import '../../domain/reading_time.dart';
 import '../../domain/voice_pack.dart';
@@ -64,6 +65,54 @@ Map<K, String> assignVoices<K>(
   // Theo thứ tự của bài.
   return {for (final key in cast.keys) key: voices[key]!};
 }
+
+/// Giọng đọc câu dẫn với [pack]: giọng giáo viên đã chọn, hoặc giọng gần nhất
+/// với nó khi giọng đó thuộc gói khác hay đang có nhân vật dùng. Chưa chọn thì
+/// app chọn theo [accent] của bài. Các giọng trong [cast] không bao giờ đổi vì
+/// người dẫn.
+TtsVoice announcerVoice(
+  String? chosenId,
+  Iterable<TtsVoice> cast,
+  ProjectAccent accent,
+  VoicePack pack,
+) {
+  final others = [...cast];
+  final chosen = chosenId == null ? null : findTtsVoice(chosenId);
+  final gender = chosen?.gender ?? _rarerGender(others);
+  final target =
+      chosen?.accent ?? accent.only ?? _rarerAccent(others, gender, null);
+  int score(TtsVoice voice) =>
+      (others.contains(voice) ? 0 : 8) +
+      (voice == chosen ? 4 : 0) +
+      (voice.gender == gender ? 2 : 0) +
+      (voice.accent == target ? 1 : 0);
+  return ttsVoices
+      .where((voice) => voice.pack == pack)
+      .reduce((a, b) => score(b) > score(a) ? b : a);
+}
+
+/// Bản chốt của [settings] cho bài có các giọng đã gán [cast] (null là người đọc
+/// của đoạn văn), xem [LessonSettings.resolve].
+LessonSettings resolveSettings(
+  LessonSettings settings, {
+  required Map<int?, String?> cast,
+  required ProjectAccent accent,
+  required VoicePack pack,
+}) => !settings.exam.enabled
+    ? settings.resolve(0)
+    : settings.resolve(
+        characterCountOf(cast),
+        announcerId: announcerVoice(
+          settings.exam.voiceId,
+          spokenVoices(cast, pack).values,
+          accent,
+          pack,
+        ).id,
+      );
+
+/// Số nhân vật của bài, 0 với đoạn văn.
+int characterCountOf(Map<int?, String?> cast) =>
+    cast.containsKey(null) ? 0 : cast.length;
 
 VoiceGender _rarerGender(List<TtsVoice> others) {
   final females = others.where((v) => v.gender == VoiceGender.female).length;

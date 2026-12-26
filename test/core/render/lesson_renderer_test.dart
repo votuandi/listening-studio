@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -15,6 +16,7 @@ import 'package:listening_studio/data/repositories/character_repository.dart';
 import 'package:listening_studio/data/repositories/project_audio_repository.dart';
 import 'package:listening_studio/data/repositories/project_repository.dart';
 import 'package:listening_studio/data/repositories/segment_repository.dart';
+import 'package:listening_studio/domain/exam_settings.dart';
 import 'package:listening_studio/domain/lesson_settings.dart';
 import 'package:listening_studio/domain/project.dart';
 import 'package:listening_studio/domain/project_summary.dart';
@@ -944,5 +946,355 @@ void main() {
         throwsA(isA<RenderNothingToReadException>()),
       );
     });
+  });
+
+  group('cấu trúc bài thi', () {
+    const second = 24000;
+    const beepSamples = second ~/ 2;
+    const exam = ExamSettings(
+      enabled: true,
+      questionSeconds: 20,
+      texts: {
+        LessonPart.intro: 'Listen. Part one.',
+        LessonPart.question: 'Look.',
+        LessonPart.again: 'Again.',
+      },
+    );
+
+    Future<void> set(int id, LessonSettings settings) async {
+      await ProjectRepository(db).saveTuning(id, LessonTuning(settings));
+      engine.read.clear();
+    }
+
+    Future<AudioStatus> status() async =>
+        (await ProjectRepository(db)
+                .watchAll(activeModelId: VoicePack.standard.modelId)
+                .first)
+            .single
+            .audioStatus;
+
+    /// Mọi thứ nghe được theo thứ tự, lấy từ chính WAV: chữ của câu, hoặc số mẫu
+    /// im lặng.
+    Future<List<Object>> heard(int id) async {
+      final (wav, timeline) = await result(id);
+      expect(wav, hasLength(44 + timeline.sampleCount * 2));
+      final data = ByteData.sublistView(wav, 44);
+      int at(int i) => data.getInt16(i * 2, Endian.little);
+      final items = [
+        for (final s in timeline.sentences)
+          if (s.isAudible) (s.startSample, s.endSample, s.text),
+        for (final s in timeline.sounds)
+          if (s.part == LessonPart.beep) (s.startSample, s.endSample, 'beep'),
+      ]..sort((a, b) => a.$1.compareTo(b.$1));
+      final order = <Object>[];
+      var end = 0;
+      final samples = <String, List<int>>{};
+      for (final (from, to, name) in [
+        ...items,
+        (timeline.sampleCount, timeline.sampleCount, ''),
+      ]) {
+        for (var i = end; i < from; i++) {
+          if (at(i) != 0) fail('có tiếng trong khoảng lặng trước "$name"');
+        }
+        if (from > end) order.add(from - end);
+        if (name.isEmpty) break;
+        final sound = [for (var i = from; i < to; i++) at(i)];
+        expect(sound.any((s) => s != 0), isTrue, reason: name);
+        // Lần nào cũng đúng từng mẫu của lần đầu.
+        expect(sound, samples[name] ??= sound, reason: name);
+        order.add(name);
+        end = to;
+      }
+      return order;
+    }
+
+    test(
+      'journey: beep, câu giới thiệu, 20 giây im lặng, bài, câu báo nghe lại, '
+      'bài, beep; mỗi câu chỉ gọi model một lần',
+      () async {
+        final id = await dialogue(['One.', 'Two. Three!']);
+        await set(id, const LessonSettings(exam: exam));
+        await render(id);
+        expect(await heard(id), [
+          'beep', _turnPause, 'Listen.', _sentencePause, 'Part one.', //
+          _turnPause, 'Look.', 20 * second,
+          'One.', _turnPause, 'Two.', _sentencePause, 'Three!',
+          _turnPause, 'Again.', _turnPause,
+          'One.', _turnPause, 'Two.', _sentencePause, 'Three!',
+          _turnPause, 'beep',
+        ]);
+        expect(engine.read, [
+          'Listen.',
+          'Part one.',
+          'Look.',
+          'One.',
+          'Two.',
+          'Three!',
+          'Again.', //
+        ]);
+        expect(progress.last.total, 7);
+        final (_, timeline) = await result(id);
+        expect(
+          (await audios.find(id))!.durationMs,
+          timeline.duration.inMilliseconds,
+        );
+        expect(
+          [for (final s in timeline.sounds) s.endSample - s.startSample],
+          [
+            beepSamples, 20 * second, beepSamples, //
+          ],
+        );
+        expect(await status(), AudioStatus.ready);
+      },
+    );
+
+    test(
+      'đổi số lần phát, beep, bỏ câu dẫn, tắt cả nhóm: 0 lời gọi model kể cả '
+      'khi cache trống; giống hệt tạo mới, không lặp chồng',
+      () async {
+        final id = await dialogue(['One.', 'Two. Three!']);
+        await set(
+          id,
+          LessonSettings(edgePauseMs: 1000, exam: exam.copyWith(plays: 3)),
+        );
+        await render(id);
+        for (final next in [
+          exam,
+          exam.copyWith(plays: 3, beep: false),
+          exam.copyWith(plays: 1),
+          exam.withText(LessonPart.intro, '').copyWith(questionSeconds: 0),
+          const ExamSettings(),
+        ]) {
+          final settings = LessonSettings(edgePauseMs: 1000, exam: next);
+          // Lần nào cũng từ một bản đã phát ba lần.
+          await set(
+            id,
+            LessonSettings(edgePauseMs: 1000, exam: exam.copyWith(plays: 3)),
+          );
+          await render(id);
+          cache.entries.clear();
+          await set(id, settings);
+          expect(await status(), AudioStatus.needsMix);
+          await render(id);
+          expect(engine.read, isEmpty, reason: settings.toJson());
+          expect(await status(), AudioStatus.ready);
+          final mixed = await result(id);
+          // Không đổi gì mà bấm tạo lại thì đọc lại từ đầu.
+          await render(id);
+          expect(engine.read, isNotEmpty);
+          final created = await result(id);
+          expect(mixed.$2.toJson(), created.$2.toJson());
+          expect(mixed.$1, created.$1);
+          cache.entries.clear();
+        }
+      },
+    );
+
+    test('bài tạo trước khi có cấu trúc: bật lên chỉ đọc các câu dẫn, đổi thời '
+        'gian đọc câu hỏi chỉ đọc câu báo số giây', () async {
+      final id = await dialogue(['One.', 'Two.']);
+      await render(id);
+      expect(await status(), AudioStatus.ready);
+      cache.entries.clear();
+      // Đúng tệp của bản app trước.
+      final (_, timeline) = await result(id);
+      final directory = (await audios.find(id))!.directory;
+      File('${store.root.path}/$directory/timeline.json').writeAsStringSync(
+        jsonEncode({
+          ...timeline.toJson()..remove('sounds'),
+          'version': 1,
+          'sentences': [
+            for (final sentence in timeline.toJson()['sentences']! as List)
+              {...sentence as Map}
+                ..remove('part')
+                ..remove('play'),
+          ],
+        }),
+      );
+      await set(id, const LessonSettings(exam: ExamSettings(enabled: true)));
+      expect(await status(), AudioStatus.stale);
+      await render(id);
+      expect(engine.read, [
+        'You will hear a conversation between two people.',
+        'You now have thirty seconds to look at the questions.',
+        'Now listen again.',
+      ]);
+      cache.entries.clear();
+      await set(
+        id,
+        const LessonSettings(
+          exam: ExamSettings(enabled: true, questionSeconds: 45),
+        ),
+      );
+      await render(id);
+      expect(engine.read, [
+        'You now have forty-five seconds to look at the questions.',
+      ]);
+      expect(await status(), AudioStatus.ready);
+      expect((await heard(id)).where((item) => item == 45 * second), [
+        45 * second,
+      ]);
+
+      // Câu báo tự viết không có số giây thì chỉ ghép lại.
+      final edited = const ExamSettings(
+        enabled: true,
+        questionSeconds: 45,
+      ).withText(LessonPart.question, 'Read the questions.');
+      await set(id, LessonSettings(exam: edited));
+      await render(id);
+      expect(engine.read, ['Read the questions.']);
+      cache.entries.clear();
+      await set(id, LessonSettings(exam: edited.copyWith(questionSeconds: 10)));
+      await render(id);
+      expect(engine.read, isEmpty);
+      expect(await heard(id), contains(10 * second));
+    });
+
+    test(
+      'đổi giọng người dẫn: chỉ đọc lại câu dẫn; đổi tốc độ chung thì câu dẫn '
+      'theo',
+      () async {
+        final id = await dialogue(['One.', 'Two.']);
+        await set(id, const LessonSettings(exam: exam));
+        await render(id);
+        await set(
+          id,
+          LessonSettings(exam: exam.copyWith(voiceId: 'am_michael')),
+        );
+        expect(await status(), AudioStatus.stale);
+        await render(id);
+        expect(engine.read, ['Listen.', 'Part one.', 'Look.', 'Again.']);
+        engine.speeds.clear();
+        await set(id, const LessonSettings(speed: 85, exam: exam));
+        await render(id);
+        expect(engine.speeds, everyElement(0.85));
+        expect(engine.read, hasLength(6));
+      },
+    );
+
+    test('[pause N] và tag trong câu dẫn; câu dẫn chỉ có dấu câu', () async {
+      final id = await dialogue(['One. [pause 2]']);
+      await set(
+        id,
+        LessonSettings(
+          exam: exam
+              .withText(LessonPart.intro, 'Unit {spell:AB}. [pause 3]')
+              .withText(LessonPart.question, '...')
+              .withText(LessonPart.again, '[pause 1] Again.'),
+        ),
+      );
+      await render(id);
+      final (_, timeline) = await result(id);
+      final s = timeline.sentences;
+      expect(
+        [for (final x in s) x.text],
+        [
+          'Unit A-B.', '...', 'One.', 'Again.', 'One.', //
+        ],
+      );
+      // Thời gian đọc câu hỏi thay cho [pause 3] đứng ngay trước nó.
+      expect(s[2].startSample - s[0].endSample, 20 * second);
+      expect(s[3].startSample - s[2].endSample, 3 * second);
+      expect(timeline.sounds.last.startSample - s[4].endSample, 2 * second);
+    });
+
+    test('tag sai trong câu dẫn: báo số lỗi, không đọc gì', () async {
+      final id = await dialogue(['One.']);
+      await set(
+        id,
+        LessonSettings(exam: exam.withText(LessonPart.intro, 'Unit {spell:')),
+      );
+      await expectLater(
+        render(id),
+        throwsA(isA<RenderTagException>().having((e) => e.count, 'count', 1)),
+      );
+      expect(engine.read, isEmpty);
+    });
+
+    test(
+      'câu dẫn không đọc được: báo đúng câu nào; câu của bài vẫn đếm từ 1',
+      () async {
+        final id = await dialogue(['One.', 'Two.']);
+        await set(id, const LessonSettings(exam: exam));
+        const broken = TtsFailedException('x');
+        Matcher error(LessonPart part, int number, int turn) => throwsA(
+          isA<RenderSentenceException>()
+              .having((e) => e.part, 'part', part)
+              .having((e) => (e.number, e.turn), 'number, turn', (
+                number,
+                turn,
+              )),
+        );
+        engine.errors['Part one.'] = [broken, broken];
+        await expectLater(render(id), error(LessonPart.intro, 2, 1));
+        engine.errors['Two.'] = [broken, broken];
+        await expectLater(render(id), error(LessonPart.body, 2, 2));
+        expect(storedAudio(store), isEmpty);
+      },
+    );
+
+    test('ghép lại thì vẫn nghe tiếp đúng lần phát, đúng chỗ', () async {
+      final id = await dialogue(['One.', 'Two.']);
+      await set(id, LessonSettings(exam: exam.copyWith(plays: 3)));
+      await render(id);
+      final (_, before) = await result(id);
+      final row = (await audios.find(id))!;
+      final second = before.sentences.lastWhere(
+        (s) => s.text == 'Two.' && s.play == 2,
+      );
+      await audios.savePosition(
+        id,
+        directory: row.directory,
+        position: second.seekPosition,
+      );
+      await set(id, LessonSettings(exam: exam.copyWith(beep: false)));
+      await render(id);
+      final (_, after) = await result(id);
+      final index = after.sentenceAt(
+        Duration(milliseconds: (await audios.find(id))!.positionMs + 1),
+      )!;
+      final now = after.sentences[index];
+      expect((now.text, now.play), ('Two.', 2));
+    });
+
+    test('tệp cũ bị cắt: đọc lại từ đầu, vẫn đủ phần', () async {
+      final id = await dialogue(['One.']);
+      await set(id, const LessonSettings(exam: exam));
+      await render(id);
+      final before = await heard(id);
+      File(store.wavPath((await audios.find(id))!.directory)).deleteSync();
+      cache.entries.clear();
+      await set(id, LessonSettings(exam: exam.copyWith(beep: false)));
+      await render(id);
+      expect(engine.read, hasLength(5));
+      expect((await heard(id)).whereType<String>(), [
+        for (final item in before)
+          if (item is String && item != 'beep') item,
+      ]);
+    });
+
+    test(
+      'đoạn văn: câu mẫu riêng, giọng người dẫn khác giọng đọc bài',
+      () async {
+        final project = await segments.createPassage(
+          title: 'Farm',
+          accent: ProjectAccent.uk,
+          text: 'One.\n\nTwo.',
+        );
+        await set(
+          project.id,
+          const LessonSettings(exam: ExamSettings(enabled: true)),
+        );
+        await render(project.id);
+        expect(engine.read.first, 'You will hear a talk.');
+        final script = (await audios.readScript(
+          project.id,
+          VoicePack.standard,
+        ))!;
+        expect(script.settings.exam.voiceId, isNotNull);
+        expect(script.settings.exam.voiceId, isNot(script.lines.first.voiceId));
+        expect(await status(), AudioStatus.ready);
+      },
+    );
   });
 }

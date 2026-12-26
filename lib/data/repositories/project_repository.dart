@@ -4,11 +4,13 @@ import 'package:drift/drift.dart';
 import 'package:drift/extensions/json1.dart';
 import 'package:text_prep/text_prep.dart' show TagOptions, readsDifferently;
 
+import '../../core/tts/voice_assignment.dart';
 import '../../domain/character.dart';
 import '../../domain/lesson_settings.dart';
 import '../../domain/project.dart';
 import '../../domain/project_summary.dart';
 import '../../domain/reading_time.dart';
+import '../../domain/voice_pack.dart';
 import '../database.dart';
 import 'app_settings_repository.dart';
 import 'character_repository.dart';
@@ -108,7 +110,13 @@ class ProjectRepository {
     final cast = subqueryExpression<String>(
       _db.selectOnly(characters)
         ..addColumns([
-          jsonGroupArray(_jsonArray([characters.id, characters.speedOffset])),
+          jsonGroupArray(
+            _jsonArray([
+              characters.id,
+              characters.speedOffset,
+              characters.voiceId,
+            ]),
+          ),
         ])
         ..where(characters.projectId.equalsExp(projects.id)),
     );
@@ -155,10 +163,16 @@ class ProjectRepository {
     required String? activeModelId,
   }) {
     final settings = project.settings;
-    final offsets = {
-      for (final row in jsonDecode(cast) as List<Object?>)
-        if (row case [final int id, final int offset]) id: offset,
+    final offsets = <int, int>{};
+    final voices = <int?, String?>{
+      if (project.type == ProjectType.passage) null: project.voiceId,
     };
+    for (final row in jsonDecode(cast) as List<Object?>) {
+      if (row case [final int id, final int offset, final String? voiceId]) {
+        offsets[id] = offset;
+        voices[id] = voiceId;
+      }
+    }
     final sizes = <(TextSize, int)>[];
     var wordCount = 0;
     final rendered = audio?.settings;
@@ -175,19 +189,32 @@ class ProjectRepository {
           rendered != null &&
               readsDifferently(text, rendered.tags, settings.tags);
     }
+    final resolved = audio == null
+        ? settings
+        : resolveSettings(
+            settings,
+            cast: voices,
+            accent: project.accent,
+            pack: audio.pack,
+          );
     return ProjectSummary(
       project: project,
       characterCount: offsets.length,
       wordCount: wordCount,
-      estimatedDuration: estimateDuration(sizes, settings),
+      estimatedDuration: estimateDuration(
+        sizes,
+        settings,
+        characterCount: characterCountOf(voices),
+      ),
       audioStatus: audio == null
           ? AudioStatus.notCreated
           : audioStatusOf(
               isStale: audio.isStale,
               modelId: audio.modelId,
               activeModelId: activeModelId,
-              readingChanged: readingChanged,
-              pausesChanged: !settings.hasSamePauses(rendered!),
+              readingChanged:
+                  readingChanged || resolved.needsAnnouncing(rendered!),
+              layoutChanged: !resolved.hasSameLayout(rendered!),
             ),
     );
   }
@@ -261,8 +288,14 @@ class ProjectRepository {
 }
 
 extension ProjectAudioSettings on ProjectAudioRow {
-  /// Nhịp đọc lúc tạo.
+  /// Bản chốt của cài đặt lúc tạo, xem [LessonSettings.resolve].
   LessonSettings get settings => LessonSettings.parse(settingsJson);
+
+  /// Gói đã đọc bài này.
+  VoicePack get pack => VoicePack.values.firstWhere(
+    (pack) => pack.modelId == modelId,
+    orElse: () => VoicePack.standard,
+  );
 }
 
 /// Bài nghe đã tạo không còn khớp với bài, và không cách nào ngoài tạo lại. Tốc
