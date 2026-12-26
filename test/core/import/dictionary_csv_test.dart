@@ -204,16 +204,41 @@ void main() {
 
   test('dòng nhập được thì không mất ký tự nào', () {
     final random = Random(30);
-    const pieces = ['a', 'b', '"', '"', '""', ',', ',', ' ', 'x', '“', ';'];
+    String some(List<String> pieces, int most) => [
+      for (var n = 1 + random.nextInt(most); n > 0; n--)
+        pieces[random.nextInt(pieces.length)],
+    ].join();
+    String cell() {
+      final spaces = ['', '', ' ', '  '];
+      final content = random.nextBool()
+          ? 'a${some(['a', 'b', ' ', '“', ';', "'"], 5)}'
+          : '"a${some(['a', 'b', ' ', '""', ',', ';', '”'], 6)}"';
+      return '${some(spaces, 1)}$content${some(spaces, 1)}';
+    }
+
     var read = 0;
+    var broken = 0;
     for (var i = 0; i < 20000; i++) {
-      final line = [
-        for (var n = 2 + random.nextInt(12); n > 0; n--)
-          pieces[random.nextInt(pieces.length)],
-      ].join();
+      var line = [
+        cell(),
+        cell(),
+        if (random.nextInt(4) == 0) some(['x', '"x"', '', ' x '], 1),
+      ].join(',');
+      // Một nửa số dòng bị gõ nhầm: thừa hoặc thiếu một ký tự.
+      if (random.nextBool()) {
+        final at = random.nextInt(line.length);
+        line = line.replaceRange(
+          at,
+          at + random.nextInt(2),
+          some(['"', '"', ',', 'a', ' ', ''], 1),
+        );
+      }
       final result = parseDictionaryCsv('word,reading\n$line\nNam,Nam\n');
       expect(result.rules.last, _rule('Nam', 'Nam'), reason: line);
-      if (result.rules.length == 1) continue;
+      if (result.rules.length == 1) {
+        broken++;
+        continue;
+      }
       read++;
       final rule = result.rules.first;
       String bare(String text) => text
@@ -227,7 +252,9 @@ void main() {
       final outside = quotes(line).length - inside;
       expect(outside, isIn([0, 2, 4, 6]), reason: line);
     }
-    expect(read, greaterThan(500));
+    // Đủ cả hai loại dòng thì phép thử mới có nghĩa.
+    expect(read, greaterThan(8000));
+    expect(broken, greaterThan(3000));
   });
 
   test('chữ thừa ra ngoài các cột thì báo dòng hỏng thay vì bỏ mất', () {

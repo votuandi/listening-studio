@@ -226,7 +226,7 @@ void main() {
       render(id, control: control),
       throwsA(isA<RenderCancelledException>()),
     );
-    await until(() => engine.isReading('Three.'));
+    await engine.reading('Three.');
     control.cancel();
     await job; // Không đợi câu đang đọc.
     expect(await audios.find(id), isNull);
@@ -305,7 +305,7 @@ void main() {
       render(id),
       throwsA(isA<RenderCancelledException>()),
     );
-    await until(() => engine.isReading('One.'));
+    await engine.reading('One.');
     await ProjectRepository(db).delete(id);
     engine.release('One.');
     await job;
@@ -319,7 +319,7 @@ void main() {
     // Engine bỏ câu đang chờ khi gói bị xoá.
     engine.errors['One.'] = [const TtsCancelledException()];
     final job = expectLater(render(id), throwsA(isA<RenderNoVoiceException>()));
-    await until(() => engine.isReading('One.'));
+    await engine.reading('One.');
     versions.clear();
     engine.release('One.');
     await job;
@@ -337,7 +337,7 @@ void main() {
     engine.hold.add('One.');
     final control = RenderControl('pause');
     final job = render(id, control: control);
-    await until(() => engine.isReading('One.'));
+    await engine.reading('One.');
     control.pause();
     engine.release('One.');
     await Future<void>.delayed(const Duration(milliseconds: 100));
@@ -371,7 +371,7 @@ void main() {
       engine.hold.addAll(['Three.', 'Four.', 'Five.']);
       final job = render(id);
       for (final text in ['Three.', 'Four.', 'Five.']) {
-        await until(() => engine.isReading(text));
+        await engine.reading(text);
         await Future<void>.delayed(const Duration(milliseconds: 60));
         engine.release(text);
       }
@@ -514,7 +514,7 @@ void main() {
         render(id, control: control, on: small),
         throwsA(isA<RenderCancelledException>()),
       );
-      await until(() => engine.isReading('Two.'));
+      await engine.reading('Two.');
       control.cancel();
       await job;
       expect(await small.size(), 0);
@@ -531,7 +531,7 @@ void main() {
       engine.hold.add('New.');
       engine.read.clear();
       final job = render(id, on: disk);
-      await until(() => engine.isReading('New.'));
+      await engine.reading('New.');
       await disk.clear();
       engine.release('New.');
       await job;

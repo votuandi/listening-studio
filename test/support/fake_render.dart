@@ -31,6 +31,15 @@ class FakeRenderEngine implements TtsEngine {
 
   bool isReading(String text) => _held.containsKey(text);
 
+  final _awaited = <String, Completer<void>>{};
+
+  /// Xong khi engine bắt đầu đọc [text], một câu trong [hold]. Không tự đặt hạn:
+  /// câu trước phải ghi xong cache, mà lúc đĩa bận một lần ghi có thể đứng cả
+  /// chục giây.
+  Future<void> reading(String text) async {
+    if (!isReading(text)) await (_awaited[text] ??= Completer()).future;
+  }
+
   void release(String text) {
     hold.remove(text);
     _held.remove(text)!.complete();
@@ -48,7 +57,11 @@ class FakeRenderEngine implements TtsEngine {
     lastPriority = priority;
     read.add(text);
     speeds.add(speed);
-    if (hold.contains(text)) await (_held[text] = Completer()).future;
+    if (hold.contains(text)) {
+      final held = _held[text] = Completer();
+      _awaited.remove(text)?.complete();
+      await held.future;
+    }
     if (errors[text] case final list? when list.isNotEmpty) {
       throw list.removeAt(0);
     }
@@ -276,11 +289,13 @@ List<String> storedAudio(ProjectAudioStore store) => [
       entry.uri.pathSegments.lastWhere((segment) => segment.isNotEmpty),
 ];
 
-/// Đợi tới khi [condition] đúng.
+/// Đợi tới khi [condition] đúng. Hạn chỉ để báo lỗi trước khi test hết giờ (30
+/// giây): việc đang chờ có ghi tệp, lúc đĩa bận có thể đứng cả chục giây. Chờ
+/// engine đọc một câu thì dùng [FakeRenderEngine.reading].
 Future<void> until(bool Function() condition, [String what = '']) async {
-  for (var i = 0; i < 400; i++) {
-    if (condition()) return;
+  final watch = Stopwatch()..start();
+  while (!condition()) {
+    if (watch.elapsed.inSeconds >= 25) fail('chờ quá lâu $what');
     await Future<void>.delayed(const Duration(milliseconds: 5));
   }
-  fail('chờ quá lâu $what');
 }
