@@ -22,6 +22,7 @@ Future<T?> showAppSheet<T>(
     builder: (context) => _AppSheet(
       title: title,
       subtitle: subtitle,
+      maxTitleLines: scrolls ? null : 2,
       child: scrolls
           ? SingleChildScrollView(child: builder(context))
           : builder(context),
@@ -30,10 +31,18 @@ Future<T?> showAppSheet<T>(
 }
 
 class _AppSheet extends StatelessWidget {
-  const _AppSheet({required this.title, required this.child, this.subtitle});
+  const _AppSheet({
+    required this.title,
+    required this.child,
+    this.subtitle,
+    this.maxTitleLines,
+  });
 
   final String title;
   final String? subtitle;
+
+  /// Giới hạn phần tiêu đề để chừa chỗ cho nội dung tự cuộn khi chữ to.
+  final int? maxTitleLines;
   final Widget child;
 
   @override
@@ -62,11 +71,22 @@ class _AppSheet extends StatelessWidget {
                   children: [
                     Semantics(
                       header: true,
-                      child: Text(title, style: theme.textTheme.headlineSmall),
+                      child: Text(
+                        title,
+                        maxLines: maxTitleLines,
+                        overflow: maxTitleLines == null
+                            ? null
+                            : TextOverflow.ellipsis,
+                        style: theme.textTheme.headlineSmall,
+                      ),
                     ),
                     if (subtitle case final subtitle?)
                       Text(
                         subtitle,
+                        maxLines: maxTitleLines,
+                        overflow: maxTitleLines == null
+                            ? null
+                            : TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall!.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),

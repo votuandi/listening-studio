@@ -150,8 +150,27 @@ class _CastVoicesState extends ConsumerState<_CastVoices> with VoicePreviewing {
 
   Widget _accents(AppLocalizations l10n, Project project, VoicePack? pack) {
     final accents = assignmentPack(pack).accents;
+    final scheme = Theme.of(context).colorScheme;
+    final colors = AppColors.of(context);
     return SegmentedButton<ProjectAccent>(
       showSelectedIcon: false,
+      style: ButtonStyle(
+        // Vùng đang chọn có thể bị tắt, khi gói đang dùng không có vùng đó.
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (states) => !states.contains(WidgetState.selected)
+              ? null
+              : states.contains(WidgetState.disabled)
+              ? colors.disabled
+              : scheme.primary,
+        ),
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.disabled)
+              ? scheme.onSurfaceVariant
+              : states.contains(WidgetState.selected)
+              ? scheme.onPrimary
+              : null,
+        ),
+      ),
       segments: [
         for (final (accent, label) in [
           (ProjectAccent.us, l10n.voicesFilterUs),
@@ -308,6 +327,14 @@ class _ReaderRow extends ConsumerWidget {
                       child: OutlinedButton.icon(
                         onPressed: onPick,
                         iconAlignment: IconAlignment.end,
+                        // Nhỏ hơn nút thường để đứng cùng dòng với tên.
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.square(AppSize.iconButton),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.sm,
+                          ),
+                          textStyle: theme.textTheme.labelMedium,
+                        ),
                         icon: const Icon(Icons.expand_more),
                         label: Text(voiceName),
                       ),

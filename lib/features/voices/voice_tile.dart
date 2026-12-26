@@ -100,9 +100,11 @@ class VoiceTile extends StatelessWidget {
                   ? l10n.voicesPlay(voice.name)
                   : l10n.voicesStop(voice.name),
               style: IconButton.styleFrom(
-                backgroundColor: isIdle
-                    ? scheme.primaryContainer
-                    : scheme.secondary,
+                backgroundColor: !isIdle
+                    ? scheme.secondary
+                    : isSelected
+                    ? scheme.surface
+                    : scheme.primaryContainer,
                 foregroundColor: isIdle
                     ? scheme.onPrimaryContainer
                     : scheme.onSecondary,
