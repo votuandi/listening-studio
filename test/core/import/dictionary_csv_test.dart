@@ -121,9 +121,8 @@ void main() {
     expect(read.rules, [
       _rule('Ha Long', 'Ha "Long" Bay'),
       _rule('Lan', 'Lahn'),
-      _rule('a"b', '5" pipe'),
     ]);
-    expect(read.broken, [2, 4, 7]);
+    expect(read.broken, [2, 4, 6, 7]);
   });
 
   test('từ điển đầy: export rồi import lại ra y như cũ', () async {
@@ -152,5 +151,94 @@ void main() {
     expect(read.rules, rules);
     expect(read.broken, isEmpty);
     expect(read.repeated, isEmpty);
+  });
+
+  group('dấu nháy kép chỉ ở đầu và cuối ô, hoặc viết đôi trong ô có nháy', () {
+    // Cách viết một ô và chữ trong ô, null là sai. D là dấu phân cách.
+    const cells = {
+      'Hway': 'Hway',
+      '  Hway  ': 'Hway',
+      '"Hway"': 'Hway',
+      ' "Hway"': 'Hway',
+      '"Hway"  ': 'Hway',
+      ' \u00A0"HwayD City" ': 'HwayD City',
+      '"a ""b"" c"': 'a "b" c',
+      ' "HwayD ""x""" ': 'HwayD "x"',
+      '“Hway”': '“Hway”',
+      ' “Hway” x': '“Hway” x',
+      '"“HwayD City”"': '“HwayD City”',
+      '"Hway': null,
+      ' "Hway': null,
+      ' "Hway"x': null,
+      '"Hway" x': null,
+      '"Hway""': null,
+      'Hway"': null,
+      'Hw"ay': null,
+      'Hw""ay': null,
+      ' x "Hway"': null,
+      '5" pipe': null,
+    };
+    for (final delimiter in [',', ';', '\t']) {
+      for (final MapEntry(key: source, value: content) in cells.entries) {
+        final raw = source.replaceAll('D', delimiter);
+        // Khoảng trắng liền nhau, kể cả tab, được gọn lại khi lưu.
+        final text = content == null
+            ? null
+            : tidyDictionaryText(content.replaceAll('D', delimiter));
+        test('${jsonEncode(delimiter)} ${jsonEncode(raw)}', () {
+          for (final isWord in [true, false]) {
+            final row = isWord ? '$raw${delimiter}ok' : 'ok$delimiter$raw';
+            final read = parseDictionaryCsv(
+              'word${delimiter}reading\r\n$row\r\nNam${delimiter}Nam\r\n',
+            );
+            expect(read.rules, [
+              if (text != null) isWord ? _rule(text, 'ok') : _rule('ok', text),
+              _rule('Nam', 'Nam'),
+            ]);
+            expect(read.broken, [if (text == null) 2]);
+          }
+        });
+      }
+    }
+  });
+
+  test('dòng nhập được thì không mất ký tự nào', () {
+    final random = Random(30);
+    const pieces = ['a', 'b', '"', '"', '""', ',', ',', ' ', 'x', '“', ';'];
+    var read = 0;
+    for (var i = 0; i < 20000; i++) {
+      final line = [
+        for (var n = 2 + random.nextInt(12); n > 0; n--)
+          pieces[random.nextInt(pieces.length)],
+      ].join();
+      final result = parseDictionaryCsv('word,reading\n$line\nNam,Nam\n');
+      expect(result.rules.last, _rule('Nam', 'Nam'), reason: line);
+      if (result.rules.length == 1) continue;
+      read++;
+      final rule = result.rules.first;
+      String bare(String text) => text
+          .replaceAll(RegExp(r'[\s"]'), '')
+          .replaceFirst(RegExp(r',+$'), '');
+      String quotes(String text) => text.replaceAll(RegExp('[^"]'), '');
+      final cells = [rule.word, rule.reading, if (rule.matchCase) 'x'];
+      // Cột cuối trống thì chỉ còn dấu phân cách.
+      expect(bare(line), bare(cells.join(',')), reason: line);
+      final inside = quotes(cells.join()).length * 2;
+      final outside = quotes(line).length - inside;
+      expect(outside, isIn([0, 2, 4, 6]), reason: line);
+    }
+    expect(read, greaterThan(500));
+  });
+
+  test('chữ thừa ra ngoài các cột thì báo dòng hỏng thay vì bỏ mất', () {
+    var read = parseDictionaryCsv('Hue,Hway, City\nUS,U S,x\nus,us,Không\n');
+    expect(read.broken, [1]);
+    expect(read.rules, [_rule('US', 'U S', matchCase: true)]);
+    // Cột có tên riêng trong tiêu đề thì bỏ qua được.
+    read = parseDictionaryCsv(
+      'word,reading,case,note\nHue,Hway,,old city\nTet,Tet,,a,b\n',
+    );
+    expect(read.rules, [_rule('Hue', 'Hway')]);
+    expect(read.broken, [3]);
   });
 }

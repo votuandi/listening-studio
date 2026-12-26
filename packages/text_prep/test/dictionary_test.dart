@@ -175,9 +175,11 @@ Future<void> main() async {
       for (final q in quotes) {
         final word = 'O${inWord}Brien';
         expect(read('O${q}Brien went home.', word), 'Oh Brian went home.');
-        expect(read('O${q}Brien${q}s car.', word), "Oh Brian's car.");
-        expect(read('D${q}Angelo went home.', word), "D'Angelo went home.");
-        expect(read('Nguyen${q}s car.', 'Nguyen'), "Oh Brian's car.");
+        // Phần không khớp giữ như bước chuẩn hoá vẫn đọc: nó không đổi "＇".
+        final after = q == '＇' ? q : "'";
+        expect(read('O${q}Brien${q}s car.', word), 'Oh Brian${after}s car.');
+        expect(read('D${q}Angelo went.', word), 'D${after}Angelo went.');
+        expect(read('Nguyen${q}s car.', 'Nguyen'), 'Oh Brian${after}s car.');
       }
       expect(dictionaryKey('O${inWord}Brien'), "o'brien");
       expect(isDictionaryText(inWord), isFalse);

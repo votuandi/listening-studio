@@ -30,8 +30,8 @@ typedef DictionaryCsvText = ({
 });
 
 /// Các mục đọc được trong một tệp, và số thứ tự (từ 1, như Excel hiện) của các
-/// dòng bỏ qua: [broken] thiếu chữ, sai dấu nháy kép hoặc
-/// không dùng được, [repeated] trùng từ gốc
+/// dòng bỏ qua: [broken] thiếu chữ, sai dấu nháy kép, có
+/// chữ thừa ra ngoài các cột hoặc không dùng được, [repeated] trùng từ gốc
 /// với một dòng phía trên.
 typedef ImportedDictionary = ({
   List<ReadingRule> rules,
@@ -85,6 +85,7 @@ ImportedDictionary parseDictionaryCsv(String text) {
   final repeated = <int>[];
   final byKey = <String, List<ReadingRule>>{};
   var isFirst = true;
+  var columns = 2;
   for (final (i, row) in rows.indexed) {
     if (row == null) {
       broken.add(i + 1);
@@ -97,8 +98,18 @@ ImportedDictionary parseDictionaryCsv(String text) {
     final rule = (word: cell(0), reading: cell(1), matchCase: isYes(cell(2)));
     final isHeader = isFirst && isDictionaryHeader(rule.word, rule.reading);
     isFirst = false;
-    if (isHeader) continue;
-    if (!isUsableText(rule.word) || !isUsableText(rule.reading)) {
+    if (isHeader) {
+      columns = row.length;
+      continue;
+    }
+    // "Hue,Hway, City" không có nháy: lấy "Hway" là làm mất chữ của giáo viên.
+    final hasExtra = row.indexed.any(
+      (cell) =>
+          cell.$1 >= columns &&
+          cell.$2.trim().isNotEmpty &&
+          !(cell.$1 == 2 && (isYes(cell.$2) || isNo(cell.$2))),
+    );
+    if (hasExtra || !isUsableText(rule.word) || !isUsableText(rule.reading)) {
       broken.add(i + 1);
       continue;
     }
@@ -116,8 +127,9 @@ ImportedDictionary parseDictionaryCsv(String text) {
   return (rules: rules, broken: broken, repeated: repeated);
 }
 
-/// Các dòng của bảng, null là dòng sai dấu nháy kép: nháy không đóng, hoặc còn
-/// chữ sau nháy đóng. Dòng sai chỉ mất tới chỗ xuống dòng gần nhất, để không
+/// Các dòng của bảng, null là dòng sai dấu nháy kép. Nháy kép chỉ được mở ở đầu
+/// ô và đóng ở cuối ô, không kể khoảng trắng hai bên, hoặc viết đôi trong ô có
+/// nháy. Dòng sai chỉ mất tới chỗ xuống dòng gần nhất, để không
 /// nuốt các dòng sau. Ô trong nháy kép được phép xuống dòng.
 List<List<String>?> _strictRows(String text, String delimiter) {
   final rows = <List<String>?>[];
@@ -126,19 +138,28 @@ List<List<String>?> _strictRows(String text, String delimiter) {
     final row = <String>[];
     var at = start;
     var isBroken = false;
+    int skipSpaces(int at) {
+      var end = at;
+      while (end < text.length &&
+          !text.startsWith(delimiter, end) &&
+          !_isNewline(text, end) &&
+          text[end].trim().isEmpty) {
+        end++;
+      }
+      return end;
+    }
+
     while (true) {
-      if (text.startsWith('"', at)) {
+      final open = skipSpaces(at);
+      if (text.startsWith('"', open)) {
+        at = open;
         final close = _closingQuote(text, at);
         if (close < 0) {
           isBroken = true;
           break;
         }
         row.add(text.substring(at + 1, close).replaceAll('""', '"'));
-        at = close + 1;
-        // Dấu cách thừa sau nháy đóng thì vô hại.
-        while (text.startsWith(' ', at)) {
-          at++;
-        }
+        at = skipSpaces(close + 1);
       } else {
         final cell = at;
         while (at < text.length &&
@@ -146,7 +167,12 @@ List<List<String>?> _strictRows(String text, String delimiter) {
             !_isNewline(text, at)) {
           at++;
         }
-        row.add(text.substring(cell, at));
+        final content = text.substring(cell, at);
+        if (content.contains('"')) {
+          isBroken = true;
+          break;
+        }
+        row.add(content);
       }
       if (at >= text.length || _isNewline(text, at)) break;
       if (!text.startsWith(delimiter, at)) {

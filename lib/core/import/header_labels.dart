@@ -22,6 +22,8 @@ const _readingLabels = {
 /// Ô của cột "phân biệt hoa thường" có nghĩa là có.
 const _yes = {'có', 'co', 'x', 'yes', 'y', 'true', '1'};
 
+const _no = {'không', 'khong', 'no', 'n', 'false', '0'};
+
 final _notLetters = RegExp(r'[^\p{L} ]', unicode: true);
 
 /// Dòng có hai ô [a] và [b] là tiêu đề, theo thứ tự nào cũng được. Cần nhận ra
@@ -44,3 +46,4 @@ bool isDictionaryHeader(String word, String reading) =>
     _readingLabels.contains(_label(reading));
 
 bool isYes(String cell) => _yes.contains(characterNameKey(cell));
+bool isNo(String cell) => _no.contains(characterNameKey(cell));
