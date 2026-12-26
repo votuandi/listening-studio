@@ -1,8 +1,34 @@
 {
   "schema_version": 2,
   "repository": "votuandi/listening-studio",
-  "generation": 243,
-  "active": null,
+  "generation": 244,
+  "active": {
+    "run_id": "ebdf7896-d739-4500-b658-29a3108a1e90",
+    "task": {
+      "id": "us-16-eb242dec8c",
+      "title": "[US-16](stories/US-16.md) Text normalizer và tách câu (5 SP, Must)",
+      "section": "Sprint 2 · Thư viện project & đoạn văn (tuần 5–6, 19 SP)",
+      "release": "MVP",
+      "line": 121,
+      "done": false
+    },
+    "base_sha": "2e0af857ae0f09cf4909c1f72bee84a1f3250399",
+    "branch": "agent/us-16-eb242dec8c",
+    "phase": "scope",
+    "pr_number": null,
+    "head_sha": null,
+    "evidence_version": 2,
+    "pending": [],
+    "definition_of_done": false,
+    "flatform": "android",
+    "mode": "auto",
+    "session_ref": "",
+    "lease": {
+      "owner": "5ae00dff-289f-4509-8159-7b874b96bb8b",
+      "expires_at": 1798256474.3197792
+    },
+    "updated_at": 1798254674.3197792
+  },
   "history": [
     {
       "run_id": "adfaedc6-dfcb-4348-bec5-2c4c934eac2e",
