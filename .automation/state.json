@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "repository": "votuandi/listening-studio",
-  "generation": 443,
+  "generation": 444,
   "active": {
     "run_id": "3c4a6266-2e2a-4969-aa49-11b6302c0250",
     "task": {
@@ -14,7 +14,7 @@
     },
     "base_sha": "8eb5c17c9b18d1ea369c456de24aea27f4132b9c",
     "branch": "agent/us-26-d281d2859a",
-    "phase": "review",
+    "phase": "ci",
     "pr_number": 35,
     "head_sha": "bef86118ac6404a33453c9bdf538e4caa7276e52",
     "evidence_version": 2,
@@ -25,9 +25,9 @@
     "session_ref": "",
     "lease": {
       "owner": "5ae00dff-289f-4509-8159-7b874b96bb8b",
-      "expires_at": 1798307762.4662988
+      "expires_at": 1798307828.2025876
     },
-    "updated_at": 1798305962.4662979,
+    "updated_at": 1798306028.202587,
     "unresolved_failures": [],
     "plan": {
       "policy_version": 2,
@@ -526,6 +526,13 @@
           "runtime": true
         }
       ]
+    },
+    "next_action": null,
+    "review": {
+      "head_sha": "bef86118ac6404a33453c9bdf538e4caa7276e52",
+      "status": "passed",
+      "kind": "independent",
+      "blocking_findings": []
     }
   },
   "history": [
