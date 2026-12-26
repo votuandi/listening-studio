@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:text_prep/text_prep.dart' show ReadingRule;
 
 import 'database.dart';
 import 'dev_database.dart';
@@ -58,6 +59,12 @@ final favoriteVoiceRepositoryProvider = Provider(
 
 final pronunciationRepositoryProvider = Provider(
   (ref) => PronunciationRepository(ref.watch(appDatabaseProvider)),
+);
+
+/// Các mục của từ điển phát âm, chưa sắp xếp.
+final dictionaryRulesProvider = StreamProvider.autoDispose<List<ReadingRule>>(
+  (ref) => ref.watch(pronunciationRepositoryProvider).watchAll(),
+  retry: (_, _) => null,
 );
 
 final devDatabaseProvider = Provider(

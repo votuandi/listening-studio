@@ -19,14 +19,8 @@ final _separatorLine = RegExp(
 /// Bảng trong [text] là nội dung một tệp .csv; null khi hai cột đầu không có
 /// chữ nào.
 ImportSheet? parseCsv(String text) {
-  final withoutBom = text.startsWith('\uFEFF') ? text.substring(1) : text;
-  final separator = _separatorLine.firstMatch(withoutBom);
-  final body = withoutBom.substring(separator?.end ?? 0);
   final builder = SheetBuilder();
-  final rows = separator == null
-      ? _bestRows(body)
-      : _decode(body, separator[1]!);
-  for (final (i, row) in rows.indexed) {
+  for (final (i, row) in csvRows(text, isHeader: looksLikeHeader).indexed) {
     builder.add(
       i + 1,
       row.elementAtOrNull(0) ?? '',
@@ -34,6 +28,20 @@ ImportSheet? parseCsv(String text) {
     );
   }
   return builder.build('');
+}
+
+/// Các dòng trong [text], kể cả dòng trống, để số dòng khớp với Excel. Dấu phân
+/// cách được đoán; [isHeader] nhận ra hai ô đầu của dòng tiêu đề.
+List<List<String>> csvRows(
+  String text, {
+  required bool Function(String a, String b) isHeader,
+}) {
+  final withoutBom = text.startsWith('\uFEFF') ? text.substring(1) : text;
+  final separator = _separatorLine.firstMatch(withoutBom);
+  final body = withoutBom.substring(separator?.end ?? 0);
+  return separator == null
+      ? _bestRows(body, isHeader)
+      : _decode(body, separator[1]!);
 }
 
 List<List<String>> _decode(String text, String delimiter) => [
@@ -48,7 +56,10 @@ List<List<String>> _decode(String text, String delimiter) => [
 /// Dấu phân cách là dấu đứng ngay sau ô đầu tiên, nên mỗi dòng bầu cho dấu đầu
 /// tiên nằm ngoài nháy kép. Đếm dấu trong cả dòng thì sai khi lời thoại có nhiều
 /// dấu phẩy. Dòng tiêu đề nhận ra được thì quyết luôn, vì hai cột có thể đảo.
-List<List<String>> _bestRows(String text) {
+List<List<String>> _bestRows(
+  String text,
+  bool Function(String a, String b) isHeader,
+) {
   final votes = {for (final delimiter in _delimiters) delimiter: 0};
   var isFirst = true;
   for (final (:record, :delimiter) in _records(text)) {
@@ -56,7 +67,7 @@ List<List<String>> _bestRows(String text) {
     if (isFirst) {
       final cells = _decode(record, delimiter).first;
       // Nháy kép hỏng thì có thể chỉ ra một ô.
-      if (cells.length > 1 && looksLikeHeader(cells[0], cells[1])) {
+      if (cells.length > 1 && isHeader(cells[0], cells[1])) {
         return _decode(text, delimiter);
       }
       isFirst = cells.every((cell) => cell.trim().isEmpty);

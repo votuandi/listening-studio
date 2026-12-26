@@ -2,6 +2,13 @@ import 'dart:convert';
 
 import 'package:text_prep/text_prep.dart';
 
+/// Từ gốc và cách đọc dài nhất.
+const maxDictionaryText = 100;
+
+/// Từ gốc hoặc cách đọc lưu được, sau khi đã gọn lại.
+bool isUsableText(String text) =>
+    isDictionaryText(text) && text.length <= maxDictionaryText;
+
 /// Dạng lưu của các mục mà một bài nghe đã dùng.
 String encodeRules(ReadingDictionary dictionary) => jsonEncode([
   for (final rule in dictionary.rules)

@@ -1,5 +1,6 @@
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
+import 'fold.dart';
 import 'normalize.dart';
 import 'split.dart';
 import 'tags.dart';
@@ -153,11 +154,14 @@ class DictionaryPass {
   var _mark = 'zqx';
   final _spoken = <String>[];
 
-  /// Các từ của những cách đọc đã dùng, viết thường.
+  /// Các từ của những cách đọc đã dùng, viết thường. Từ không có chữ Latinh thì
+  /// model bỏ qua chứ không đoán, nên vẫn phải báo.
   Set<String> get knownWords => {
     for (final reading in _spoken)
-      for (final word in _soundWords.allMatches(reading))
-        word[0]!.toLowerCase(),
+      for (final match in _soundWords.allMatches(reading))
+        if (match[0]!.toLowerCase() case final word
+            when _latin.hasMatch(foldMarks(word)))
+          word.replaceAll(_curly, "'"),
   };
 
   /// [text] là một đoạn chữ thường giữa hai tag.
@@ -330,6 +334,7 @@ final _spaces = RegExp(r'\s+');
 final _curly = RegExp('[’‘ʼ]');
 final _digit = RegExp(r'\p{N}', unicode: true);
 final _lowercase = RegExp(r'\p{Ll}', unicode: true);
+final _latin = RegExp(r"^[a-z'’]+$");
 final _brackets = RegExp(r'[\[\]{}]');
 final _sentenceEnd = RegExp(r'''["'”’)\]\s]*$''');
 final _tokenPattern = RegExp(

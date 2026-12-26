@@ -57,6 +57,14 @@ Future<void> main() async {
       expect(spoken.unknown, ["Hwayp's", 'elts', 'zorbix']);
       expect(read.withoutKnown(spoken.unknown), ['zorbix']);
       expect(readSentence('Hway').withoutKnown(['Hway']), ['Hway']);
+      expect(
+        readSentence(
+          'Hue',
+          dictionary: ReadingDictionary([_rule('Hue', 'Huế 河内')]),
+        ).withoutKnown(['Huế', '河内']),
+        ['河内'],
+        reason: 'model bỏ qua chữ này, không phải đoán',
+      );
     },
   );
 

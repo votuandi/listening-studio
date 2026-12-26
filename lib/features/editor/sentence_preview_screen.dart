@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:text_prep/text_prep.dart';
 
 import '../../app/theme/app_dimensions.dart';
+import '../../data/providers.dart';
 import '../../domain/lesson_settings.dart';
 import '../../domain/passage.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -51,6 +52,7 @@ class _SentencePreviewScreenState extends ConsumerState<SentencePreviewScreen>
     final voices = ref.watch(projectVoicesProvider(widget.projectId)).value;
     final reader = voices?.readers.firstOrNull;
     final tags = voices?.tuning.settings.tags ?? const TagOptions();
+    final dictionary = ref.watch(_dictionaryProvider);
     PreviewText previewOf(_Row row) => (
       id: row.number,
       text: row.sentence,
@@ -121,6 +123,7 @@ class _SentencePreviewScreenState extends ConsumerState<SentencePreviewScreen>
                               row.sentence,
                               tags: tags,
                               accent: reader?.spoken?.accent ?? Accent.us,
+                              dictionary: dictionary,
                             ),
                           ),
                         ],
@@ -146,12 +149,23 @@ class _SentencePreviewScreenState extends ConsumerState<SentencePreviewScreen>
   }
 }
 
+final _dictionaryProvider = Provider.autoDispose(
+  (ref) =>
+      ReadingDictionary(ref.watch(dictionaryRulesProvider).value ?? const []),
+);
+
 class _Sentence extends StatelessWidget {
-  const _Sentence(this.sentence, {required this.tags, required this.accent});
+  const _Sentence(
+    this.sentence, {
+    required this.tags,
+    required this.accent,
+    required this.dictionary,
+  });
 
   final String sentence;
   final TagOptions tags;
   final Accent accent;
+  final ReadingDictionary dictionary;
 
   @override
   Widget build(BuildContext context) {
@@ -191,6 +205,7 @@ class _Sentence extends StatelessWidget {
       sentence,
       options: tags,
       accent: accent,
+      dictionary: dictionary,
     ).spokenText;
     return _letters(spoken) == _letters(sentence)
         ? null
