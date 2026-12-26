@@ -30,17 +30,25 @@ Future<void> showCastVoicesSheet(BuildContext context, int projectId) async {
   final l10n = AppLocalizations.of(context);
   final container = ProviderScope.containerOf(context, listen: false);
   final ProjectVoices voices;
-  final subscription = container.listen(
-    projectVoicesProvider(projectId),
-    (_, _) {},
-  );
+  // Vừa mở bài đã bấm thì dữ liệu còn đang đọc.
+  final ready = Completer<ProjectVoices>();
+  final subscription = container.listen(projectVoicesProvider(projectId), (
+    _,
+    voices,
+  ) {
+    if (ready.isCompleted) return;
+    if (voices case AsyncData(:final value)) ready.complete(value);
+    if (voices case AsyncError(:final error)) ready.completeError(error);
+  }, fireImmediately: true);
   try {
-    voices = subscription.read().requireValue;
+    voices = await ready.future.timeout(const Duration(seconds: 5));
   } on Object {
-    return showAppToast(context, l10n.libraryErrorMessage);
+    if (context.mounted) showAppToast(context, l10n.libraryErrorMessage);
+    return;
   } finally {
     subscription.close();
   }
+  if (!context.mounted) return;
   final Project(:title, :type) = voices.project;
   final isPassage = type == ProjectType.passage;
   await showAppSheet<void>(

@@ -1,17 +1,34 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:text_prep/text_prep.dart';
 
 import '../../app/theme/app_dimensions.dart';
 import '../../domain/passage.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../ui/app_toast.dart';
+import '../voices/voice_preview.dart';
+import '../voices/voice_tile.dart';
+import 'project_voices.dart';
 
 /// Các câu đã tách, đánh số liên tục cả bài và nhóm theo đoạn. Câu có số, giờ,
-/// viết tắt thì kèm cách đọc.
-class SentencePreviewScreen extends StatelessWidget {
-  SentencePreviewScreen(Passage passage, {super.key})
-    : _rows = _toRows(passage);
+/// viết tắt thì kèm cách đọc. Mỗi câu có nút nghe bằng giọng của người đọc.
+class SentencePreviewScreen extends ConsumerStatefulWidget {
+  const SentencePreviewScreen(this.projectId, this.passage, {super.key});
 
-  final List<_Row> _rows;
+  final int projectId;
+  final Passage passage;
+
+  @override
+  ConsumerState<SentencePreviewScreen> createState() =>
+      _SentencePreviewScreenState();
+}
+
+class _SentencePreviewScreenState extends ConsumerState<SentencePreviewScreen>
+    with VoicePreviewing, TextPreviewing {
+  late final List<_Row> _rows = _toRows(widget.passage);
+
+  @override
+  void showPreviewMessage(String message) => showAppToast(context, message);
 
   static List<_Row> _toRows(Passage passage) {
     final rows = <_Row>[];
@@ -29,57 +46,90 @@ class SentencePreviewScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.sentencePreviewTitle)),
-      body: ListView.builder(
-        padding: EdgeInsets.fromLTRB(
-          AppSpacing.screen,
-          0,
-          AppSpacing.screen,
-          MediaQuery.paddingOf(context).bottom + AppSpacing.lg,
-        ),
-        itemCount: _rows.length,
-        itemBuilder: (context, index) {
-          final row = _rows[index];
-          if (row.paragraph case final paragraph?) {
-            return Padding(
-              padding: const EdgeInsets.only(
-                top: AppSpacing.lg,
-                bottom: AppSpacing.xxs,
-              ),
-              child: Semantics(
-                header: true,
-                child: Text(
-                  l10n.sentencePreviewParagraph(paragraph),
-                  style: theme.textTheme.titleMedium,
+    final voice = ref
+        .watch(projectVoicesProvider(widget.projectId))
+        .value
+        ?.readers
+        .firstOrNull
+        ?.spoken;
+    PreviewText previewOf(_Row row) =>
+        (id: row.number, text: row.sentence, voiceId: voice?.id);
+    watchTextPreview(_rows.map(previewOf));
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) stopTextPreview();
+      },
+      child: Scaffold(
+        appBar: AppBar(title: Text(l10n.sentencePreviewTitle)),
+        body: ListView.builder(
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.screen,
+            0,
+            AppSpacing.screen,
+            MediaQuery.paddingOf(context).bottom + AppSpacing.lg,
+          ),
+          itemCount: _rows.length,
+          itemBuilder: (context, index) {
+            final row = _rows[index];
+            if (row.paragraph case final paragraph?) {
+              return Padding(
+                padding: const EdgeInsets.only(
+                  top: AppSpacing.lg,
+                  bottom: AppSpacing.xxs,
                 ),
-              ),
-            );
-          }
-          return MergeSemantics(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                spacing: AppSpacing.sm,
-                children: [
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(minWidth: AppSpacing.xl),
-                    child: Text(
-                      '${row.number}',
-                      textAlign: TextAlign.end,
-                      style: theme.textTheme.labelMedium!.copyWith(
-                        color: theme.colorScheme.primary,
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    l10n.sentencePreviewParagraph(paragraph),
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
+              );
+            }
+            return Row(
+              spacing: AppSpacing.sm,
+              children: [
+                Expanded(
+                  child: MergeSemantics(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppSpacing.xs,
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        spacing: AppSpacing.sm,
+                        children: [
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              minWidth: AppSpacing.xl,
+                            ),
+                            child: Text(
+                              '${row.number}',
+                              textAlign: TextAlign.end,
+                              style: theme.textTheme.labelMedium!.copyWith(
+                                color: theme.colorScheme.primary,
+                              ),
+                            ),
+                          ),
+                          Expanded(child: _Sentence(row.sentence)),
+                        ],
                       ),
                     ),
                   ),
-                  Expanded(child: _Sentence(row.sentence)),
-                ],
-              ),
-            ),
-          );
-        },
+                ),
+                Consumer(
+                  builder: (_, ref, _) => TextPreviewButton(
+                    playback: watchPlayback(ref, previewOf(row)),
+                    playLabel: l10n.previewPlaySentence(row.number),
+                    stopLabel: l10n.previewStopSentence(row.number),
+                    onPressed: () => toggleTextPreview(previewOf(row)),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

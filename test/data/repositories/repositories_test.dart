@@ -865,13 +865,24 @@ void main() {
 
   test('AudioCacheRepository: ghi, tra, ghi đè cùng khoá, xoá', () async {
     final cache = AudioCacheRepository(db, clock: clock);
-    Future<AudioCacheEntry> save(String hash, String path, int ms) => cache
-        .save(hash: hash, filePath: path, durationMs: ms, modelId: 'kokoro');
+    Future<AudioCacheEntry> save(String hash, String path, int ms) =>
+        cache.save(
+          hash: hash,
+          filePath: path,
+          durationMs: ms,
+          modelId: 'kokoro',
+          unknownWords: const ['"Zorblax"', '你好'],
+        );
+    // So từng giá trị, vì hai danh sách từ lạ không bao giờ == nhau.
+    List<Object?> values(Iterable<AudioCacheEntry?> entries) => [
+      for (final entry in entries) entry?.toJson(),
+    ];
 
     expect(await cache.find('h1'), isNull);
     final first = await save('h1', 'a.wav', 900);
     final other = await save('h2', 'b.wav', 500);
-    expect(await cache.find('h1'), first);
+    expect(values([await cache.find('h1')]), values([first]));
+    expect(first.unknownWords, ['"Zorblax"', '你好']);
     expect(first.createdAt, now);
     expect(first.modelId, 'kokoro');
 
@@ -880,10 +891,13 @@ void main() {
     expect(replaced.filePath, 'c.wav');
     expect(replaced.durationMs, 950);
     expect(replaced.createdAt, now);
-    expect(await cache.getAll(), unorderedEquals([replaced, other]));
+    expect(
+      values(await cache.getAll()),
+      unorderedEquals(values([replaced, other])),
+    );
 
     await cache.delete('h1');
-    expect(await cache.getAll(), [other]);
+    expect(values(await cache.getAll()), values([other]));
   });
 
   test('ExportRepository: ghi, đọc mới nhất trước, sửa, xoá', () async {

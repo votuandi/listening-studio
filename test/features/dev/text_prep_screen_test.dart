@@ -32,7 +32,10 @@ class _FakePlayer extends Fake implements PcmPlayer {
   int played = 0;
 
   @override
-  Future<void> play(PcmAudio audio) async => played++;
+  Future<bool> play(PcmAudio audio) async {
+    played++;
+    return true;
+  }
 }
 
 void main() {

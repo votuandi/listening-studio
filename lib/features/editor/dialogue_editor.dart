@@ -8,6 +8,8 @@ import '../../app/theme/app_dimensions.dart';
 import '../../app/theme/app_theme_extensions.dart';
 import '../../core/import/dialogue_import.dart';
 import '../../core/import/import_file.dart';
+import '../../core/tts/assigned_voices.dart';
+import '../../core/tts/tts_voices.dart';
 import '../../data/providers.dart';
 import '../../data/repositories/segment_repository.dart';
 import '../../domain/character.dart';
@@ -27,6 +29,8 @@ import '../import/dialogue_template_controller.dart';
 import '../import/import_messages.dart';
 import '../import/import_preview_screen.dart';
 import '../library/library_labels.dart';
+import '../voices/voice_preview.dart';
+import '../voices/voice_tile.dart';
 import 'autosave.dart';
 import 'cast_voices_sheet.dart';
 import 'character_strip.dart';
@@ -59,7 +63,8 @@ class DialogueEditor extends ConsumerStatefulWidget {
   ConsumerState<DialogueEditor> createState() => _DialogueEditorState();
 }
 
-class _DialogueEditorState extends ConsumerState<DialogueEditor> {
+class _DialogueEditorState extends ConsumerState<DialogueEditor>
+    with VoicePreviewing, TextPreviewing {
   late final SegmentRepository _segments;
   late final Autosave<TurnDraft> _draftSave;
   late final AppLifecycleListener _lifecycle;
@@ -120,6 +125,27 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor> {
     _lineFocus.dispose();
     _scroll.dispose();
     super.dispose();
+  }
+
+  @override
+  void showPreviewMessage(String message) => showAppToast(context, message);
+
+  /// Giọng đang đọc cho từng nhân vật.
+  Map<int, TtsVoice> _voices = const {};
+
+  PreviewText _previewOf(Segment turn) =>
+      (id: turn.id, text: turn.content, voiceId: _voices[turn.characterId]?.id);
+
+  /// Nghe đúng chữ đang có, kể cả chữ vừa gõ chưa kịp tự lưu.
+  Future<void> _play(Segment turn) async {
+    var heard = turn;
+    if (_edit case final edit? when edit.turnId == turn.id) {
+      await edit.save.flush();
+      if (!mounted) return;
+      heard = turn.copyWith(content: edit.content);
+      _show([for (final t in _turns!) t.id == turn.id ? heard : t]);
+    }
+    await toggleTextPreview(_previewOf(heard));
   }
 
   void _onAutosave() => setState(() {});
@@ -397,6 +423,8 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     ref.watch(assignMissingVoicesProvider(_projectId));
+    _voices = ref.watch(spokenVoicesProvider(_projectId)).value ?? const {};
+    watchTextPreview([...?_turns?.map(_previewOf)]);
     final characters = ref.watch(projectCharactersProvider(_projectId));
     final hasError =
         characters.hasError ||
@@ -407,7 +435,7 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor> {
     return PopScope(
       canPop: _status == AutosaveStatus.saved,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) unawaited(_leave());
+        didPop ? stopTextPreview() : unawaited(_leave());
       },
       child: DecoratedBox(
         decoration: BoxDecoration(gradient: AppBackgrounds.of(context).purple),
@@ -587,6 +615,8 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor> {
             speaker: speaker,
             alignRight: isOnRight(speaker, cast),
             bubbleKey: editing ? _editKey : null,
+            preview: _previewOf(turn),
+            onPlay: () => _play(turn),
             onEdit: () => _startEdit(turn.id),
             onDelete: () => _delete(turn),
           );
@@ -668,15 +698,17 @@ class _TurnEdit {
   }
 }
 
-/// Một dòng của danh sách: bong bóng và tay cầm ≡ ở phía đối diện. Chạm để sửa,
+/// Một dòng của danh sách: bong bóng, nút nghe và tay cầm ≡ ở phía đối diện. Chạm để sửa,
 /// vuốt trái để xoá.
-class _Turn extends StatelessWidget {
+class _Turn extends ConsumerWidget {
   const _Turn({
     required this.turn,
     required this.index,
     required this.speaker,
     required this.alignRight,
     required this.bubbleKey,
+    required this.preview,
+    required this.onPlay,
     required this.onEdit,
     required this.onDelete,
     super.key,
@@ -689,13 +721,16 @@ class _Turn extends StatelessWidget {
 
   /// Khác null khi lượt đang được sửa.
   final Key? bubbleKey;
+  final PreviewText preview;
+  final VoidCallback onPlay;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
+    final playback = watchPlayback(ref, preview);
     const gap = EdgeInsets.only(bottom: AppSpacing.sm);
     final duration = estimateDuration(countWords(turn.content));
     const shortest = Duration(seconds: 1);
@@ -726,10 +761,17 @@ class _Turn extends StatelessWidget {
           ),
           alignRight: alignRight,
           isStale: turn.audioStale,
+          isPlaying: playback == VoicePlayback.playing,
           selected: bubbleKey != null,
           onTap: onEdit,
         ),
       ),
+    );
+    final play = TextPreviewButton(
+      playback: playback,
+      playLabel: l10n.previewPlayTurn(index + 1),
+      stopLabel: l10n.previewStopTurn(index + 1),
+      onPressed: onPlay,
     );
     return Dismissible(
       key: ValueKey(turn.id),
@@ -756,7 +798,20 @@ class _Turn extends StatelessWidget {
         child: Row(
           children: [
             if (alignRight) handle,
-            Expanded(child: bubble),
+            Expanded(
+              child: Row(
+                mainAxisAlignment: alignRight
+                    ? MainAxisAlignment.end
+                    : MainAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                spacing: AppSpacing.xxs,
+                children: [
+                  if (alignRight) play,
+                  Flexible(child: bubble),
+                  if (!alignRight) play,
+                ],
+              ),
+            ),
             if (!alignRight) handle,
           ],
         ),

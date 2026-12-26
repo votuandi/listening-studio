@@ -17,6 +17,7 @@ class DialogueBubble extends StatelessWidget {
     this.alignRight = false,
     this.selected = false,
     this.isStale = false,
+    this.isPlaying = false,
     this.onTap,
     super.key,
   });
@@ -37,6 +38,9 @@ class DialogueBubble extends StatelessWidget {
 
   /// Giọng đã đổi, cần tạo lại âm thanh.
   final bool isStale;
+
+  /// Đang phát lượt này.
+  final bool isPlaying;
   final VoidCallback? onTap;
 
   @override
@@ -83,7 +87,9 @@ class DialogueBubble extends StatelessWidget {
     final bubble = DecoratedBox(
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
-        border: selected
+        border: isPlaying
+            ? Border.all(color: AppColors.of(context).audioPlaying, width: 2.5)
+            : selected
             ? Border.all(color: theme.colorScheme.primary, width: 2)
             : Border.all(color: AppColors.of(context).cardBorder),
         borderRadius: radius,
@@ -102,6 +108,8 @@ class DialogueBubble extends StatelessWidget {
     );
     return MergeSemantics(
       child: Row(
+        // Vừa bằng bong bóng để đặt được nút nghe sát cạnh.
+        mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: alignRight
             ? MainAxisAlignment.end
             : MainAxisAlignment.start,

@@ -302,6 +302,33 @@ class AppLocalizationsVi extends AppLocalizations {
   String get voicesPlayFailed => 'Không phát được giọng đọc, thử lại';
 
   @override
+  String get previewNoPack =>
+      'Chưa có giọng đọc. Hãy tải gói giọng ở tab Giọng đọc.';
+
+  @override
+  String get previewNoVoice => 'Chưa gán xong giọng, thử lại sau giây lát';
+
+  @override
+  String previewPlayTurn(int number) {
+    return 'Nghe lượt $number';
+  }
+
+  @override
+  String previewStopTurn(int number) {
+    return 'Dừng lượt $number';
+  }
+
+  @override
+  String previewPlaySentence(int number) {
+    return 'Nghe câu $number';
+  }
+
+  @override
+  String previewStopSentence(int number) {
+    return 'Dừng câu $number';
+  }
+
+  @override
   String get voicePackTitle => 'Chọn gói giọng đọc';
 
   @override

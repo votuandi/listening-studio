@@ -14,5 +14,6 @@
   "manage_packs_test.dart": ["lib/core/models/", "lib/core/tts/", "lib/core/audio/audio_cache.dart", "lib/core/device/device_storage.dart", "lib/features/voice_packs/", "lib/features/settings/", "lib/data/repositories/audio_cache_repository.dart"],
   "tts_test.dart": ["lib/core/tts/", "lib/core/audio/", "lib/core/models/model_store.dart", "lib/features/dev/tts_screen.dart", "lib/ui/tts_error_message.dart", "lib/features/dev/text_prep_screen.dart", "packages/text_prep/", "assets/g2p/"],
   "cast_voices_test.dart": ["lib/features/editor/", "lib/features/voices/", "lib/core/tts/", "lib/data/", "lib/domain/", "lib/ui/app_sheet.dart"],
+  "text_preview_test.dart": ["lib/features/editor/", "lib/features/voices/", "lib/core/audio/", "lib/core/tts/", "lib/data/repositories/audio_cache_repository.dart", "lib/data/repositories/segment_repository.dart", "lib/ui/dialogue_bubble.dart", "packages/text_prep/"],
   "voices_test.dart": ["lib/features/voices/", "lib/core/tts/", "lib/core/audio/pcm_player.dart", "lib/core/models/voice_pack_status.dart", "lib/app/ui_preferences.dart", "lib/data/repositories/favorite_voice_repository.dart"]
 }

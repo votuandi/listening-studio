@@ -1005,12 +1005,23 @@ class $AudioCacheTable extends AudioCache
     requiredDuringInsert: true,
   );
   @override
+  late final GeneratedColumnWithTypeConverter<List<String>, String>
+  unknownWords = GeneratedColumn<String>(
+    'unknown_words',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  ).withConverter<List<String>>($AudioCacheTable.$converterunknownWords);
+  @override
   List<GeneratedColumn> get $columns => [
     hash,
     filePath,
     durationMs,
     modelId,
     createdAt,
+    unknownWords,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1093,6 +1104,12 @@ class $AudioCacheTable extends AudioCache
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      unknownWords: $AudioCacheTable.$converterunknownWords.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}unknown_words'],
+        )!,
+      ),
     );
   }
 
@@ -1100,6 +1117,9 @@ class $AudioCacheTable extends AudioCache
   $AudioCacheTable createAlias(String alias) {
     return $AudioCacheTable(attachedDatabase, alias);
   }
+
+  static TypeConverter<List<String>, String> $converterunknownWords =
+      const StringListConverter();
 }
 
 class AudioCacheEntry extends DataClass implements Insertable<AudioCacheEntry> {
@@ -1108,12 +1128,16 @@ class AudioCacheEntry extends DataClass implements Insertable<AudioCacheEntry> {
   final int durationMs;
   final String modelId;
   final DateTime createdAt;
+
+  /// Từ lạ trong câu, dạng mảng JSON, xem `PcmAudio.unknownWords`.
+  final List<String> unknownWords;
   const AudioCacheEntry({
     required this.hash,
     required this.filePath,
     required this.durationMs,
     required this.modelId,
     required this.createdAt,
+    required this.unknownWords,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1123,6 +1147,11 @@ class AudioCacheEntry extends DataClass implements Insertable<AudioCacheEntry> {
     map['duration_ms'] = Variable<int>(durationMs);
     map['model_id'] = Variable<String>(modelId);
     map['created_at'] = Variable<DateTime>(createdAt);
+    {
+      map['unknown_words'] = Variable<String>(
+        $AudioCacheTable.$converterunknownWords.toSql(unknownWords),
+      );
+    }
     return map;
   }
 
@@ -1133,6 +1162,7 @@ class AudioCacheEntry extends DataClass implements Insertable<AudioCacheEntry> {
       durationMs: Value(durationMs),
       modelId: Value(modelId),
       createdAt: Value(createdAt),
+      unknownWords: Value(unknownWords),
     );
   }
 
@@ -1147,6 +1177,7 @@ class AudioCacheEntry extends DataClass implements Insertable<AudioCacheEntry> {
       durationMs: serializer.fromJson<int>(json['durationMs']),
       modelId: serializer.fromJson<String>(json['modelId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      unknownWords: serializer.fromJson<List<String>>(json['unknownWords']),
     );
   }
   @override
@@ -1158,6 +1189,7 @@ class AudioCacheEntry extends DataClass implements Insertable<AudioCacheEntry> {
       'durationMs': serializer.toJson<int>(durationMs),
       'modelId': serializer.toJson<String>(modelId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'unknownWords': serializer.toJson<List<String>>(unknownWords),
     };
   }
 
@@ -1167,12 +1199,14 @@ class AudioCacheEntry extends DataClass implements Insertable<AudioCacheEntry> {
     int? durationMs,
     String? modelId,
     DateTime? createdAt,
+    List<String>? unknownWords,
   }) => AudioCacheEntry(
     hash: hash ?? this.hash,
     filePath: filePath ?? this.filePath,
     durationMs: durationMs ?? this.durationMs,
     modelId: modelId ?? this.modelId,
     createdAt: createdAt ?? this.createdAt,
+    unknownWords: unknownWords ?? this.unknownWords,
   );
   AudioCacheEntry copyWithCompanion(AudioCacheCompanion data) {
     return AudioCacheEntry(
@@ -1183,6 +1217,9 @@ class AudioCacheEntry extends DataClass implements Insertable<AudioCacheEntry> {
           : this.durationMs,
       modelId: data.modelId.present ? data.modelId.value : this.modelId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      unknownWords: data.unknownWords.present
+          ? data.unknownWords.value
+          : this.unknownWords,
     );
   }
 
@@ -1193,14 +1230,15 @@ class AudioCacheEntry extends DataClass implements Insertable<AudioCacheEntry> {
           ..write('filePath: $filePath, ')
           ..write('durationMs: $durationMs, ')
           ..write('modelId: $modelId, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('unknownWords: $unknownWords')
           ..write(')'))
         .toString();
   }
 
   @override
   int get hashCode =>
-      Object.hash(hash, filePath, durationMs, modelId, createdAt);
+      Object.hash(hash, filePath, durationMs, modelId, createdAt, unknownWords);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1209,7 +1247,8 @@ class AudioCacheEntry extends DataClass implements Insertable<AudioCacheEntry> {
           other.filePath == this.filePath &&
           other.durationMs == this.durationMs &&
           other.modelId == this.modelId &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.unknownWords == this.unknownWords);
 }
 
 class AudioCacheCompanion extends UpdateCompanion<AudioCacheEntry> {
@@ -1218,6 +1257,7 @@ class AudioCacheCompanion extends UpdateCompanion<AudioCacheEntry> {
   final Value<int> durationMs;
   final Value<String> modelId;
   final Value<DateTime> createdAt;
+  final Value<List<String>> unknownWords;
   final Value<int> rowid;
   const AudioCacheCompanion({
     this.hash = const Value.absent(),
@@ -1225,6 +1265,7 @@ class AudioCacheCompanion extends UpdateCompanion<AudioCacheEntry> {
     this.durationMs = const Value.absent(),
     this.modelId = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.unknownWords = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AudioCacheCompanion.insert({
@@ -1233,6 +1274,7 @@ class AudioCacheCompanion extends UpdateCompanion<AudioCacheEntry> {
     required int durationMs,
     required String modelId,
     required DateTime createdAt,
+    this.unknownWords = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : hash = Value(hash),
        filePath = Value(filePath),
@@ -1245,6 +1287,7 @@ class AudioCacheCompanion extends UpdateCompanion<AudioCacheEntry> {
     Expression<int>? durationMs,
     Expression<String>? modelId,
     Expression<DateTime>? createdAt,
+    Expression<String>? unknownWords,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1253,6 +1296,7 @@ class AudioCacheCompanion extends UpdateCompanion<AudioCacheEntry> {
       if (durationMs != null) 'duration_ms': durationMs,
       if (modelId != null) 'model_id': modelId,
       if (createdAt != null) 'created_at': createdAt,
+      if (unknownWords != null) 'unknown_words': unknownWords,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1263,6 +1307,7 @@ class AudioCacheCompanion extends UpdateCompanion<AudioCacheEntry> {
     Value<int>? durationMs,
     Value<String>? modelId,
     Value<DateTime>? createdAt,
+    Value<List<String>>? unknownWords,
     Value<int>? rowid,
   }) {
     return AudioCacheCompanion(
@@ -1271,6 +1316,7 @@ class AudioCacheCompanion extends UpdateCompanion<AudioCacheEntry> {
       durationMs: durationMs ?? this.durationMs,
       modelId: modelId ?? this.modelId,
       createdAt: createdAt ?? this.createdAt,
+      unknownWords: unknownWords ?? this.unknownWords,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1293,6 +1339,11 @@ class AudioCacheCompanion extends UpdateCompanion<AudioCacheEntry> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (unknownWords.present) {
+      map['unknown_words'] = Variable<String>(
+        $AudioCacheTable.$converterunknownWords.toSql(unknownWords.value),
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1307,6 +1358,7 @@ class AudioCacheCompanion extends UpdateCompanion<AudioCacheEntry> {
           ..write('durationMs: $durationMs, ')
           ..write('modelId: $modelId, ')
           ..write('createdAt: $createdAt, ')
+          ..write('unknownWords: $unknownWords, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4062,6 +4114,7 @@ typedef $$AudioCacheTableCreateCompanionBuilder = AudioCacheCompanion Function({
   required int durationMs,
   required String modelId,
   required DateTime createdAt,
+  Value<List<String>> unknownWords,
   Value<int> rowid,
 });
 typedef $$AudioCacheTableUpdateCompanionBuilder = AudioCacheCompanion Function({
@@ -4070,6 +4123,7 @@ typedef $$AudioCacheTableUpdateCompanionBuilder = AudioCacheCompanion Function({
   Value<int> durationMs,
   Value<String> modelId,
   Value<DateTime> createdAt,
+  Value<List<String>> unknownWords,
   Value<int> rowid,
 });
 
@@ -4106,6 +4160,12 @@ class $$AudioCacheTableFilterComposer
     column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnWithTypeConverterFilters<List<String>, List<String>, String>
+  get unknownWords => $composableBuilder(
+    column: $table.unknownWords,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
 }
 
 class $$AudioCacheTableOrderingComposer
@@ -4141,6 +4201,11 @@ class $$AudioCacheTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get unknownWords => $composableBuilder(
+    column: $table.unknownWords,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$AudioCacheTableAnnotationComposer
@@ -4168,6 +4233,12 @@ class $$AudioCacheTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<List<String>, String> get unknownWords =>
+      $composableBuilder(
+        column: $table.unknownWords,
+        builder: (column) => column,
+      );
 }
 
 class $$AudioCacheTableTableManager
@@ -4206,6 +4277,7 @@ class $$AudioCacheTableTableManager
                 Value<int> durationMs = const Value.absent(),
                 Value<String> modelId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<List<String>> unknownWords = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AudioCacheCompanion(
                 hash: hash,
@@ -4213,6 +4285,7 @@ class $$AudioCacheTableTableManager
                 durationMs: durationMs,
                 modelId: modelId,
                 createdAt: createdAt,
+                unknownWords: unknownWords,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4222,6 +4295,7 @@ class $$AudioCacheTableTableManager
                 required int durationMs,
                 required String modelId,
                 required DateTime createdAt,
+                Value<List<String>> unknownWords = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AudioCacheCompanion.insert(
                 hash: hash,
@@ -4229,6 +4303,7 @@ class $$AudioCacheTableTableManager
                 durationMs: durationMs,
                 modelId: modelId,
                 createdAt: createdAt,
+                unknownWords: unknownWords,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

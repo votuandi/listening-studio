@@ -15,6 +15,7 @@ class AudioCacheRepository {
     required String filePath,
     required int durationMs,
     required String modelId,
+    List<String> unknownWords = const [],
   }) async {
     final entry = AudioCacheCompanion.insert(
       hash: hash,
@@ -22,6 +23,7 @@ class AudioCacheRepository {
       durationMs: durationMs,
       modelId: modelId,
       createdAt: _clock(),
+      unknownWords: Value(unknownWords),
     );
     return _db
         .into(_db.audioCache)

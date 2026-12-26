@@ -4,23 +4,33 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/audio/pcm_player.dart';
+import '../../core/audio/sentence_audio.dart';
 import '../../core/models/voice_pack_status.dart';
 import '../../core/tts/spoken_sample.dart';
 import '../../core/tts/tts_backend.dart';
 import '../../core/tts/tts_engine.dart';
 import '../../core/tts/tts_providers.dart';
+import '../../core/tts/tts_voices.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/tts_error_message.dart';
 
-/// Giọng đang nghe thử. [isPlaying] là `false` trong lúc model đang tạo câu;
-/// [unknownWords] có khi bắt đầu phát.
+/// Thứ đang nghe thử: [target] là id của giọng, hoặc lượt thoại, câu của bài.
+/// [isPlaying] là `false` trong lúc chờ model tạo câu; [unknownWords] có khi câu
+/// bắt đầu phát có thêm từ lạ.
 typedef VoicePreviewState = ({
-  String voiceId,
+  Object target,
   bool isPlaying,
   List<String> unknownWords,
 });
 
-/// Nghe thử từng giọng, mỗi lúc chỉ một giọng. `null` khi im lặng.
+/// Một lượt thoại hoặc một câu của bài để nghe thử. Khác chữ hoặc khác giọng là
+/// một bản khác, nên nút của bản mới không nhận tình trạng của bản cũ.
+typedef PreviewText = ({int id, String text, String? voiceId});
+
+/// Tạo hoặc lấy âm thanh của một câu cho tác vụ `jobId`.
+typedef _LoadClip = Future<PcmAudio> Function(String jobId);
+
+/// Nghe thử giọng và câu của bài, mỗi lúc chỉ một thứ. `null` khi im lặng.
 class VoicePreview extends Notifier<VoicePreviewState?> {
   /// Tăng mỗi lần bấm, để kết quả của lần cũ đến muộn bị bỏ. Dùng chung cho cả
   /// app vì engine nhớ mã tác vụ đã huỷ.
@@ -28,11 +38,13 @@ class VoicePreview extends Notifier<VoicePreviewState?> {
 
   late TtsEngine _engine;
   late PcmPlayer _player;
+  late SentenceAudio _sentences;
   int? _turn;
 
   @override
   VoicePreviewState? build() {
     _engine = ref.watch(ttsEngineProvider);
+    _sentences = ref.watch(sentenceAudioProvider);
     // Giữ trình phát sống từ lúc bấm nghe đến khi model đọc xong.
     _player = ref.watch(pcmPlayerProvider);
     final lifecycle = AppLifecycleListener(onHide: stop);
@@ -48,29 +60,66 @@ class VoicePreview extends Notifier<VoicePreviewState?> {
   /// Đọc [text] bằng [voiceId], hoặc dừng nếu chính giọng đó đang đọc. Giọng
   /// khác đang đọc thì dừng ngay. Ném [TtsException] khi không tạo được câu,
   /// [Exception] khác khi không phát được.
-  Future<void> toggle(String voiceId, String text) async {
-    final stopping = state?.voiceId == voiceId;
+  Future<void> toggle(String voiceId, String text) => _toggle(voiceId, [
+    (jobId) async => _engine.synthesize(
+      spokenSample(text),
+      voiceId: voiceId,
+      jobId: jobId,
+      priority: TtsPriority.preview,
+    ),
+  ]);
+
+  /// Như [toggle], nhưng đọc trọn [target] của bài, từng câu một, dùng chung
+  /// cache với lúc tạo cả bài.
+  Future<void> toggleText(PreviewText target, TtsVoice voice) {
+    final sentences = readableSentences(target.text);
+    return _toggle(target, [
+      // Không có câu nào thì đưa cả đoạn chữ cho engine để nhận đúng lỗi của nó.
+      for (final sentence in sentences.isEmpty ? [target.text] : sentences)
+        (jobId) => _sentences.load(
+          sentence,
+          voice: voice,
+          jobId: jobId,
+          priority: TtsPriority.preview,
+        ),
+    ]);
+  }
+
+  Future<void> _toggle(Object target, List<_LoadClip> clips) async {
+    final stopping = state?.target == target;
     final stopped = stop();
     if (stopping) return stopped;
 
     final turn = _turn = ++_lastTurn;
-    state = (voiceId: voiceId, isPlaying: false, unknownWords: const []);
+    final heard = <String>{};
+    state = (target: target, isPlaying: false, unknownWords: const []);
     try {
       await stopped;
       if (!_isCurrent(turn)) return;
-      final audio = await _engine.synthesize(
-        spokenSample(text),
-        voiceId: voiceId,
-        jobId: _job(turn),
-        priority: TtsPriority.preview,
-      );
-      if (!_isCurrent(turn)) return;
-      state = (
-        voiceId: voiceId,
-        isPlaying: true,
-        unknownWords: audio.unknownWords,
-      );
-      await _player.play(audio);
+      var next = clips.first(_job(turn));
+      for (var i = 0; i < clips.length; i++) {
+        final audio = await next;
+        if (!_isCurrent(turn)) return;
+        final known = heard.length;
+        heard.addAll(audio.unknownWords);
+        state = (
+          target: target,
+          isPlaying: true,
+          unknownWords: heard.length > known ? [...heard] : const [],
+        );
+        // Tạo câu sau trong lúc phát câu này để hai câu liền nhau.
+        var isReady = true;
+        if (i + 1 < clips.length) {
+          isReady = false;
+          next = clips[i + 1](_job(turn));
+          // Lỗi của câu sau chỉ báo khi tới lượt nó.
+          next.whenComplete(() => isReady = true).ignore();
+        }
+        if (!await _player.play(audio) || !_isCurrent(turn)) return;
+        if (!isReady) {
+          state = (target: target, isPlaying: false, unknownWords: const []);
+        }
+      }
     } on Exception {
       // Lỗi của lần bấm đã bị thay thế là do chính app ngắt nó.
       if (_isCurrent(turn)) rethrow;
@@ -87,6 +136,11 @@ class VoicePreview extends Notifier<VoicePreviewState?> {
     _cancel();
     state = null;
     await _player.stop();
+  }
+
+  /// Như [stop], nhưng chỉ khi đang nghe chữ của bài.
+  Future<void> stopText() async {
+    if (ref.mounted && state?.target is PreviewText) await stop();
   }
 
   void _cancel() {
@@ -106,10 +160,10 @@ final voicePreviewProvider =
 
 enum VoicePlayback { idle, preparing, playing }
 
-/// Tình trạng nghe thử của riêng [voiceId]; chỉ vẽ lại khi nó đổi.
-VoicePlayback watchPlayback(WidgetRef ref, String? voiceId) => ref.watch(
+/// Tình trạng nghe thử của riêng [target]; chỉ vẽ lại khi nó đổi.
+VoicePlayback watchPlayback(WidgetRef ref, Object? target) => ref.watch(
   voicePreviewProvider.select(
-    (preview) => preview == null || preview.voiceId != voiceId
+    (preview) => preview == null || preview.target != target
         ? VoicePlayback.idle
         : preview.isPlaying
         ? VoicePlayback.playing
@@ -132,7 +186,7 @@ mixin VoicePreviewing<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       // Bảng khác đang mở phía trên thì bảng đó báo.
       if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
       if (preview case (
-        voiceId: _,
+        target: _,
         isPlaying: true,
         unknownWords: [_, ...] && final words,
       )) {
@@ -143,16 +197,66 @@ mixin VoicePreviewing<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     });
   }
 
-  Future<void> togglePreview(String voiceId, String text) async {
+  Future<void> togglePreview(String voiceId, String text) =>
+      _report((preview) => preview.toggle(voiceId, text));
+
+  Future<void> _report(
+    Future<void> Function(VoicePreview preview) toggle,
+  ) async {
     final l10n = AppLocalizations.of(context);
     String? error;
     try {
-      await ref.read(voicePreviewProvider.notifier).toggle(voiceId, text);
+      await toggle(ref.read(voicePreviewProvider.notifier));
     } on TtsException catch (e) {
       error = ttsErrorMessage(l10n, e);
     } on Exception {
       error = l10n.voicesPlayFailed;
     }
     if (error != null && mounted) showPreviewMessage(error);
+  }
+}
+
+/// Nghe thử chữ của bài ngay trên màn soạn. Chỉ đụng tới [PreviewText], không
+/// đụng tới giọng đang nghe ở bảng trượt phía trên.
+mixin TextPreviewing<T extends ConsumerStatefulWidget> on VoicePreviewing<T> {
+  VoicePreview? _preview;
+
+  /// Gọi trong `build`. Dừng khi chữ đang nghe không còn trong [shown] (vừa bị
+  /// sửa, xoá, đổi giọng), hoặc khi màn này bị màn khác che.
+  void watchTextPreview(Iterable<PreviewText> shown) {
+    listenForUnknownWords();
+    _preview = ref.watch(voicePreviewProvider.notifier);
+    final isCovered = !(ModalRoute.isCurrentOf(context) ?? true);
+    final target = ref.read(voicePreviewProvider)?.target;
+    if (target is! PreviewText) return;
+    if (!isCovered && shown.contains(target)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && ref.read(voicePreviewProvider)?.target == target) {
+        stopTextPreview();
+      }
+    });
+  }
+
+  Future<void> toggleTextPreview(PreviewText target) async {
+    final pack = ref.read(activeVoicePackProvider);
+    final voice = findTtsVoice(target.voiceId ?? '');
+    // Gói vừa đổi mà giọng quy đổi chưa kịp tính lại thì cũng chưa đọc được.
+    if (voice == null || voice.pack != pack) {
+      final l10n = AppLocalizations.of(context);
+      return showPreviewMessage(
+        pack == null ? l10n.previewNoPack : l10n.previewNoVoice,
+      );
+    }
+    await _report((preview) => preview.toggleText(target, voice));
+  }
+
+  /// Gọi được cả khi đang dựng hoặc gỡ widget, lúc chưa được đổi provider.
+  void stopTextPreview() => scheduleMicrotask(() => _preview?.stopText());
+
+  @override
+  void dispose() {
+    // Tab Giọng đọc có thể vẫn giữ trình nghe thử sống.
+    stopTextPreview();
+    super.dispose();
   }
 }

@@ -171,7 +171,9 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
 
   void _openPreview() => unawaited(
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => SentencePreviewScreen(_passage)),
+      MaterialPageRoute<void>(
+        builder: (_) => SentencePreviewScreen(widget.project.id, _passage),
+      ),
     ),
   );
 

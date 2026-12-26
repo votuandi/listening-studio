@@ -1,35 +1,129 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:listening_studio/core/audio/audio_cache.dart';
+import 'package:listening_studio/core/tts/tts_backend.dart';
 import 'package:listening_studio/data/repositories/audio_cache_repository.dart';
 
+import '../../support/fake_tts_backend.dart';
 import '../../support/test_database.dart';
 
+const _kokoro = 'kokoro-82m-int8';
+
 void main() {
-  test('dung lượng đo từ đĩa; xoá thì mất cả tệp và bảng tra', () async {
+  late AudioCacheRepository entries;
+  late AudioCacheStore store;
+
+  setUp(() {
     final root = Directory.systemTemp.createTempSync('ls_cache_');
     addTearDown(() => root.deleteSync(recursive: true));
     final db = openTestDatabase();
     addTearDown(db.close);
-    final entries = AudioCacheRepository(db);
-    final store = AudioCacheStore(Directory('${root.path}/cache'), entries);
+    entries = AudioCacheRepository(db);
+    store = AudioCacheStore(Directory('${root.path}/cache'), entries);
+  });
 
+  File file(String hash) => File('${store.directory.path}/$hash.wav');
+  Future<void> write(String hash, [PcmAudio? audio]) =>
+      store.write(hash, audio ?? fakeAudio('x' * 480), modelId: _kokoro);
+
+  test('khoá đổi khi bất kỳ thành phần nào đổi, và chỉ khi đó', () {
+    String key({
+      String text = 'Hello.',
+      String voice = 'bf_emma',
+      double speed = 1,
+      String model = _kokoro,
+      String version = '1',
+    }) => audioCacheKey(
+      spokenText: text,
+      voiceId: voice,
+      speed: speed,
+      modelId: model,
+      modelVersion: version,
+    );
+    final keys = [
+      key(),
+      key(text: 'Hello!'),
+      key(voice: 'bm_george'),
+      key(speed: 0.95),
+      key(model: 'kitten-nano-int8'),
+      key(version: '2'),
+      // Chữ dời từ phần này sang phần bên cạnh.
+      key(text: 'Hello.bf_', voice: 'emma'),
+      key(text: 'Hello."', voice: ',"bf_emma'),
+    ];
+    expect(keys.toSet(), hasLength(keys.length));
+    expect(keys, everyElement(matches(RegExp(r'^[0-9a-f]{40}$'))));
+    expect(key(), key());
+  });
+
+  test('ghi rồi đọc lại đủ mẫu và từ lạ; câu khác thì chưa có', () async {
+    final samples = Float32List.fromList([
+      for (var i = 0; i < 4800; i++) i.isEven ? 0.5 : -0.25,
+    ]);
+    await write('a', PcmAudio(samples, unknownWords: const ['Zorblax', '你']));
+    final audio = (await store.read('a'))!;
+    expect(audio.samples, hasLength(4800));
+    for (final (i, sample) in audio.samples.indexed) {
+      expect(sample, closeTo(samples[i], 1 / 32767));
+    }
+    expect(audio.unknownWords, ['Zorblax', '你']);
+    expect(await store.read('b'), isNull);
+    // Thư mục của app đổi được, nên bảng tra không ghi đường dẫn đầy đủ.
+    expect((await entries.find('a'))!.filePath, 'a.wav');
+    expect(store.directory.listSync(), hasLength(1));
+  });
+
+  test(
+    'tệp mất, cắt cụt hoặc hỏng thì coi như chưa có, ghi lại được',
+    () async {
+      for (final damage in <void Function(File)>[
+        (file) => file.deleteSync(),
+        (file) => file.writeAsBytesSync(file.readAsBytesSync().sublist(0, 500)),
+        (file) => file.writeAsBytesSync(const []),
+        (file) => file.writeAsBytesSync(Uint8List(file.lengthSync())),
+        (_) => store.directory.deleteSync(recursive: true),
+      ]) {
+        await write('a');
+        expect(await store.read('a'), isNotNull);
+        damage(file('a'));
+        expect(await store.read('a'), isNull);
+        expect(await entries.find('a'), isNull);
+      }
+      await write('a');
+      expect(await store.read('a'), isNotNull);
+    },
+  );
+
+  test('ghi dở dang không được coi là có', () async {
+    // Dừng khi đang ghi tệp tạm.
+    store.directory.createSync(recursive: true);
+    File('${store.directory.path}/a.wav.1.tmp').writeAsBytesSync([1, 2, 3]);
+    expect(await store.read('a'), isNull);
+
+    // Dừng sau khi đổi tên tệp, trước khi thêm vào bảng tra.
+    await write('b');
+    await entries.delete('b');
+    expect(file('b').existsSync(), isTrue);
+    expect(await store.read('b'), isNull);
+
+    // Không ghi được tệp thì không có dòng nào trong bảng tra.
+    store.directory.deleteSync(recursive: true);
+    File(store.directory.path).writeAsStringSync('');
+    await expectLater(write('c'), throwsA(isA<FileSystemException>()));
+    expect(await entries.find('c'), isNull);
+  });
+
+  test('dung lượng đo từ đĩa; xoá thì mất cả tệp và bảng tra', () async {
     expect(await store.size(), 0);
     await store.clear();
 
     // Tệp không có trong bảng tra vẫn chiếm chỗ nên vẫn được tính và xoá.
-    for (final (name, size) in [('a.wav', 1200), ('sub/orphan.wav', 300)]) {
-      final file = File('${store.directory.path}/$name');
-      await file.create(recursive: true);
-      await file.writeAsBytes(List.filled(size, 1));
-    }
-    await entries.save(
-      hash: 'a',
-      filePath: '${store.directory.path}/a.wav',
-      durationMs: 10,
-      modelId: 'kokoro-82m-int8',
-    );
+    await write('a', fakeAudio('x' * 578));
+    final orphan = File('${store.directory.path}/sub/orphan.wav');
+    await orphan.create(recursive: true);
+    await orphan.writeAsBytes(List.filled(300, 1));
     expect(await store.size(), 1500);
 
     await store.clear();

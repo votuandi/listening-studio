@@ -1,7 +1,6 @@
-import 'package:text_prep/text_prep.dart';
-
 import '../../domain/project.dart';
 import '../../domain/voice_pack.dart';
+import 'spoken_sample.dart';
 import 'tts_voices.dart';
 
 /// Giọng thật sự đọc cho từng người trong [cast] (người → giọng đã gán) khi
@@ -95,12 +94,7 @@ int _rank(TtsVoice voice) => ttsVoices
     .toList()
     .indexOf(voice);
 
-final _readable = RegExp(r'[\p{L}\p{N}]', unicode: true);
-
 /// Câu đầu tiên có chữ để đọc trong [texts], dùng để nghe thử giọng; null khi
 /// chưa có.
-String? firstSentence(Iterable<String> texts) => texts
-    .expand(splitSentences)
-    .map((sentence) => sentence.trim())
-    .where(_readable.hasMatch)
-    .firstOrNull;
+String? firstSentence(Iterable<String> texts) =>
+    texts.expand(readableSentences).firstOrNull;
