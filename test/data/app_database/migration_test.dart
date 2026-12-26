@@ -13,6 +13,7 @@ import 'generated/schema_v3.dart' as v3;
 import 'generated/schema_v4.dart' as v4;
 import 'generated/schema_v5.dart' as v5;
 import 'generated/schema_v6.dart' as v6;
+import 'generated/schema_v7.dart' as v7;
 
 void main() {
   final verifier = SchemaVerifier(GeneratedHelper());
@@ -247,6 +248,72 @@ void main() {
           },
       ]);
       expect(after['turn_drafts'], hasLength(version >= 5 ? 1 : 0));
+      final broken = await newDb.customSelect('PRAGMA foreign_key_check').get();
+      expect(broken, isEmpty);
+    });
+  }
+
+  for (final version in [1, 2, 3, 4, 5, 6]) {
+    test('nâng v$version lên v7 giữ nguyên dữ liệu và câu trong cache, chưa câu '
+        'nào có từ lạ', () async {
+      final schema = await verifier.schemaAt(version);
+      final color = version < 4 ? '' : ', 0';
+      final voiceColumn = version < 6 ? '' : ', voice_id';
+      final voice = version < 6 ? '' : ", 'bf_emma'";
+      final stale = version < 6 ? '' : ', 1';
+      for (final statement in [
+        "INSERT INTO projects (id, title, type, accent, created_at, "
+            "updated_at$voiceColumn) VALUES (1, 'Hotel', 'dialogue', 'uk', 1, "
+            '1$voice)',
+        "INSERT INTO characters VALUES (3, 1, 'Guest', 'bf_emma', 0$color)",
+        "INSERT INTO segments VALUES (4, 1, 3, 'Hello.', 0, 0$stale)",
+        "INSERT INTO audio_cache VALUES ('h1', 'h1.wav', 900, 'kokoro', 1)",
+        "INSERT INTO exports VALUES (5, 1, 'mp3', 'hotel.mp3', 2048, 1)",
+        "INSERT INTO pronunciations VALUES ('Nguyen', 'Win')",
+        if (version >= 3) "INSERT INTO favorite_voices VALUES ('bf_emma')",
+        if (version >= 5) "INSERT INTO turn_drafts VALUES (1, 3, 'Bye')",
+      ]) {
+        schema.rawDatabase.execute(statement);
+      }
+
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, 7);
+      final cached = await db.select(db.audioCache).getSingle();
+      expect(cached.unknownWords, isEmpty);
+      await db.close();
+
+      final newDb = v7.DatabaseAtV7(schema.newConnection());
+      addTearDown(newDb.close);
+      final after = await _dump(newDb);
+      expect(after['audio_cache'], [
+        {
+          'hash': 'h1',
+          'file_path': 'h1.wav',
+          'duration_ms': 900,
+          'model_id': 'kokoro',
+          'created_at': 1,
+          'unknown_words': '[]',
+        },
+      ]);
+      final project = after['projects']!.single;
+      expect(project['title'], 'Hotel');
+      expect(project['voice_id'], version < 6 ? null : 'bf_emma');
+      final segment = after['segments']!.single;
+      expect(segment['text'], 'Hello.');
+      expect(segment['audio_stale'], version < 6 ? 0 : 1);
+      for (final (table, since) in [
+        ('characters', 1),
+        ('exports', 1),
+        ('pronunciations', 1),
+        ('favorite_voices', 3),
+        ('turn_drafts', 5),
+      ]) {
+        expect(
+          after[table],
+          hasLength(version >= since ? 1 : 0),
+          reason: table,
+        );
+      }
       final broken = await newDb.customSelect('PRAGMA foreign_key_check').get();
       expect(broken, isEmpty);
     });

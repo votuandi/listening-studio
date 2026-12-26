@@ -631,6 +631,42 @@ abstract class AppLocalizations {
   /// **'Không phát được giọng đọc, thử lại'**
   String get voicesPlayFailed;
 
+  /// Bấm nghe một câu của bài khi máy chưa có gói giọng nào
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có giọng đọc. Hãy tải gói giọng ở tab Giọng đọc.'**
+  String get previewNoPack;
+
+  /// Bấm nghe một câu của bài khi người đọc chưa có giọng
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa gán xong giọng, thử lại sau giây lát'**
+  String get previewNoVoice;
+
+  /// Nhãn nút nghe một lượt thoại
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghe lượt {number}'**
+  String previewPlayTurn(int number);
+
+  /// Nhãn nút dừng khi lượt thoại đang tạo hoặc đang phát
+  ///
+  /// In vi, this message translates to:
+  /// **'Dừng lượt {number}'**
+  String previewStopTurn(int number);
+
+  /// Nhãn nút nghe một câu của đoạn văn
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghe câu {number}'**
+  String previewPlaySentence(int number);
+
+  /// Nhãn nút dừng khi câu đang tạo hoặc đang phát
+  ///
+  /// In vi, this message translates to:
+  /// **'Dừng câu {number}'**
+  String previewStopSentence(int number);
+
   /// Tiêu đề màn chọn gói giọng
   ///
   /// In vi, this message translates to:

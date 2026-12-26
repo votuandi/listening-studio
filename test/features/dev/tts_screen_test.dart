@@ -63,9 +63,10 @@ class _FakePlayer implements PcmPlayer {
   Duration get position => Duration.zero;
 
   @override
-  Future<void> play(PcmAudio audio) async {
+  Future<bool> play(PcmAudio audio) async {
     if (broken || disposed) throw Exception('hỏng');
     played.add(audio);
+    return true;
   }
 
   @override

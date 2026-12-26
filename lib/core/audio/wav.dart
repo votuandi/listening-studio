@@ -30,3 +30,25 @@ Uint8List encodeWav16(Float32List samples, int sampleRate) {
   }
   return wav.buffer.asUint8List();
 }
+
+/// Mẫu của tệp do [encodeWav16] tạo. Null khi tệp bị cắt, hỏng header hoặc khác
+/// [sampleRate].
+Float32List? decodeWav16(Uint8List wav, int sampleRate) {
+  const header = 44;
+  if (wav.length < header || wav.length.isOdd) return null;
+  final expected = encodeWav16(Float32List(0), sampleRate);
+  final data = ByteData.sublistView(wav);
+  final dataBytes = wav.length - header;
+  if (data.getUint32(4, Endian.little) != header - 8 + dataBytes ||
+      data.getUint32(40, Endian.little) != dataBytes) {
+    return null;
+  }
+  for (var i = 0; i < header; i++) {
+    final isSize = (i >= 4 && i < 8) || i >= 40;
+    if (!isSize && wav[i] != expected[i]) return null;
+  }
+  return Float32List.fromList([
+    for (var i = header; i < wav.length; i += 2)
+      data.getInt16(i, Endian.little) / 32767,
+  ]);
+}

@@ -2,6 +2,12 @@ import 'package:text_prep/text_prep.dart';
 
 import 'tts_backend.dart';
 
+final _readable = RegExp(r'[\p{L}\p{N}]', unicode: true);
+
+/// Các câu có chữ để đọc của một lượt thoại hoặc một đoạn, đúng thứ tự.
+List<String> readableSentences(String text) =>
+    splitSentences(text).where(_readable.hasMatch).toList();
+
 /// Bản đọc của một câu giáo viên gõ để nghe thử. Ném [TtsTextTooLongException]
 /// khi dài hơn một câu của bài, vì câu đang đọc thì không ngắt giữa chừng được.
 String spokenSample(String text) {

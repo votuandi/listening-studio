@@ -14,11 +14,12 @@ class PcmPlayerClosedException implements Exception {
   const PcmPlayerClosedException();
 }
 
-/// Phát một câu vừa sinh mà không lưu vào cache.
+/// Phát âm thanh của một câu.
 abstract interface class PcmPlayer {
-  /// Thay câu đang phát. Hoàn tất khi phát hết hoặc bị thay; ném [Exception]
-  /// khi không phát được, kể cả khi trình phát đã đóng.
-  Future<void> play(PcmAudio audio);
+  /// Thay câu đang phát. Trả về true khi phát hết, false khi bị thay, bị dừng
+  /// hoặc bị cuộc gọi, app khác ngắt; ném [Exception] khi không phát được, kể cả
+  /// khi trình phát đã đóng.
+  Future<bool> play(PcmAudio audio);
 
   /// Dừng câu đang phát hoặc đang nạp.
   Future<void> stop();
@@ -32,7 +33,9 @@ abstract interface class PcmPlayer {
 }
 
 class _JustAudioPcmPlayer implements PcmPlayer {
-  final _player = AudioPlayer();
+  /// Tạo ở lần phát đầu tiên, để mở màn soạn bài không tốn một trình phát.
+  AudioPlayer? _created;
+  AudioPlayer get _player => _created ??= AudioPlayer();
   Directory? _directory;
 
   /// Tăng mỗi lần phát, để câu ghi tệp xong muộn không chen vào câu mới.
@@ -41,13 +44,15 @@ class _JustAudioPcmPlayer implements PcmPlayer {
 
   @override
   bool get isPlaying =>
-      _player.playing && _player.processingState == ProcessingState.ready;
+      _created != null &&
+      _player.playing &&
+      _player.processingState == ProcessingState.ready;
 
   @override
-  Duration get position => _player.position;
+  Duration get position => _created?.position ?? Duration.zero;
 
   @override
-  Future<void> play(PcmAudio audio) async {
+  Future<bool> play(PcmAudio audio) async {
     if (_disposed) throw const PcmPlayerClosedException();
     final turn = ++_turn;
     await _player.pause();
@@ -60,15 +65,22 @@ class _JustAudioPcmPlayer implements PcmPlayer {
     );
     try {
       if (_disposed) throw const PcmPlayerClosedException();
-      if (turn != _turn) return;
+      if (turn != _turn) return false;
       try {
         await _player.setFilePath(file.path);
       } on PlayerInterruptedException {
         // Câu mới hơn đã thay câu này lúc đang nạp.
-        if (turn != _turn) return;
+        if (turn != _turn) return false;
         rethrow;
       }
-      if (turn == _turn) await _player.play();
+      if (turn != _turn) return false;
+      await _player.play();
+      if (turn != _turn) return false;
+      // Hết câu thì `playing` vẫn là true, bị ngắt thì không.
+      if (_player.playing) return true;
+      // Không để hệ điều hành tự phát tiếp khi cuộc gọi kết thúc.
+      await _player.stop();
+      return false;
     } finally {
       if (file.existsSync()) file.deleteSync();
     }
@@ -77,13 +89,13 @@ class _JustAudioPcmPlayer implements PcmPlayer {
   @override
   Future<void> stop() async {
     _turn++;
-    if (!_disposed) await _player.pause();
+    if (!_disposed) await _created?.pause();
   }
 
   @override
   Future<void> dispose() async {
     _disposed = true;
-    await _player.dispose();
+    await _created?.dispose();
     final directory = _directory;
     if (directory != null && directory.existsSync()) {
       directory.deleteSync(recursive: true);

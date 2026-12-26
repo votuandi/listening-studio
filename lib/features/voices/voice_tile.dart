@@ -223,3 +223,38 @@ class VoicePlaybackIcon extends StatelessWidget {
     ),
   };
 }
+
+/// Nút nghe thử đứng cạnh một lượt thoại hoặc một câu của bài.
+class TextPreviewButton extends StatelessWidget {
+  const TextPreviewButton({
+    required this.playback,
+    required this.playLabel,
+    required this.stopLabel,
+    required this.onPressed,
+    super.key,
+  });
+
+  final VoicePlayback playback;
+  final String playLabel;
+
+  /// Nhãn khi đang tạo hoặc đang phát.
+  final String stopLabel;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isIdle = playback == VoicePlayback.idle;
+    return IconButton.filled(
+      onPressed: onPressed,
+      tooltip: isIdle ? playLabel : stopLabel,
+      style: IconButton.styleFrom(
+        backgroundColor: isIdle ? scheme.primaryContainer : scheme.secondary,
+        foregroundColor: isIdle
+            ? scheme.onPrimaryContainer
+            : scheme.onSecondary,
+      ),
+      icon: VoicePlaybackIcon(playback),
+    );
+  }
+}

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 
 import '../domain/character.dart';
@@ -83,6 +85,18 @@ class TurnDrafts extends Table {
   Set<Column<Object>> get primaryKey => {projectId};
 }
 
+/// Danh sách chữ, lưu dạng mảng JSON.
+class StringListConverter extends TypeConverter<List<String>, String> {
+  const StringListConverter();
+
+  @override
+  List<String> fromSql(String fromDb) =>
+      (jsonDecode(fromDb) as List<Object?>).cast<String>();
+
+  @override
+  String toSql(List<String> value) => jsonEncode(value);
+}
+
 @DataClassName('AudioCacheEntry')
 class AudioCache extends Table {
   TextColumn get hash => text()();
@@ -90,6 +104,11 @@ class AudioCache extends Table {
   IntColumn get durationMs => integer()();
   TextColumn get modelId => text()();
   DateTimeColumn get createdAt => dateTime()();
+
+  /// Từ lạ trong câu, dạng mảng JSON, xem `PcmAudio.unknownWords`.
+  TextColumn get unknownWords => text()
+      .map(const StringListConverter())
+      .withDefault(const Constant('[]'))();
 
   @override
   Set<Column<Object>> get primaryKey => {hash};
