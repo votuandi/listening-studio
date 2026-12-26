@@ -1,15 +1,19 @@
 /// Khoảng lặng khi ghép. Giữa hai lượt chỉ có [turn], không cộng thêm
-/// [sentence].
+/// [sentence]; sau câu cuối bài chỉ có [edge].
 class Pauses {
   const Pauses({
     this.sentence = const Duration(milliseconds: 400),
     this.turn = const Duration(milliseconds: 800),
+    this.edge = Duration.zero,
   });
 
   final Duration sentence;
 
   /// Giữa hai lượt thoại hoặc hai đoạn.
   final Duration turn;
+
+  /// Trước câu đầu tiên và sau câu cuối cùng của bài.
+  final Duration edge;
 }
 
 /// Một câu và chỗ của nó trong tệp âm thanh.
@@ -95,6 +99,37 @@ class Timeline {
   final List<TimelineSentence> sentences;
 
   Duration get duration => _toDuration(sampleCount, sampleRate);
+
+  /// Số mẫu im lặng ở cuối tệp, sau câu cuối cùng.
+  int get trailingSilence =>
+      sampleCount - (sentences.lastOrNull?.endSample ?? 0);
+
+  /// Cùng những câu này, ghép lại với [pauses].
+  Timeline withPauses(Pauses pauses) {
+    final builder = TimelineBuilder(sampleRate: sampleRate, pauses: pauses);
+    for (final sentence in sentences) {
+      builder.add(
+        segmentId: sentence.segmentId,
+        characterId: sentence.characterId,
+        text: sentence.text,
+        sampleCount: sentence.endSample - sentence.startSample,
+        unknownWords: sentence.unknownWords,
+      );
+    }
+    return builder.build();
+  }
+
+  /// Chỗ trong [other], bản ghép lại của chính bài này, ứng với [position]: cùng
+  /// câu, cùng chỗ trong câu. Khoảng lặng sau một câu tính là cuối câu đó; đầu
+  /// bài vẫn là đầu bài.
+  Duration movePosition(Duration position, Timeline other) {
+    final index = sentenceAt(position);
+    if (index == null || position == Duration.zero) return Duration.zero;
+    final sentence = sentences[index];
+    final heard = position - sentence.start;
+    final length = sentence.end - sentence.start;
+    return other.sentences[index].start + (heard < length ? heard : length);
+  }
 
   /// Câu đang phát tại [position]: câu có tiếng gần nhất đã bắt đầu. Khoảng lặng
   /// sau một câu vẫn thuộc câu đó, cho đến đúng mẫu đầu tiên của câu kế tiếp.
@@ -184,7 +219,8 @@ class TimelineBuilder {
   int? _heardSegment;
 
   /// Thêm câu kế tiếp dài [sampleCount] mẫu. Trả về số mẫu im lặng phải ghi
-  /// ngay trước nó. Câu dài 0 mẫu không tạo khoảng lặng.
+  /// ngay trước nó. Câu dài 0 mẫu không tạo khoảng lặng. Hết câu thì phải ghi
+  /// thêm [Timeline.trailingSilence].
   int add({
     required int segmentId,
     int? characterId,
@@ -192,9 +228,13 @@ class TimelineBuilder {
     required int sampleCount,
     List<String> unknownWords = const [],
   }) {
-    final silence = sampleCount == 0 || _heardSegment == null
+    final silence = sampleCount == 0
         ? 0
-        : _samples(_heardSegment == segmentId ? pauses.sentence : pauses.turn);
+        : _samples(switch (_heardSegment) {
+            null => pauses.edge,
+            final heard when heard == segmentId => pauses.sentence,
+            _ => pauses.turn,
+          });
     if (sampleCount > 0) _heardSegment = segmentId;
     final start = _length + silence;
     _length = start + sampleCount;
@@ -214,7 +254,7 @@ class TimelineBuilder {
 
   Timeline build() => Timeline(
     sampleRate: sampleRate,
-    sampleCount: _length,
+    sampleCount: _length + (_heardSegment == null ? 0 : _samples(pauses.edge)),
     sentences: [..._sentences],
   );
 

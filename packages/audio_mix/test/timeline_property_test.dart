@@ -11,7 +11,14 @@ void main() {
       'tổng khớp từng mẫu', () {
     final random = Random(23);
     for (var lesson = 0; lesson < 1000; lesson++) {
-      final builder = TimelineBuilder(sampleRate: 24000);
+      Duration pause(int most) =>
+          Duration(milliseconds: random.nextInt(most ~/ 100 + 1) * 100);
+      final pauses = Pauses(
+        sentence: pause(2000),
+        turn: pause(5000),
+        edge: pause(5000),
+      );
+      final builder = TimelineBuilder(sampleRate: 24000, pauses: pauses);
       final added = <({int turn, String text, int length})>[];
       var written = 0;
       var turn = 0;
@@ -31,6 +38,7 @@ void main() {
         );
       }
       final timeline = builder.build();
+      written += timeline.trailingSilence;
       expect(timeline.sampleCount, written);
       expect(
         [for (final s in timeline.sentences) s.text],
@@ -41,15 +49,20 @@ void main() {
       for (final (i, s) in timeline.sentences.indexed) {
         expect(s.endSample - s.startSample, added[i].length);
         final gap = s.startSample - end;
-        if (added[i].length == 0 || heard == null) {
-          expect(gap, 0);
-        } else {
-          expect(gap, heard == added[i].turn ? 9600 : 19200);
-        }
+        final expected = added[i].length == 0
+            ? Duration.zero
+            : heard == null
+            ? pauses.edge
+            : heard == added[i].turn
+            ? pauses.sentence
+            : pauses.turn;
+        expect(gap, expected.inMilliseconds * 24);
         if (added[i].length > 0) heard = added[i].turn;
         end = s.endSample;
       }
-      expect(end, timeline.sampleCount);
+      final last = heard == null ? 0 : pauses.edge.inMilliseconds * 24;
+      expect(timeline.sampleCount - end, last);
+      expect(timeline.withPauses(pauses).toJson(), timeline.toJson());
     }
   });
 }
