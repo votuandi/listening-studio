@@ -36,10 +36,11 @@ class AudioCacheRepository {
 
   Future<Set<String>> known(Iterable<String> hashes) async {
     final hash = _db.audioCache.hash;
-    final rows = await (_db.selectOnly(_db.audioCache)
-          ..addColumns([hash])
-          ..where(hash.isIn(hashes)))
-        .get();
+    final rows =
+        await (_db.selectOnly(_db.audioCache)
+              ..addColumns([hash])
+              ..where(hash.isIn(hashes)))
+            .get();
     return {for (final row in rows) row.read(hash)!};
   }
 

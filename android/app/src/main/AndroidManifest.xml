@@ -2,6 +2,14 @@
     <!-- Tải gói giọng đọc và hiện tiến trình khi app chạy nền. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- Tạo bài nghe tiếp khi tắt màn hình, xem RenderService.kt. Loại mediaProcessing chỉ có
+         từ Android 15, máy cũ hơn dùng dataSync. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING"/>
+    <uses-permission
+        android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"
+        android:maxSdkVersion="34"/>
     <application
         android:label="${appName}"
         android:name="${applicationName}"
@@ -55,6 +63,10 @@
             android:exported="false"
             android:label="@string/save_file"
             android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+        <service
+            android:name=".RenderService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync|mediaProcessing"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

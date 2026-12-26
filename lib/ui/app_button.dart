@@ -11,6 +11,9 @@ enum AppButtonVariant {
   secondary,
   success,
   danger,
+
+  /// Như [danger] nhưng nhẹ hơn, khi màn không mời gọi bấm nút này.
+  dangerOutline,
   outline,
   soft,
 
@@ -110,6 +113,11 @@ class AppButton extends StatelessWidget {
         scheme.onError,
         elevation.buttonDanger,
       ),
+      AppButtonVariant.dangerOutline => (
+        scheme.surface,
+        scheme.error,
+        elevation.buttonDangerOutline,
+      ),
       AppButtonVariant.outline => (
         scheme.surface,
         scheme.primary,
@@ -139,6 +147,8 @@ class AppButton extends StatelessWidget {
           border = Border.all(color: scheme.onSurface, width: 2);
         } else if (variant == AppButtonVariant.outline && !disabled) {
           border = Border.all(color: scheme.outline, width: 2);
+        } else if (variant == AppButtonVariant.dangerOutline && !disabled) {
+          border = Border.all(color: scheme.errorContainer, width: 2);
         } else {
           border = null;
         }

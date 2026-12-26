@@ -4,6 +4,7 @@ import '../../domain/project.dart';
 import '../../domain/render_script.dart';
 import '../../domain/voice_pack.dart';
 import '../database.dart';
+import 'project_repository.dart';
 import 'segment_repository.dart';
 import 'voice_repository.dart';
 
@@ -19,6 +20,10 @@ class ProjectAudioRepository {
 
   Stream<ProjectAudioRow?> watch(int projectId) =>
       _byProject(projectId).watchSingleOrNull();
+
+  /// Bài còn trong máy, dù đã có âm thanh hay chưa.
+  Future<bool> exists(int projectId) async =>
+      await ProjectRepository(_db).findById(projectId) != null;
 
   /// Tên mọi thư mục đang được dùng.
   Future<Set<String>> directories() async => {

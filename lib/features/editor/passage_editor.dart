@@ -16,6 +16,7 @@ import '../../ui/app_toast.dart';
 import '../../ui/confirm_dialog.dart';
 import '../../ui/warning_box.dart';
 import '../import/import_messages.dart';
+import '../render/create_audio.dart';
 import 'autosave.dart';
 import 'cast_voices_sheet.dart';
 import 'editor_parts.dart';
@@ -344,6 +345,12 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
           CreateAudioButton(
             isEmpty: _passage.isEmpty,
             wordCount: _passage.wordCount,
+            onCreate: () => createAudio(
+              context,
+              ref,
+              widget.project.id,
+              save: _autosave.flush,
+            ),
           ),
         ],
       ),

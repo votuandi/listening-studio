@@ -37,7 +37,7 @@ class Reader {
   /// Câu đầu tiên của người này, để nghe thử. Null khi chưa có câu nào.
   final String? firstLine;
 
-  /// Có lượt cần tạo lại âm thanh vì đổi giọng.
+  /// Có lượt cần tạo lại âm thanh.
   final bool isStale;
 }
 
@@ -60,6 +60,16 @@ final projectProvider = StreamProvider.autoDispose.family<Project?, int>(
   retry: (_, _) => null,
 );
 
+/// Bài đã có âm thanh, mới hay cũ. Chưa có thì không lượt nào "cần tạo lại".
+final hasProjectAudioProvider = StreamProvider.autoDispose.family<bool, int>(
+  (ref, id) => ref
+      .watch(projectAudioRepositoryProvider)
+      .watch(id)
+      .map((audio) => audio != null)
+      .distinct(),
+  retry: (_, _) => null,
+);
+
 /// Giọng của mọi người đọc trong bài.
 final projectVoicesProvider = Provider.autoDispose
     .family<AsyncValue<ProjectVoices>, int>((ref, id) {
@@ -67,6 +77,7 @@ final projectVoicesProvider = Provider.autoDispose
       final characters = ref.watch(projectCharactersProvider(id));
       final segments = ref.watch(projectTurnsProvider(id));
       final pack = ref.watch(activeVoicePackProvider);
+      final hasAudio = ref.watch(hasProjectAudioProvider(id)).value ?? false;
       for (final value in [project, characters, segments]) {
         if (value case AsyncError(:final error, :final stackTrace)) {
           return AsyncError(error, stackTrace);
@@ -110,7 +121,9 @@ final projectVoicesProvider = Provider.autoDispose
                 for (final turn in turns)
                   if (turn.characterId == id) turn.content,
               ]),
-              isStale: turns.any((t) => t.characterId == id && t.audioStale),
+              isStale:
+                  hasAudio &&
+                  turns.any((t) => t.characterId == id && t.audioStale),
             ),
         ]),
       );

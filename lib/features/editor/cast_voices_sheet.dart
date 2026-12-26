@@ -48,7 +48,8 @@ Future<void> showCastVoicesSheet(BuildContext context, int projectId) async {
   } finally {
     subscription.close();
   }
-  if (!context.mounted) return;
+  // Bấm hai lần trong lúc chờ thì chỉ mở một bảng.
+  if (!context.mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
   final Project(:title, :type) = voices.project;
   final isPassage = type == ProjectType.passage;
   await showAppSheet<void>(
@@ -319,7 +320,7 @@ class _ReaderRow extends ConsumerWidget {
                             ),
                             style: detail,
                           ),
-                        if (reader.isStale) StaleMark(l10n.castVoicesChanged),
+                        if (reader.isStale) StaleMark(l10n.audioStatusStale),
                       ],
                     ),
                   ),

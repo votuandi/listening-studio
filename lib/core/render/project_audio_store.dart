@@ -9,7 +9,6 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../device/device_storage.dart';
-import '../tts/tts_backend.dart';
 
 /// Tệp của các bài nghe đã tạo. Mỗi lần tạo có một thư mục riêng chứa đủ WAV và
 /// `timeline.json`; DB ghi bài nào đang dùng thư mục nào. Nhờ vậy hai tệp luôn
@@ -44,30 +43,30 @@ class ProjectAudioStore {
     });
   }
 
-  /// Bắt đầu ghi một bài.
+  /// Bắt đầu ghi một bài. Thư mục mang tên tạm cho đến khi ghi xong.
   Future<ProjectAudioDraft> create(int projectId) async {
-    final path = root.path;
-    final directory = await Isolate.run(() {
-      Directory(path).createSync(recursive: true);
-      final draft = Directory(
-        path,
-      ).createTempSync('$projectId-').renameSync(_unusedName(path, projectId));
-      File(p.join(draft.path, _wav)).writeAsBytesSync(Uint8List(wavHeaderLength));
-      return draft.path;
+    final stamp = DateTime.now().microsecondsSinceEpoch;
+    final directory = p.join(root.path, '$projectId-$stamp$_temporary');
+    await Isolate.run(() {
+      Directory(directory).createSync(recursive: true);
+      // Chừa chỗ cho header, ghi khi đã biết bài dài bao nhiêu.
+      File(p.join(directory, _wav))
+          .writeAsBytesSync(Uint8List(wavHeaderLength));
     });
     return ProjectAudioDraft._(directory);
   }
 
-  static String _unusedName(String root, int projectId) {
-    final stamp = DateTime.now().microsecondsSinceEpoch;
-    for (var i = 0; ; i++) {
-      final name = p.join(root, '$projectId-$stamp-$i');
-      if (!Directory(name).existsSync() &&
-          !Directory('$name$_temporary').existsSync()) {
-        return '$name$_temporary';
-      }
+  /// Xoá một bản không còn dùng. Không bao giờ báo lỗi.
+  Future<void> delete(String directory) =>
+      _delete(p.join(root.path, directory));
+
+  static Future<void> _delete(String path) => Isolate.run(() {
+    try {
+      Directory(path).deleteSync(recursive: true);
+    } on FileSystemException {
+      // Không còn, hoặc để `deleteUnused` dọn sau.
     }
-  }
+  });
 
   /// Xoá mọi thư mục không nằm trong [used]: bản cũ đã được thay, bản dở do app
   /// bị tắt giữa chừng, bài đã xoá. Không gọi khi đang ghi một bài.
@@ -117,7 +116,7 @@ class ProjectAudioDraft {
       if (length != wavHeaderLength + timeline.sampleCount * 2) {
         throw FileSystemException('audio does not match timeline', wav);
       }
-      // `append` mở ở đầu tệp được mà không xoá phần đã có.
+      // `append` không xoá phần đã có, và vẫn ghi được ở đầu tệp.
       final file = File(wav).openSync(mode: FileMode.append);
       try {
         file
@@ -136,16 +135,7 @@ class ProjectAudioDraft {
   }
 
   /// Bỏ bản dở. Không bao giờ báo lỗi.
-  Future<void> discard() {
-    final path = _path;
-    return Isolate.run(() {
-      try {
-        Directory(path).deleteSync(recursive: true);
-      } on FileSystemException {
-        // Đã đổi tên hoặc không xoá được; `deleteUnused` dọn sau.
-      }
-    });
-  }
+  Future<void> discard() => ProjectAudioStore._delete(_path);
 }
 
 /// Trong Application Support, vì hệ điều hành không được tự dọn bài nghe. Không
