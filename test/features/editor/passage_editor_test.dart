@@ -333,14 +333,14 @@ void main() {
     await open(tester);
     final full = 'word ' * 5000;
     await tester.enterText(body, full);
-    await tester.pump();
-    expect(find.text('5.000 từ'), findsOneWidget);
+    await settle(tester);
+    await settleUntil(tester, find.text('5.000 từ'));
     expect(tester.widget<AppButton>(create).onPressed, isNotNull);
     expect(find.textContaining('tối đa'), findsNothing);
 
     await tester.enterText(body, '${full}more words');
-    await tester.pump();
-    expect(find.text('5.002 từ'), findsOneWidget);
+    await settle(tester);
+    await settleUntil(tester, find.text('5.002 từ'));
     expect(
       find.text('Mỗi bài tối đa 5.000 từ. Hãy bớt 2 từ để tạo được âm thanh.'),
       findsOneWidget,

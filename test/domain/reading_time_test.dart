@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:listening_studio/domain/lesson_settings.dart';
+import 'package:listening_studio/domain/passage.dart';
 import 'package:listening_studio/domain/reading_time.dart';
+import 'package:text_prep/text_prep.dart';
 
 void main() {
   test('đếm từ theo mọi loại khoảng trắng', () {
@@ -91,6 +93,26 @@ void main() {
         3000 + 400 + 5000 + 400 + 1000,
       );
       expect(of(['[pause 5]']), Duration.zero);
+    });
+
+    test('tính theo cách đọc tag của bài', () {
+      const spelled = '{spell:LLLLLL}';
+      int milliseconds(String text, TagOptions tags) => estimateLine(
+        measureText(text, tags: tags),
+        100,
+        settings,
+      ).inMilliseconds;
+      expect(milliseconds(spelled, const TagOptions()), 6 * 400 + 2 * 300);
+      expect(
+        milliseconds(spelled, const TagOptions(doubleLetters: false)),
+        6 * 400 + 5 * 300,
+      );
+      expect(
+        Passage(spelled).estimatedDuration(
+          const LessonSettings(tags: TagOptions(doubleLetters: false)),
+        ),
+        const Duration(milliseconds: 6 * 400 + 5 * 300),
+      );
     });
 
     test('đánh vần tính mỗi chữ cái một tiếng, cộng nhịp 0,3 giây', () {

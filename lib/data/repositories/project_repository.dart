@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:drift/extensions/json1.dart';
-import 'package:text_prep/text_prep.dart' show readsDifferently;
+import 'package:text_prep/text_prep.dart' show TagOptions, readsDifferently;
 
 import '../../domain/character.dart';
 import '../../domain/lesson_settings.dart';
@@ -21,7 +21,7 @@ class ProjectRepository {
 
   /// Độ dài của từng lượt theo id, để [watchAll] không tách câu lại cả thư viện
   /// sau mỗi thay đổi.
-  final _sizes = <int, (String, TextSize)>{};
+  final _sizes = <int, (String, TagOptions, TextSize)>{};
 
   /// Mọi đường tạo bài đều qua đây. Không có [settingsJson] thì bài lấy nhịp đọc
   /// giáo viên đã đặt làm mặc định.
@@ -157,7 +157,7 @@ class ProjectRepository {
     for (final row in jsonDecode(lines) as List<Object?>) {
       final [id!, characterId, renderedSpeed, text!] = row! as List<Object?>;
       final speed = settings.speedOf(offsets[characterId] ?? 0);
-      final size = _sizeOf(id as int, text as String);
+      final size = _sizeOf(id as int, text as String, settings.tags);
       wordCount += size.words;
       sizes.add((size, speed));
       readingChanged |=
@@ -182,12 +182,13 @@ class ProjectRepository {
     );
   }
 
-  TextSize _sizeOf(int segmentId, String text) {
-    if (_sizes[segmentId] case (final known, final size) when known == text) {
+  TextSize _sizeOf(int segmentId, String text, TagOptions tags) {
+    if (_sizes[segmentId] case (final known, final knownTags, final size)
+        when known == text && knownTags == tags) {
       return size;
     }
-    final size = measureText(text);
-    _sizes[segmentId] = (text, size);
+    final size = measureText(text, tags: tags);
+    _sizes[segmentId] = (text, tags, size);
     return size;
   }
 

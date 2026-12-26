@@ -1,6 +1,9 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:audio_mix/audio_mix.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:listening_studio/core/audio/audio_cache.dart';
 import 'package:listening_studio/core/audio/sentence_audio.dart';
@@ -468,6 +471,53 @@ void main() {
       final audio = await of('Hi [pause 1] 漢 [pause 1] ok', {'漢'});
       expect(audio.unknownWords, ['漢']);
       expect(audio.samples.length, inInclusiveRange(48000, 48100));
+    });
+
+    test('ghép ngoài main isolate', () async {
+      // Quét chừng này mẫu mất lâu hơn hẳn một khung hình.
+      final clip = PcmAudio(Float32List(6000000)..fillRange(0, 6000000, 0.1));
+      final sentence = readSentence('One [pause 60] two [pause 60] three');
+      final watch = Stopwatch()..start();
+      joinClips([
+        for (var i = 0; i < 3; i++)
+          (silence: samplesOf(sentence.parts[i].before), samples: clip.samples),
+      ], PcmAudio.sampleRate);
+      final joining = watch.elapsed;
+
+      var longest = Duration.zero;
+      var last = watch.elapsed;
+      void tick() {
+        final now = watch.elapsed;
+        if (now - last > longest) longest = now - last;
+        last = now;
+      }
+
+      final timer = Timer.periodic(Duration.zero, (_) => tick());
+      final audio = await readParts(
+        sentence,
+        (_) async => clip,
+        before: const Duration(seconds: 60),
+      );
+      tick();
+      timer.cancel();
+      expect(audio.samples.length, 3 * 6000000 + 3 * 60 * 24000);
+      debugPrint(
+        'join: ${joining.inMilliseconds} ms, '
+        'longest_main_gap: ${longest.inMilliseconds} ms',
+      );
+      expect(longest, lessThan(joining * 0.6));
+    });
+
+    test('chỉ một phần mà có khoảng nghỉ phía trước thì chèn đủ mẫu', () async {
+      final plain = await of('Hi', {});
+      final audio = await readParts(
+        readSentence('Hi'),
+        (part) async => fakeAudio(part),
+        before: const Duration(seconds: 2),
+      );
+      expect(audio.samples.length, plain.samples.length + 48000);
+      expect(audio.samples.take(48000), everyElement(0));
+      expect(audio.samples.sublist(48000), plain.samples);
     });
 
     test('không phần nào đọc được thì báo lỗi', () async {

@@ -423,13 +423,11 @@ void main() {
     );
   });
 
-  testWidgets('lượt chỉ có dấu câu, lỗi TTS, lỗi trình phát: báo lỗi rồi nghe '
+  testWidgets('lượt chỉ có dấu câu không có nút nghe; lỗi TTS, lỗi trình phát: báo lỗi rồi nghe '
       'lại được', (tester) async {
     await addDialogue(tester, ['...', 'Hello.']);
     await open(tester);
-    await tap(tester, play(1));
-    expect(find.text('Chưa có chữ nào để đọc'), findsOneWidget);
-    expect(play(1), findsOneWidget);
+    expect(play(1), findsNothing);
 
     await tap(tester, play(2));
     engine.fail(const TtsFailedException('x'));

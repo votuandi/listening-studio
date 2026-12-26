@@ -3,7 +3,8 @@ import 'dart:async';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:text_prep/text_prep.dart' show countTagProblems, parseTags;
+import 'package:text_prep/text_prep.dart'
+    show TagOptions, countTagProblems, parseTags;
 
 import '../../app/theme/app_dimensions.dart';
 import '../../app/theme/app_theme_extensions.dart';
@@ -87,7 +88,7 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
   Map<int, int> _tagProblems = const {};
 
   /// Độ dài của từng lượt theo id.
-  Map<int, TextSize> _sizes = const {};
+  Map<int, (String, TagOptions, TextSize)> _sizes = {};
   int _writes = 0;
 
   /// Đổi mỗi lần ghi hỏng, để lượt vừa bị vuốt đi hiện lại được.
@@ -266,8 +267,9 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
 
   void _show(List<Segment> turns) => setState(() {
     _turns = [...turns];
-    _sizes = {for (final turn in turns) turn.id: measureText(turn.content)};
-    _wordCount = _sizes.values.fold(0, (sum, size) => sum + size.words);
+    final known = _sizes;
+    _sizes = {for (final turn in turns) turn.id: ?known[turn.id]};
+    _wordCount = turns.fold(0, (sum, turn) => sum + _sizeOf(turn).words);
     _tagProblems = {
       for (final turn in turns)
         if (countTagProblems(turn.content) case final count when count > 0)
@@ -694,7 +696,7 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
             audioStatus: ref.watch(projectAudioStatusProvider(_projectId)),
           ),
           CreateAudioButton(
-            isEmpty: turns.isEmpty,
+            isEmpty: !turns.any((turn) => _sizeOf(turn).isReadable),
             wordCount: _wordCount,
             tagProblems: _tagProblems.values.fold(0, (sum, n) => sum + n),
             onShowTagProblem: _showTagProblem,
@@ -709,8 +711,17 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
     ],
   );
 
-  TextSize _sizeOf(Segment turn) =>
-      _sizes[turn.id] ?? measureText(turn.content);
+  /// Chỉ đo lại lượt vừa đổi chữ, hoặc cả bài khi đổi cách đọc tag.
+  TextSize _sizeOf(Segment turn) {
+    final tags = _tuning.settings.tags;
+    if (_sizes[turn.id] case (final text, final known, final size)
+        when text == turn.content && known == tags) {
+      return size;
+    }
+    final size = measureText(turn.content, tags: tags);
+    _sizes[turn.id] = (turn.content, tags, size);
+    return size;
+  }
 
   Widget _list(List<Character> cast, List<Segment> turns) =>
       SliverReorderableList(
@@ -740,7 +751,7 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
             ),
             bubbleKey: editing ? _editKey : null,
             preview: _previewOf(turn),
-            onPlay: () => _play(turn),
+            onPlay: _sizeOf(turn).isReadable ? () => _play(turn) : null,
             onEdit: () => _startEdit(turn.id),
             onDelete: () => _delete(turn),
           );
@@ -850,7 +861,9 @@ class _Turn extends ConsumerWidget {
   /// Khác null khi lượt đang được sửa.
   final Key? bubbleKey;
   final PreviewText preview;
-  final VoidCallback onPlay;
+
+  /// Null khi lượt không có gì để đọc, như lượt chỉ có `[pause N]`.
+  final VoidCallback? onPlay;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
@@ -894,12 +907,15 @@ class _Turn extends ConsumerWidget {
         ),
       ),
     );
-    final play = TextPreviewButton(
-      playback: playback,
-      playLabel: l10n.previewPlayTurn(index + 1),
-      stopLabel: l10n.previewStopTurn(index + 1),
-      onPressed: onPlay,
-    );
+    final play = switch (onPlay) {
+      null => null,
+      final onPlay => TextPreviewButton(
+        playback: playback,
+        playLabel: l10n.previewPlayTurn(index + 1),
+        stopLabel: l10n.previewStopTurn(index + 1),
+        onPressed: onPlay,
+      ),
+    };
     return Dismissible(
       key: ValueKey(turn.id),
       direction: DismissDirection.endToStart,
@@ -933,9 +949,9 @@ class _Turn extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 spacing: AppSpacing.xxs,
                 children: [
-                  if (alignRight) play,
+                  if (alignRight) ?play,
                   Flexible(child: bubble),
-                  if (!alignRight) play,
+                  if (!alignRight) ?play,
                 ],
               ),
             ),

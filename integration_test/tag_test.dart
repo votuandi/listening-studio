@@ -147,6 +147,19 @@ void main() {
       debugPrint('spell_gaps_ms: $gaps');
       expect(gaps, hasLength(6));
       expect(gaps, everyElement(inInclusiveRange(280, 400)));
+      // Đọc chậm hay nhanh nhất thì nhịp vẫn là 0,3 giây.
+      for (final speed in [70, 120]) {
+        final audio = await read(tester, sentenceAudioProvider).load(
+          readSentence('{spell:WALLACE}', accent: Accent.uk),
+          voice: findTtsVoice('bf_emma')!,
+          speed: speed,
+        );
+        final gaps = _gaps(audio.samples);
+        debugPrint('spell_gaps_ms $speed%: $gaps');
+        expect(gaps, hasLength(5));
+        expect(gaps, everyElement(inInclusiveRange(280, 400)));
+      }
+      synthesized = 6;
 
       // Tạo cả bài: tag thành im lặng thật, transcript dễ đọc.
       await tap(tester, find.byType(BackButton));

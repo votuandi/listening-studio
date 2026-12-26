@@ -63,12 +63,16 @@ class TextSize {
   /// [pauseBeforeMs].
   final int pauseBeforeMs;
   final int pauseAfterMs;
+
+  bool get isReadable => sentences > 0;
 }
 
-TextSize measureText(String text) {
+/// Đo một lượt thoại hoặc một đoạn khi tag được đọc theo [tags].
+TextSize measureText(String text, {TagOptions tags = const TagOptions()}) {
   final words = countLessonWords(text);
   final sentences = [
-    for (final sentence in splitSentences(text)) readSentence(sentence),
+    for (final sentence in splitSentences(text))
+      outlineSentence(sentence, options: tags),
   ];
   var count = 0;
   var gaps = 0;
@@ -96,7 +100,7 @@ TextSize measureText(String text) {
   return TextSize(
     words: words,
     sentences: count,
-    spokenWords: words + _extraWords(text),
+    spokenWords: words + _extraWords(text, tags),
     sentenceGaps: gaps,
     tagPauseMs: inner.inMilliseconds,
     pauseBeforeMs: (count == 0 ? pending : before).inMilliseconds,
@@ -105,14 +109,14 @@ TextSize measureText(String text) {
 }
 
 /// Số tiếng của các tag nhiều hơn số từ chúng hiện ra.
-int _extraWords(String text) {
+int _extraWords(String text, TagOptions options) {
   var extra = 0;
   for (final tag in parseTags(text)) {
     if (tag.problem != null || tag.kind == TagKind.pause) continue;
     final spoken = switch (tag.kind) {
       TagKind.spell =>
-        tag.spelling(const TagOptions(), Accent.us).map((unit) => unit.text),
-      TagKind.digits => [tag.digitWords(const TagOptions())],
+        tag.spelling(options, Accent.us).map((unit) => unit.text),
+      TagKind.digits => [tag.digitWords(options)],
       TagKind.say || TagKind.pause => [tag.spoken],
     };
     extra += countWords(spoken.join(' ')) - countWords(tag.display);

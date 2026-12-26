@@ -5,6 +5,7 @@ import 'package:text_prep/text_prep.dart';
 import '../../app/theme/app_dimensions.dart';
 import '../../domain/lesson_settings.dart';
 import '../../domain/passage.dart';
+import '../../domain/reading_time.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_toast.dart';
 import '../../ui/tag_text.dart';
@@ -128,14 +129,15 @@ class _SentencePreviewScreenState extends ConsumerState<SentencePreviewScreen>
                     ),
                   ),
                 ),
-                Consumer(
-                  builder: (_, ref, _) => TextPreviewButton(
-                    playback: watchPlayback(ref, previewOf(row)),
-                    playLabel: l10n.previewPlaySentence(row.number),
-                    stopLabel: l10n.previewStopSentence(row.number),
-                    onPressed: () => toggleTextPreview(previewOf(row)),
+                if (isReadable(row.sentence))
+                  Consumer(
+                    builder: (_, ref, _) => TextPreviewButton(
+                      playback: watchPlayback(ref, previewOf(row)),
+                      playLabel: l10n.previewPlaySentence(row.number),
+                      stopLabel: l10n.previewStopSentence(row.number),
+                      onPressed: () => toggleTextPreview(previewOf(row)),
+                    ),
                   ),
-                ),
               ],
             );
           },

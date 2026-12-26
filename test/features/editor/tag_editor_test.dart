@@ -320,6 +320,59 @@ void main() {
     expect(find.text('[pause 3]'), findsNothing);
   });
 
+  testWidgets('lượt chỉ có [pause N] hay dấu câu: giữ lượt, ẩn nút nghe; cả '
+      'bài như vậy thì không tạo được', (tester) async {
+    await addDialogue(tester, ['One.', '[pause 3]', '...']);
+    await open(tester);
+    expect(find.byType(DialogueBubble), findsNWidgets(3));
+    expect(find.byTooltip('Nghe lượt 1'), findsOneWidget);
+    expect(find.byTooltip('Nghe lượt 2'), findsNothing);
+    expect(find.byTooltip('Nghe lượt 3'), findsNothing);
+    final create = find.widgetWithText(AppButton, 'Tạo âm thanh');
+    expect(tester.widget<AppButton>(create).onPressed, isNotNull);
+
+    await tap(tester, find.text('One.'));
+    await tester.enterText(line, '[pause 1]');
+    await tap(tester, find.byTooltip('Sửa xong'));
+    expect(find.byType(DialogueBubble), findsNWidgets(3));
+    expect(find.byTooltip('Nghe lượt 1'), findsNothing);
+    expect(tester.widget<AppButton>(create).onPressed, isNull);
+  });
+
+  testWidgets('đoạn văn không có gì để đọc: không tạo được, câu chỉ có dấu '
+      'câu không có nút nghe', (tester) async {
+    await addPassage(tester, '...\n\n[pause 3]');
+    await open(tester);
+    final create = find.widgetWithText(AppButton, 'Tạo âm thanh');
+    expect(tester.widget<AppButton>(create).onPressed, isNull);
+    await tap(tester, find.byTooltip('Lựa chọn khác'));
+    await tap(tester, find.text('Xem trước dạng câu'));
+    expect(find.text('...'), findsOneWidget);
+    expect(find.byTooltip('Nghe câu 1'), findsNothing);
+  });
+
+  testWidgets('bài dài: gõ phím không đo lại ngay, dừng gõ thì số liệu đúng, '
+      'xem trước luôn theo chữ mới nhất', (tester) async {
+    final text = 'My name is {spell:TOM} and I live near York today. ' * 400;
+    await addPassage(tester, text);
+    await open(tester);
+    expect(find.text('4.000 từ'), findsOneWidget);
+    await tester.enterText(body, '$text Two more [pause');
+    await tester.pump();
+    expect(find.text('4.000 từ'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 400));
+    await settleUntil(tester, find.text('4.003 từ'));
+    expect(find.text('Có 1 lỗi tag – xem'), findsOneWidget);
+
+    await tester.enterText(body, 'Start here. $text');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Lựa chọn khác'));
+    await tester.pump(const Duration(milliseconds: 10));
+    await settle(tester);
+    await tap(tester, find.text('Xem trước dạng câu'));
+    expect(find.text('Start here.'), findsOneWidget);
+  });
+
   testWidgets('hội thoại: thanh tag ở ô soạn, bọc chữ, thêm lượt, nghe cả '
       'khoảng nghỉ giữa câu', (tester) async {
     await addDialogue(tester, []);
@@ -337,6 +390,10 @@ void main() {
     expect(find.text(text), findsOneWidget);
     await tap(tester, find.byTooltip('Nghe lượt 1'));
     await hear(tester, 3);
+    await settleUntil(
+      tester,
+      find.byWidgetPredicate((w) => w is DialogueBubble && w.isPlaying),
+    );
     expect(
       [for (final r in engine.requests) r.text],
       ['I am', 'A.', 'double N.', 'Bye.'],

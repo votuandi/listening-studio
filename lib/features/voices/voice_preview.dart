@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -120,27 +119,16 @@ class VoicePreview extends Notifier<VoicePreviewState?> {
     ];
     return _toggle(target, hold: () => _sentences.hold(keys), [
       for (final (pause, sentence) in sentences)
-        (jobId) async => _silenceBefore(
-          pause,
-          await _sentences.load(
-            sentence,
-            voice: voice,
-            speed: target.speed,
-            jobId: jobId,
-            priority: TtsPriority.preview,
-          ),
+        (jobId) => _sentences.load(
+          sentence,
+          voice: voice,
+          speed: target.speed,
+          jobId: jobId,
+          priority: TtsPriority.preview,
+          before: pause,
         ),
     ]);
   }
-
-  static PcmAudio _silenceBefore(Duration pause, PcmAudio audio) =>
-      pause == Duration.zero
-      ? audio
-      : PcmAudio(
-          Float32List(samplesOf(pause) + audio.samples.length)
-            ..setAll(samplesOf(pause), audio.samples),
-          unknownWords: audio.unknownWords,
-        );
 
   /// [hold] giữ các câu trong cache cho tới khi nghe xong hoặc bị dừng.
   Future<void> _toggle(

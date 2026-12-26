@@ -10,7 +10,7 @@ ScriptSentence spokenSample(
   TagOptions options = const TagOptions(),
   Accent accent = Accent.us,
 }) {
-  if (text.trim().length > maxSentenceLength) {
+  if (transcriptText(text).trim().length > maxSentenceLength) {
     throw const TtsTextTooLongException();
   }
   checkTags(text);

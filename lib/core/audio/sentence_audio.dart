@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:audio_mix/audio_mix.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -35,7 +37,8 @@ class SentenceAudio {
   /// [sentence] là một câu của bài; [voice] là giọng thật sự đọc,
   /// [speed] là tốc độ của người đọc tính bằng phần trăm. Lỗi luôn là
   /// [TtsException]. [jobId] và [priority] như ở [TtsEngine.synthesize].
-  /// Câu có tag được đọc và lưu cache theo từng phần rồi nối lại.
+  /// Câu có tag được đọc và lưu cache theo từng phần rồi nối lại; [before] như
+  /// ở [readParts].
   /// [onSynthesized] như ở [loadSpoken].
   Future<PcmAudio> load(
     ScriptSentence sentence, {
@@ -43,9 +46,11 @@ class SentenceAudio {
     required int speed,
     String? jobId,
     TtsPriority priority = TtsPriority.render,
+    Duration before = Duration.zero,
     void Function()? onSynthesized,
   }) => readParts(
     sentence,
+    before: before,
     (text) => loadSpoken(
       text,
       voice: voice,
@@ -171,15 +176,19 @@ class SentenceAudio {
 }
 
 /// Đọc từng phần của [sentence] bằng [read] rồi nối lại với đúng khoảng lặng
-/// giữa các phần. Khoảng nghỉ ở đầu và cuối câu không nằm trong kết quả. Phần
+/// giữa các phần, và [before] im lặng ở đầu. `[pause N]` ở đầu và cuối câu không
+/// nằm trong kết quả. Phần
 /// không đọc được thì bỏ và báo là từ lạ, trừ khi cả câu không đọc được.
 Future<PcmAudio> readParts(
   ScriptSentence sentence,
-  Future<PcmAudio> Function(String text) read,
-) async {
+  Future<PcmAudio> Function(String text) read, {
+  Duration before = Duration.zero,
+}) async {
   final parts = sentence.parts;
   if (parts.isEmpty) throw const TtsNothingToReadException();
-  if (parts.length == 1) return read(parts.single.text);
+  if (parts.length == 1 && before == Duration.zero) {
+    return read(parts.single.text);
+  }
   final clips = <JoinClip>[];
   final unknownWords = <String>{};
   TtsException? failure;
@@ -190,7 +199,7 @@ Future<PcmAudio> readParts(
       final audio = await read(part.text);
       unknownWords.addAll(audio.unknownWords);
       clips.add((
-        silence: clips.isEmpty ? 0 : samplesOf(silence),
+        silence: samplesOf(clips.isEmpty ? before : silence),
         samples: audio.samples,
       ));
       silence = Duration.zero;
@@ -202,11 +211,13 @@ Future<PcmAudio> readParts(
     }
   }
   if (clips.isEmpty) throw failure!;
-  return PcmAudio(
-    joinClips(clips, PcmAudio.sampleRate),
-    unknownWords: [...unknownWords],
-  );
+  return PcmAudio(await _join(clips), unknownWords: [...unknownWords]);
 }
+
+/// Khoảng nghỉ dài làm đoạn ghép tới cả chục MB, nên không ghép trên main
+/// isolate.
+Future<Float32List> _join(List<JoinClip> clips) =>
+    Isolate.run(() => joinClips(clips, PcmAudio.sampleRate));
 
 /// Số mẫu im lặng của [duration].
 int samplesOf(Duration duration) =>

@@ -40,14 +40,17 @@ Future<void> showLessonSettingsSheet(
   if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
 
   final projects = container.read(projectRepositoryProvider);
-  final sizes = [
-    for (final turn in container.read(projectTurnsProvider(projectId)).value!)
-      (turn.characterId, measureText(turn.content)),
+  final turns = container.read(projectTurnsProvider(projectId)).value!;
+  // Kéo thanh trượt không được đo lại chữ; chỉ đổi cách đọc tag mới phải đo.
+  final sizes = <TagOptions, List<(int?, TextSize)>>{};
+  List<(int?, TextSize)> sizesFor(TagOptions tags) => sizes[tags] ??= [
+    for (final turn in turns)
+      (turn.characterId, measureText(turn.content, tags: tags)),
   ];
   String duration(LessonTuning tuning) => l10n.lessonSettingsDuration(
     minutesSeconds(
       estimateDuration([
-        for (final (characterId, size) in sizes)
+        for (final (characterId, size) in sizesFor(tuning.settings.tags))
           (size, tuning.speedOf(characterId)),
       ], tuning.settings),
     ),
