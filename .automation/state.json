@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "repository": "votuandi/listening-studio",
-  "generation": 398,
+  "generation": 399,
   "active": {
     "run_id": "efa0f3f5-c25a-4e3f-8393-70b9820cc791",
     "task": {
@@ -25,9 +25,10 @@
     "session_ref": "",
     "lease": {
       "owner": "5ae00dff-289f-4509-8159-7b874b96bb8b",
-      "expires_at": 1798294205.575395
+      "expires_at": 1798294785.718034
     },
-    "updated_at": 1798292405.575395
+    "updated_at": 1798292985.7180336,
+    "unresolved_failures": []
   },
   "history": [
     {
