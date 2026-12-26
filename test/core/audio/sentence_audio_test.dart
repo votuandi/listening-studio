@@ -38,7 +38,14 @@ void main() {
     final db = openTestDatabase();
     addTearDown(db.close);
     entries = AudioCacheRepository(db);
-    cache = AudioCacheStore(Directory('${root.path}/cache'), entries);
+    final store = _TrackedCacheStore(Directory('${root.path}/cache'), entries);
+    cache = store;
+    // `SentenceAudio` ghi cache mà không chờ: đợi ghi xong rồi mới đóng DB và
+    // xoá thư mục.
+    addTearDown(() async {
+      await pumpEventQueue();
+      await store.settled();
+    });
     events = [];
     final port = ReceivePort()..listen((event) => events.add(event as String));
     addTearDown(port.close);
@@ -251,4 +258,24 @@ void main() {
     expect((await service.load('One.', voice: _emma)).samples, hasLength(4));
     expect((await service.load('One.', voice: _emma)).samples, hasLength(4));
   });
+}
+
+/// Nhớ các lần ghi để test đợi được.
+class _TrackedCacheStore extends AudioCacheStore {
+  _TrackedCacheStore(super.directory, super._entries);
+
+  final _writes = <Future<void>>[];
+
+  Future<void> settled() async {
+    for (final write in _writes) {
+      await write.catchError((Object _) {});
+    }
+  }
+
+  @override
+  Future<void> write(String hash, PcmAudio audio, {required String modelId}) {
+    final write = super.write(hash, audio, modelId: modelId);
+    _writes.add(write);
+    return write;
+  }
 }
