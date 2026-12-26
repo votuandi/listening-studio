@@ -10,6 +10,7 @@ import 'package:listening_studio/app/ui_preferences.dart';
 import 'package:listening_studio/core/device/notification_permission.dart';
 import 'package:listening_studio/core/device/share_sheet.dart';
 import 'package:listening_studio/core/import/dialogue_import.dart';
+import 'package:listening_studio/core/import/dictionary_csv.dart';
 import 'package:listening_studio/core/import/import_file.dart';
 import 'package:listening_studio/core/import/import_io.dart';
 import 'package:listening_studio/core/import/opened_files.dart';
@@ -55,6 +56,7 @@ Future<void> openApp(
   LoadModelManifest? loadManifest,
   PickImportFile? pickFile,
   PickImportFile? pickDialogueFile,
+  PickImportFile? pickDictionaryFile,
   Stream<ImportFile>? openedFiles,
   OpenShareSheet? shareSheet,
 }) async {
@@ -81,6 +83,8 @@ Future<void> openApp(
           pickPassageFileProvider.overrideWithValue(pickFile),
         if (pickDialogueFile != null)
           pickDialogueFileProvider.overrideWithValue(pickDialogueFile),
+        if (pickDictionaryFile != null)
+          pickDictionaryFileProvider.overrideWithValue(pickDictionaryFile),
         if (openedFiles != null)
           openedFilesProvider.overrideWithValue(openedFiles),
         if (shareSheet != null)

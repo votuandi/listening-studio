@@ -1,3 +1,5 @@
+import 'package:text_prep/text_prep.dart' show ReadingDictionary;
+
 import 'lesson_settings.dart';
 import 'voice_pack.dart';
 
@@ -21,6 +23,7 @@ class RenderScript {
     required this.pack,
     required this.settings,
     required this.lines,
+    this.dictionary = ReadingDictionary.empty,
   });
 
   final int projectId;
@@ -30,4 +33,7 @@ class RenderScript {
   /// Bản chốt, xem [LessonSettings.resolve]. Có đủ câu dẫn và giọng đọc chúng.
   final LessonSettings settings;
   final List<RenderLine> lines;
+
+  /// Từ điển phát âm của giáo viên.
+  final ReadingDictionary dictionary;
 }

@@ -3224,6 +3224,342 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Sau câu này máy im lặng {seconds} giây. Hãy kiểm lại thời gian trong câu bạn tự viết.'**
   String examOwnQuestion(int seconds);
+
+  /// Tên màn và mục trong Cài đặt
+  ///
+  /// In vi, this message translates to:
+  /// **'Từ điển phát âm'**
+  String get dictionaryTitle;
+
+  /// Dòng phụ của mục trong Cài đặt
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa cách đọc tên riêng và từ khó'**
+  String get dictionarySubtitle;
+
+  /// Dưới tiêu đề màn
+  ///
+  /// In vi, this message translates to:
+  /// **'Áp dụng cho mọi bài nghe'**
+  String get dictionaryScope;
+
+  /// Gợi ý trong ô tìm
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm từ…'**
+  String get dictionarySearch;
+
+  /// Khung mẹo
+  ///
+  /// In vi, this message translates to:
+  /// **'Mẹo: ở màn soạn, giữ một từ rồi chọn “Sửa cách đọc” để thêm nhanh.'**
+  String get dictionaryTip;
+
+  /// Nút ở đáy màn
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm từ'**
+  String get dictionaryAdd;
+
+  /// Trình đọc màn hình đọc một mục
+  ///
+  /// In vi, this message translates to:
+  /// **'{word}, đọc thành {reading}'**
+  String dictionaryEntry(String word, String reading);
+
+  /// Nút nghe thử
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghe cách đọc của {word}'**
+  String dictionaryPlay(String word);
+
+  /// Nút nghe thử khi đang nghe
+  ///
+  /// In vi, this message translates to:
+  /// **'Dừng nghe {word}'**
+  String dictionaryStop(String word);
+
+  /// Nút sửa một mục
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa {word}'**
+  String dictionaryEdit(String word);
+
+  /// Từ điển trống
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có từ nào'**
+  String get dictionaryEmptyTitle;
+
+  /// Từ điển trống
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm tên riêng hoặc từ bị đọc sai, ví dụ Nguyen đọc thành Win.'**
+  String get dictionaryEmptyMessage;
+
+  /// Tìm không ra
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy từ nào'**
+  String get dictionaryNoMatchTitle;
+
+  /// Tìm không ra
+  ///
+  /// In vi, this message translates to:
+  /// **'Thử gõ ngắn hơn, hoặc thêm từ mới.'**
+  String get dictionaryNoMatchMessage;
+
+  /// Lỗi đọc từ máy
+  ///
+  /// In vi, this message translates to:
+  /// **'Không mở được từ điển'**
+  String get dictionaryNotLoaded;
+
+  /// Lỗi đọc từ máy
+  ///
+  /// In vi, this message translates to:
+  /// **'Hãy đóng màn này rồi mở lại.'**
+  String get dictionaryNotLoadedMessage;
+
+  /// Mục trong menu khi chọn chữ ở màn soạn
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa cách đọc'**
+  String get dictionaryFixReading;
+
+  /// Tiêu đề hộp thoại
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm cách đọc'**
+  String get dictionaryAddTitle;
+
+  /// Tiêu đề hộp thoại
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa cách đọc'**
+  String get dictionaryEditTitle;
+
+  /// Ô nhập, cũng là tiêu đề cột trong tệp .csv
+  ///
+  /// In vi, this message translates to:
+  /// **'Từ gốc'**
+  String get dictionaryWord;
+
+  /// Ô nhập, cũng là tiêu đề cột trong tệp .csv
+  ///
+  /// In vi, this message translates to:
+  /// **'Đọc thành'**
+  String get dictionaryReading;
+
+  /// Gợi ý trong ô Đọc thành
+  ///
+  /// In vi, this message translates to:
+  /// **'Ví dụ: Win'**
+  String get dictionaryReadingHint;
+
+  /// Nút nghe trong hộp thoại
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghe thử cách đọc'**
+  String get dictionaryPlayTyped;
+
+  /// Nút nghe trong hộp thoại khi đang nghe
+  ///
+  /// In vi, this message translates to:
+  /// **'Dừng nghe thử'**
+  String get dictionaryStopTyped;
+
+  /// Cạnh nút nghe trong hộp thoại
+  ///
+  /// In vi, this message translates to:
+  /// **'Viết theo cách đọc tiếng Anh rồi nghe thử'**
+  String get dictionaryPlayHint;
+
+  /// Công tắc, cũng là tiêu đề cột trong tệp .csv
+  ///
+  /// In vi, this message translates to:
+  /// **'Phân biệt hoa thường'**
+  String get dictionaryMatchCase;
+
+  /// Giải thích công tắc
+  ///
+  /// In vi, this message translates to:
+  /// **'Bật để “US” không khớp với “us”'**
+  String get dictionaryMatchCaseHint;
+
+  /// Trùng từ gốc
+  ///
+  /// In vi, this message translates to:
+  /// **'Từ này đã có trong từ điển: {word} → {reading}'**
+  String dictionaryDuplicate(String word, String reading);
+
+  /// Lỗi dưới ô nhập
+  ///
+  /// In vi, this message translates to:
+  /// **'Tối đa {max} ký tự'**
+  String dictionaryTooLong(int max);
+
+  /// Lỗi dưới ô nhập
+  ///
+  /// In vi, this message translates to:
+  /// **'Phải có chữ hoặc số, và không có ngoặc vuông hay ngoặc nhọn'**
+  String get dictionaryUnusable;
+
+  /// Lỗi ghi vào máy
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa lưu được từ điển, thử lại'**
+  String get dictionaryNotSaved;
+
+  /// Nút trong hộp thoại sửa
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá khỏi từ điển'**
+  String get dictionaryDeleteEntry;
+
+  /// Nút xác nhận xoá
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá'**
+  String get dictionaryDelete;
+
+  /// Hộp thoại xác nhận
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá “{word}”?'**
+  String dictionaryDeleteTitle(String word);
+
+  /// Hộp thoại xác nhận
+  ///
+  /// In vi, this message translates to:
+  /// **'Các câu có từ này sẽ được đọc như bình thường khi tạo lại.'**
+  String get dictionaryDeleteMessage;
+
+  /// Thông báo sau khi thêm
+  ///
+  /// In vi, this message translates to:
+  /// **'{count, plural, =0{Đã thêm vào từ điển} other{Đã thêm vào từ điển · {count} câu cần tạo lại}}'**
+  String dictionaryAdded(int count);
+
+  /// Thông báo sau khi sửa
+  ///
+  /// In vi, this message translates to:
+  /// **'{count, plural, =0{Đã sửa cách đọc} other{Đã sửa cách đọc · {count} câu cần tạo lại}}'**
+  String dictionaryUpdated(int count);
+
+  /// Thông báo sau khi xoá
+  ///
+  /// In vi, this message translates to:
+  /// **'{count, plural, =0{Đã xoá khỏi từ điển} other{Đã xoá khỏi từ điển · {count} câu cần tạo lại}}'**
+  String dictionaryDeleted(int count);
+
+  /// Nút ba chấm
+  ///
+  /// In vi, this message translates to:
+  /// **'Import / Export CSV'**
+  String get dictionaryFileMenu;
+
+  /// Mục trong menu
+  ///
+  /// In vi, this message translates to:
+  /// **'Import từ file CSV'**
+  String get dictionaryImportCsv;
+
+  /// Mục trong menu
+  ///
+  /// In vi, this message translates to:
+  /// **'Export ra file CSV'**
+  String get dictionaryExportCsv;
+
+  /// Ô của cột Phân biệt hoa thường trong tệp .csv
+  ///
+  /// In vi, this message translates to:
+  /// **'có'**
+  String get dictionaryCsvYes;
+
+  /// Lỗi export
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tạo được file CSV, thử lại'**
+  String get dictionaryExportFailed;
+
+  /// Nút khi không có từ trùng
+  ///
+  /// In vi, this message translates to:
+  /// **'Import'**
+  String get dictionaryImport;
+
+  /// Tiêu đề hộp thoại import
+  ///
+  /// In vi, this message translates to:
+  /// **'Import {count} từ?'**
+  String dictionaryImportTitle(int count);
+
+  /// Hộp thoại import
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} từ đã có trong từ điển với cách đọc khác.'**
+  String dictionaryImportConflicts(int count);
+
+  /// Bỏ qua từ trùng
+  ///
+  /// In vi, this message translates to:
+  /// **'Giữ cách đọc đang có'**
+  String get dictionaryImportKeep;
+
+  /// Thay từ trùng
+  ///
+  /// In vi, this message translates to:
+  /// **'Ghi đè bằng file'**
+  String get dictionaryImportOverwrite;
+
+  /// Các dòng hỏng của tệp
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ qua dòng thiếu chữ hoặc không dùng được: {lines}.'**
+  String dictionaryImportBroken(String lines);
+
+  /// Các dòng lặp của tệp
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ qua dòng lặp lại từ ở phía trên: {lines}.'**
+  String dictionaryImportRepeated(String lines);
+
+  /// Tiêu đề hộp thoại khi mọi dòng đều hỏng
+  ///
+  /// In vi, this message translates to:
+  /// **'File không có từ nào dùng được'**
+  String get dictionaryImportNothing;
+
+  /// Thông báo sau khi import
+  ///
+  /// In vi, this message translates to:
+  /// **'{count, plural, =0{Đã import {words} từ} other{Đã import {words} từ · {count} câu cần tạo lại}}'**
+  String dictionaryImported(int words, int count);
+
+  /// Lỗi khi thêm từ
+  ///
+  /// In vi, this message translates to:
+  /// **'Từ điển đã đủ {max} từ, hãy xoá bớt trước khi thêm'**
+  String dictionaryFull(int max);
+
+  /// Thông báo khi import mà không có gì để ghi
+  ///
+  /// In vi, this message translates to:
+  /// **'Mọi từ trong file đã có sẵn trong từ điển'**
+  String get dictionaryImportedNone;
+
+  /// Tiêu đề hộp thoại
+  ///
+  /// In vi, this message translates to:
+  /// **'File có quá nhiều từ'**
+  String get dictionaryImportTooMany;
+
+  /// Hộp thoại
+  ///
+  /// In vi, this message translates to:
+  /// **'Từ điển chứa tối đa {max} từ, import file này thì thành {count} từ. Chưa có từ nào được thêm.'**
+  String dictionaryImportTooManyMessage(int max, int count);
 }
 
 class _AppLocalizationsDelegate

@@ -13,6 +13,7 @@ import '../../core/tts/tts_backend.dart';
 import '../../core/tts/tts_engine.dart';
 import '../../core/tts/tts_providers.dart';
 import '../../core/tts/tts_voices.dart';
+import '../../data/providers.dart';
 import '../../domain/lesson_settings.dart';
 import '../../domain/reading_time.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -37,6 +38,9 @@ typedef PreviewText = ({
   int speed,
   TagOptions tags,
 });
+
+/// Cách đọc của một mục trong từ điển phát âm để nghe thử.
+typedef ReadingPreview = ({String word, String reading});
 
 /// Tạo hoặc lấy âm thanh của một câu cho tác vụ `jobId`.
 typedef _LoadClip = Future<PcmAudio> Function(String jobId);
@@ -76,15 +80,16 @@ class VoicePreview extends Notifier<VoicePreviewState?> {
     String text, {
     int speed = normalSpeed,
     TagOptions tags = const TagOptions(),
-  }) => _toggle(
-    voiceId,
-    () => [
+  }) => _toggle(voiceId, () async {
+    final sentence = spokenSample(
+      text,
+      options: tags,
+      accent: findTtsVoice(voiceId)?.accent ?? Accent.us,
+      dictionary: await _dictionary(),
+    );
+    return [
       (jobId) async => readParts(
-        spokenSample(
-          text,
-          options: tags,
-          accent: findTtsVoice(voiceId)?.accent ?? Accent.us,
-        ),
+        sentence,
         (spoken) => _engine.synthesize(
           spoken,
           voiceId: voiceId,
@@ -93,7 +98,35 @@ class VoicePreview extends Notifier<VoicePreviewState?> {
           priority: TtsPriority.preview,
         ),
       ),
-    ],
+    ];
+  });
+
+  /// Nghe [target] đúng như khi từ đó nằm trong bài.
+  Future<void> toggleReading(ReadingPreview target, TtsVoice voice) =>
+      _toggle(target, () {
+        // Từ gốc có thể còn trống lúc đang nhập.
+        const word = 'Word';
+        final sentence = readSentence(
+          word,
+          accent: voice.accent,
+          dictionary: ReadingDictionary([
+            (word: word, reading: target.reading, matchCase: false),
+          ]),
+        );
+        return [
+          (jobId) => _sentences.load(
+            sentence,
+            voice: voice,
+            speed: normalSpeed,
+            jobId: jobId,
+            priority: TtsPriority.preview,
+          ),
+        ];
+      });
+
+  /// Từ điển phát âm đang lưu.
+  Future<ReadingDictionary> _dictionary() async => ReadingDictionary(
+    await ref.read(pronunciationRepositoryProvider).getAll(),
   );
 
   /// Như [toggle], nhưng đọc trọn [target] của bài, từng câu một, dùng chung
@@ -103,7 +136,11 @@ class VoicePreview extends Notifier<VoicePreviewState?> {
   Future<void> toggleText(PreviewText target, TtsVoice voice) {
     var keys = const <String>[];
     return _toggle(target, hold: () => _sentences.hold(keys), () async {
-      final sentences = await _prepare(target, voice.accent);
+      final sentences = await _prepare(
+        target,
+        voice.accent,
+        await _dictionary(),
+      );
       if (sentences.isEmpty) throw const TtsNothingToReadException();
       keys = [
         for (final (_, sentence) in sentences)
@@ -213,23 +250,30 @@ class VoicePreview extends Notifier<VoicePreviewState?> {
 Future<List<(Duration, ScriptSentence)>> _prepare(
   PreviewText target,
   Accent accent,
+  ReadingDictionary dictionary,
 ) async {
   final (:text, :tags, id: _, voiceId: _, speed: _) = target;
   return text.length <= maxInstantLength
-      ? _readText(text, tags, accent)
-      : Isolate.run(() => _readText(text, tags, accent));
+      ? _readText(text, tags, accent, dictionary)
+      : Isolate.run(() => _readText(text, tags, accent, dictionary));
 }
 
 List<(Duration, ScriptSentence)> _readText(
   String text,
   TagOptions options,
   Accent accent,
+  ReadingDictionary dictionary,
 ) {
   checkTags(text);
   final sentences = <(Duration, ScriptSentence)>[];
   var pause = Duration.zero;
   for (final part in splitSentences(text)) {
-    final sentence = readSentence(part, options: options, accent: accent);
+    final sentence = readSentence(
+      part,
+      options: options,
+      accent: accent,
+      dictionary: dictionary,
+    );
     if (sentence.parts.isNotEmpty) {
       pause += sentence.parts.first.before;
       sentences.add((sentences.isEmpty ? Duration.zero : pause, sentence));
@@ -292,6 +336,22 @@ mixin VoicePreviewing<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   }) => _report(
     (preview) => preview.toggle(voiceId, text, speed: speed, tags: tags),
   );
+
+  /// Nghe thử một mục của từ điển bằng [voice], mặc định là giọng đầu tiên của
+  /// gói đang dùng.
+  Future<void> toggleReadingPreview(
+    ReadingPreview target, {
+    TtsVoice? voice,
+  }) async {
+    final pack = ref.read(activeVoicePackProvider);
+    if (pack == null) {
+      return showPreviewMessage(AppLocalizations.of(context).previewNoPack);
+    }
+    final reader = voice?.pack == pack
+        ? voice!
+        : ttsVoices.firstWhere((voice) => voice.pack == pack);
+    await _report((preview) => preview.toggleReading(target, reader));
+  }
 
   Future<void> _report(
     Future<void> Function(VoicePreview preview) toggle,

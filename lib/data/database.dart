@@ -29,7 +29,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -130,6 +130,20 @@ final OnUpgrade _upgrade = stepByStep(
         [row.read<int>('project_id')],
       );
     }
+  },
+  // v12: từ điển phát âm (US-29). Trước đó không màn nào ghi vào từ điển và
+  // không bài nào dùng tới, nên mọi bài coi như tạo với từ điển trống.
+  from11To12: (m, schema) async {
+    await m.addColumn(schema.pronunciations, schema.pronunciations.matchCase);
+    await m.addColumn(schema.segments, schema.segments.dictionaryStale);
+    await m.addColumn(
+      schema.projectAudios,
+      schema.projectAudios.dictionaryJson,
+    );
+    await m.addColumn(
+      schema.projectAudios,
+      schema.projectAudios.staleAnnouncements,
+    );
   },
 );
 

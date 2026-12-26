@@ -1,7 +1,9 @@
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart' show listEquals;
-import 'package:text_prep/text_prep.dart' show readsDifferently;
+import 'package:text_prep/text_prep.dart'
+    show DictionaryDifference, ReadingDictionary, readsDifferently;
 
+import '../../domain/dictionary_check.dart';
 import '../../domain/lesson_settings.dart';
 import '../../domain/project.dart';
 import '../../domain/render_script.dart';
@@ -9,6 +11,7 @@ import '../../domain/voice_pack.dart';
 import '../database.dart';
 import 'character_repository.dart';
 import 'project_repository.dart';
+import 'pronunciation_repository.dart';
 import 'segment_repository.dart';
 import 'voice_repository.dart';
 
@@ -53,6 +56,9 @@ class ProjectAudioRepository {
           title: project.title,
           pack: pack,
           settings: settings,
+          dictionary: ReadingDictionary(
+            await PronunciationRepository(_db).getAll(),
+          ),
           lines: [
             for (final segment in await SegmentRepository(
               _db,
@@ -71,10 +77,15 @@ class ProjectAudioRepository {
   /// Bài vẫn đúng như [script]. False khi bài đã đổi hoặc không còn.
   Future<bool> isCurrent(RenderScript script) async {
     final now = await readScript(script.projectId, script.pack);
-    return now != null &&
-        now.settings.hasSameLayout(script.settings) &&
-        !now.settings.needsAnnouncing(script.settings) &&
+    if (now == null) return false;
+    final difference = DictionaryDifference(script.dictionary, now.dictionary);
+    return now.settings.hasSameLayout(script.settings) &&
+        !now.settings.needsAnnouncing(
+          script.settings,
+          now.settings.announcementsIn(difference),
+        ) &&
         listEquals(now.lines, script.lines) &&
+        !script.lines.any((line) => difference.affects(line.text)) &&
         !_readsDifferently(script, now.settings);
   }
 
@@ -91,11 +102,19 @@ class ProjectAudioRepository {
   Future<ProjectAudioRow?> findForMix(RenderScript script) =>
       _db.transaction(() async {
         final audio = await find(script.projectId);
-        if (audio == null ||
-            audio.isStale ||
+        if (audio == null) return null;
+        final difference = DictionaryDifference(
+          audio.dictionary,
+          script.dictionary,
+        );
+        if (audio.isStale ||
             audio.settings.hasSameLayout(script.settings) &&
-                !script.settings.needsAnnouncing(audio.settings) ||
+                !script.settings.needsAnnouncing(
+                  audio.settings,
+                  script.settings.announcementsIn(difference),
+                ) ||
             audio.modelId != script.pack.modelId ||
+            script.lines.any((line) => difference.affects(line.text)) ||
             _readsDifferently(script, audio.settings)) {
           return null;
         }
@@ -120,7 +139,15 @@ class ProjectAudioRepository {
       final script = await readScript(projectId, pack);
       if (script == null) continue;
       final old = await findForMix(script);
-      if (old != null && !script.settings.needsAnnouncing(old.settings)) {
+      if (old == null) continue;
+      final difference = DictionaryDifference(
+        old.dictionary,
+        script.dictionary,
+      );
+      if (!script.settings.needsAnnouncing(
+        old.settings,
+        script.settings.announcementsIn(difference),
+      )) {
         return pack;
       }
     }
@@ -144,6 +171,11 @@ class ProjectAudioRepository {
       final old = await find(script.projectId);
       position = movePosition(Duration(milliseconds: old?.positionMs ?? 0));
     }
+    final difference = DictionaryDifference(script.dictionary, now.dictionary);
+    final stale = [
+      for (final line in now.lines)
+        if (difference.affects(line.text)) line.segmentId,
+    ];
     await _db
         .into(_db.projectAudios)
         .insertOnConflictUpdate(
@@ -161,6 +193,20 @@ class ProjectAudioRepository {
             createdAt: _clock(),
             positionMs: Value(position.inMilliseconds),
             settingsJson: Value(script.settings.toJson()),
+            dictionaryJson: Value(
+              encodeRules(
+                script.dictionary.usedIn([
+                  for (final line in script.lines) line.text,
+                  ...script.settings.exam.texts.values,
+                ]),
+              ),
+            ),
+            staleAnnouncements: Value(
+              script.settings
+                  .announcementsIn(difference)
+                  .map((part) => part.name)
+                  .join(','),
+            ),
           ),
         );
     // Lượt bị sửa trong lúc tạo thì giữ dấu.
@@ -174,6 +220,18 @@ class ProjectAudioRepository {
       (bySpeed[line.speed] ??= []).add(line.segmentId);
     }
     await _db.batch((batch) {
+      batch.update(
+        _db.segments,
+        const SegmentsCompanion(dictionaryStale: Value(false)),
+        where: (s) => s.projectId.equals(script.projectId) & s.dictionaryStale,
+      );
+      for (final id in stale) {
+        batch.update(
+          _db.segments,
+          const SegmentsCompanion(dictionaryStale: Value(true)),
+          where: (s) => s.id.equals(id),
+        );
+      }
       for (final id in fresh) {
         batch.update(
           _db.segments,

@@ -239,7 +239,7 @@ class TextPreviewButton extends StatelessWidget {
 
   /// Nhãn khi đang tạo hoặc đang phát.
   final String stopLabel;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {

@@ -6,13 +6,14 @@ import 'package:listening_studio/data/database.dart';
 import 'package:listening_studio/data/repositories/favorite_voice_repository.dart';
 import 'package:listening_studio/data/repositories/project_audio_repository.dart';
 import 'package:listening_studio/data/repositories/project_repository.dart';
+import 'package:listening_studio/data/repositories/pronunciation_repository.dart';
 import 'package:listening_studio/domain/lesson_settings.dart';
 import 'package:listening_studio/domain/project_summary.dart';
 import 'package:listening_studio/domain/voice_pack.dart';
 
 import 'generated/schema.dart';
 import 'generated/schema_v1.dart' as v1;
-import 'generated/schema_v10.dart' as v10;
+import 'generated/schema_v12.dart' as v12;
 import 'generated/schema_v2.dart' as v2;
 import 'generated/schema_v3.dart' as v3;
 import 'generated/schema_v4.dart' as v4;
@@ -330,82 +331,84 @@ void main() {
     });
   }
 
-  for (final version in [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
-    test(
-      'nâng v$version lên v10 giữ nguyên dữ liệu; bài nghe đã có thì nghe từ '
-      'đầu, lưu được bài vừa tạo',
-      () async {
-        final schema = await verifier.schemaAt(version);
-        final color = version < 4 ? '' : ', 0';
-        final stale = version < 6 ? '' : ', 1';
-        final words = version < 7 ? '' : ", '[\"Nguyen\"]'";
-        for (final statement in [
-          'INSERT INTO projects (id, title, type, accent, created_at, '
-              "updated_at) VALUES (1, 'Hotel', 'dialogue', 'uk', 1, 1)",
-          "INSERT INTO characters VALUES (3, 1, 'Guest', 'bf_emma', 0$color)",
-          "INSERT INTO segments VALUES (4, 1, 3, 'Hello.', 0, 0$stale)",
-          "INSERT INTO audio_cache VALUES ('h1', 'h1.wav', 900, 'm', 1$words)",
-          "INSERT INTO exports VALUES (5, 1, 'mp3', 'hotel.mp3', 2048, 1)",
-          "INSERT INTO pronunciations VALUES ('Nguyen', 'Win')",
-          if (version >= 3) "INSERT INTO favorite_voices VALUES ('bf_emma')",
-          if (version >= 5) "INSERT INTO turn_drafts VALUES (1, 3, 'Bye')",
-          if (version >= 8)
-            'INSERT INTO project_audios (project_id, directory, duration_ms, '
-                "model_id, is_stale, created_at) VALUES (1, 'old', 3000, 'm', 1, 1)",
-        ]) {
-          schema.rawDatabase.execute(statement);
-        }
-        final before = {
-          for (final table in [
-            'projects', 'characters', 'segments', 'audio_cache', //
-            'exports', 'pronunciations',
-            if (version >= 3) 'favorite_voices',
-            if (version >= 5) 'turn_drafts',
-          ])
-            table: {
-              ...schema.rawDatabase.select('SELECT * FROM $table').single,
-            },
-        };
+  for (final version in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) {
+    test('nâng v$version lên v12 giữ nguyên dữ liệu; bài nghe đã có thì nghe từ '
+        'đầu, lưu được bài vừa tạo', () async {
+      final schema = await verifier.schemaAt(version);
+      final color = version < 4 ? '' : ', 0';
+      final speed = version < 10 ? '' : ', 0';
+      final stale = switch (version) {
+        < 6 => '',
+        < 10 => ', 1',
+        _ => ', 1, 100',
+      };
+      final words = version < 7 ? '' : ", '[\"Nguyen\"]'";
+      for (final statement in [
+        'INSERT INTO projects (id, title, type, accent, created_at, '
+            "updated_at) VALUES (1, 'Hotel', 'dialogue', 'uk', 1, 1)",
+        "INSERT INTO characters VALUES (3, 1, 'Guest', 'bf_emma', 0$color$speed)",
+        "INSERT INTO segments VALUES (4, 1, 3, 'Hello.', 0, 0$stale)",
+        "INSERT INTO audio_cache VALUES ('h1', 'h1.wav', 900, 'm', 1$words)",
+        "INSERT INTO exports VALUES (5, 1, 'mp3', 'hotel.mp3', 2048, 1)",
+        "INSERT INTO pronunciations VALUES ('Nguyen', 'Win')",
+        if (version >= 3) "INSERT INTO favorite_voices VALUES ('bf_emma')",
+        if (version >= 5) "INSERT INTO turn_drafts VALUES (1, 3, 'Bye')",
+        if (version >= 8)
+          'INSERT INTO project_audios (project_id, directory, duration_ms, '
+              "model_id, is_stale, created_at) VALUES (1, 'old', 3000, 'm', 1, 1)",
+      ]) {
+        schema.rawDatabase.execute(statement);
+      }
+      final before = {
+        for (final table in [
+          'projects', 'characters', 'segments', 'audio_cache', //
+          'exports', 'pronunciations',
+          if (version >= 3) 'favorite_voices',
+          if (version >= 5) 'turn_drafts',
+        ])
+          table: {...schema.rawDatabase.select('SELECT * FROM $table').single},
+      };
 
-        final db = AppDatabase(schema.newConnection());
-        await verifier.migrateAndValidate(db, 10);
-        final audios = ProjectAudioRepository(db);
-        final kept = await audios.find(1);
-        expect((
-          kept?.directory,
-          kept?.durationMs,
-          kept?.isStale,
-          kept?.positionMs,
-        ), version < 8 ? (null, null, null, null) : ('old', 3000, true, 0));
-        final script = (await audios.readScript(1, VoicePack.standard))!;
-        await audios.save(script, directory: 'a', duration: Duration.zero);
-        await db.close();
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, 12);
+      final audios = ProjectAudioRepository(db);
+      final kept = await audios.find(1);
+      expect((
+        kept?.directory,
+        kept?.durationMs,
+        kept?.isStale,
+        kept?.positionMs,
+      ), version < 8 ? (null, null, null, null) : ('old', 3000, true, 0));
+      expect(kept?.dictionaryJson, version < 8 ? null : '[]');
+      expect(await PronunciationRepository(db).getAll(), [
+        (word: 'Nguyen', reading: 'Win', matchCase: false),
+      ]);
+      final script = (await audios.readScript(1, VoicePack.standard))!;
+      await audios.save(script, directory: 'a', duration: Duration.zero);
+      await db.close();
 
-        final newDb = v10.DatabaseAtV10(schema.newConnection());
-        addTearDown(newDb.close);
-        final after = await _dump(newDb);
-        expect(after['project_audios'], hasLength(1));
-        for (final MapEntry(key: table, value: row) in before.entries) {
-          expect(
-            after[table]!.single,
-            // Tạo xong thì dấu của lượt được tắt.
-            allOf([
-              for (final MapEntry(:key, :value) in row.entries)
-                containsPair(key, key == 'audio_stale' ? 0 : value),
-            ]),
-            reason: table,
-          );
-        }
-        final broken = await newDb
-            .customSelect('PRAGMA foreign_key_check')
-            .get();
-        expect(broken, isEmpty);
-      },
-    );
+      final newDb = v12.DatabaseAtV12(schema.newConnection());
+      addTearDown(newDb.close);
+      final after = await _dump(newDb);
+      expect(after['project_audios'], hasLength(1));
+      for (final MapEntry(key: table, value: row) in before.entries) {
+        expect(
+          after[table]!.single,
+          // Tạo xong thì dấu của lượt được tắt.
+          allOf([
+            for (final MapEntry(:key, :value) in row.entries)
+              containsPair(key, key == 'audio_stale' ? 0 : value),
+          ]),
+          reason: table,
+        );
+      }
+      final broken = await newDb.customSelect('PRAGMA foreign_key_check').get();
+      expect(broken, isEmpty);
+    });
   }
 
   for (final version in [8, 9]) {
-    test('nâng v$version lên v10: bài đã tạo vẫn là đã tạo, giữ nhịp đang dùng; '
+    test('nâng v$version lên v12: bài đã tạo vẫn là đã tạo, giữ nhịp đang dùng; '
         'chưa có mặc định cho bài mới', () async {
       final schema = await verifier.schemaAt(version);
       final model = VoicePack.standard.modelId;
@@ -432,7 +435,7 @@ void main() {
       }
       final db = AppDatabase(schema.newConnection());
       addTearDown(db.close);
-      await verifier.migrateAndValidate(db, 10);
+      await verifier.migrateAndValidate(db, 12);
 
       final projects = ProjectRepository(db);
       final summaries = await projects.watchAll(activeModelId: model).first;
@@ -455,7 +458,7 @@ void main() {
     });
   }
 
-  test('nâng v10 lên v11: bài đã tạo có tag phải tạo lại đúng lượt có tag, bài '
+  test('nâng v10 lên v12: bài đã tạo có tag phải tạo lại đúng lượt có tag, bài '
       'khác và dữ liệu giữ nguyên', () async {
     final schema = await verifier.schemaAt(10);
     final model = VoicePack.standard.modelId;
@@ -487,7 +490,7 @@ void main() {
     }
     final db = AppDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 11);
+    await verifier.migrateAndValidate(db, 12);
 
     final summaries = await ProjectRepository(db)
         .watchAll(activeModelId: model)

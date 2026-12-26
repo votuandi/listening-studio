@@ -1,11 +1,15 @@
 import 'dart:convert';
 
+import 'package:audio_mix/audio_mix.dart' show LessonPart;
 import 'package:drift/drift.dart';
 import 'package:drift/extensions/json1.dart';
-import 'package:text_prep/text_prep.dart' show TagOptions, readsDifferently;
+import 'package:text_prep/text_prep.dart'
+    show ReadingDictionary, TagOptions, readsDifferently;
 
 import '../../core/tts/voice_assignment.dart';
 import '../../domain/character.dart';
+import '../../domain/dictionary_check.dart';
+import '../../domain/exam_settings.dart';
 import '../../domain/lesson_settings.dart';
 import '../../domain/project.dart';
 import '../../domain/project_summary.dart';
@@ -102,6 +106,7 @@ class ProjectRepository {
               segments.characterId,
               segments.renderedSpeed,
               segments.content,
+              segments.dictionaryStale,
             ]),
           ),
         ])
@@ -178,13 +183,15 @@ class ProjectRepository {
     final rendered = audio?.settings;
     var readingChanged = false;
     for (final row in jsonDecode(lines) as List<Object?>) {
-      final [id!, characterId, renderedSpeed, text!] = row! as List<Object?>;
+      final [id!, characterId, renderedSpeed, text!, dictionaryStale] =
+          row! as List<Object?>;
       live.add(id as int);
       final speed = settings.speedOf(offsets[characterId] ?? 0);
       final size = _sizeOf(id, text as String, settings.tags);
       wordCount += size.words;
       sizes.add((size, speed));
       readingChanged |=
+          dictionaryStale == 1 ||
           renderedSpeed != null && renderedSpeed != speed ||
           rendered != null &&
               readsDifferently(text, rendered.tags, settings.tags);
@@ -213,7 +220,8 @@ class ProjectRepository {
               modelId: audio.modelId,
               activeModelId: activeModelId,
               readingChanged:
-                  readingChanged || resolved.needsAnnouncing(rendered!),
+                  readingChanged ||
+                  resolved.needsAnnouncing(rendered!, audio.reread),
               layoutChanged: !resolved.hasSameLayout(rendered!),
             ),
     );
@@ -290,6 +298,18 @@ class ProjectRepository {
 extension ProjectAudioSettings on ProjectAudioRow {
   /// Bản chốt của cài đặt lúc tạo, xem [LessonSettings.resolve].
   LessonSettings get settings => LessonSettings.parse(settingsJson);
+
+  /// Các mục của từ điển phát âm mà bản này đã dùng.
+  ReadingDictionary get dictionary => decodeRules(dictionaryJson);
+
+  /// Các câu dẫn nghe khác đi vì từ điển phát âm đã đổi.
+  Set<LessonPart> get reread {
+    final names = staleAnnouncements.split(',');
+    return {
+      for (final part in announcedParts)
+        if (names.contains(part.name)) part,
+    };
+  }
 
   /// Gói đã đọc bài này.
   VoicePack get pack => VoicePack.values.firstWhere(

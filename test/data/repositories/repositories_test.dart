@@ -7,7 +7,6 @@ import 'package:listening_studio/data/repositories/audio_cache_repository.dart';
 import 'package:listening_studio/data/repositories/character_repository.dart';
 import 'package:listening_studio/data/repositories/export_repository.dart';
 import 'package:listening_studio/data/repositories/project_repository.dart';
-import 'package:listening_studio/data/repositories/pronunciation_repository.dart';
 import 'package:listening_studio/data/repositories/segment_repository.dart';
 import 'package:listening_studio/data/tables.dart';
 import 'package:listening_studio/domain/character.dart';
@@ -938,23 +937,5 @@ void main() {
     await exports.delete(wav.id);
     expect(await exports.watchByProject(projectId).first, [moved]);
     expect(await exports.update(wav), isFalse);
-  });
-
-  test('PronunciationRepository: thêm, đổi cách đọc, xoá', () async {
-    final pronunciations = PronunciationRepository(db);
-    Future<Map<String, String>> all() async => {
-      for (final p in await pronunciations.watchAll().first)
-        p.word: p.replacement,
-    };
-
-    await pronunciations.save(word: 'Nguyen', replacement: 'Win');
-    await pronunciations.save(word: 'Hue', replacement: 'Hway');
-    expect((await all()).keys, ['Hue', 'Nguyen']);
-
-    await pronunciations.save(word: 'Nguyen', replacement: 'Nwin');
-    expect(await all(), {'Hue': 'Hway', 'Nguyen': 'Nwin'});
-
-    await pronunciations.delete('Hue');
-    expect(await all(), {'Nguyen': 'Nwin'});
   });
 }

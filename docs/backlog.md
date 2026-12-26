@@ -250,6 +250,13 @@ Mục tiêu: bài nghe có cấu trúc và nhịp đọc giống đề thi thậ
   - Việc cho US-30: beep được tạo sẵn ở mức RMS -18 dBFS, còn giọng đọc chưa chuẩn hoá nên hiện có thể lệch nhau vài dB; khi chuẩn hoá thì đừng đổi mức của beep.
   - Đã sửa góp ý review US-27: giới hạn tổng khoảng nghỉ hai phút nay tính theo cùng ranh giới đoạn ở màn soạn và lúc kiểm trước khi tạo.
 - [ ] [US-29](stories/US-29.md) Từ điển phát âm tuỳ chỉnh (3 SP, Should)
+  - Từ điển khớp trên chữ gốc rồi điền cách đọc sau bước chuẩn hoá, nên "A4", "Mr." vẫn khớp và cách đọc không bị thay tiếp. Không áp trong tag. Mục dài nhất thắng; sở hữu cách "Nguyen's" có khớp, số nhiều "Nguyens" thì không vì AC yêu cầu nguyên từ.
+  - "N câu cần tạo lại" chỉ đếm câu của bài đã có âm thanh, kể cả câu dẫn, và chỉ khi cách đọc của câu thật sự đổi. Sửa về như cũ thì dấu cần tạo lại tự mất. Bài nhớ các mục từ điển nó đã dùng lúc tạo.
+  - Nghe thử trong Cài đặt dùng giọng đầu tiên của gói đang dùng; trong màn soạn dùng giọng của người đọc.
+  - Từ điển chứa tối đa 5.000 từ, để file export luôn import lại được.
+  - CSV có ba cột: Từ gốc, Đọc thành, Phân biệt hoa thường. File Windows-1258 chưa nhận ra được, giống import hội thoại (US-19).
+  - Việc cho import hội thoại (US-19): dòng CSV có dấu nháy kép không đóng, hoặc còn chữ sau nháy đóng, vẫn bị gộp với các dòng sau mà không báo. Từ điển đã báo đúng dòng, làm theo `_strictRows` trong `dictionary_csv.dart`.
+  - Còn nợ trước phát hành: máy thật, và menu chọn chữ trên iOS (menu của hệ thống từ iOS 16) kiểm trên Mac.
 - [ ] [US-30](stories/US-30.md) Chuẩn hoá âm lượng khi ghép (3 SP, Should)
 
 ### Sprint 6 · Xuất file & chia sẻ (tuần 13–14, 16 SP)

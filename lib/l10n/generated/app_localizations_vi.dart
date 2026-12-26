@@ -2001,4 +2001,248 @@ class AppLocalizationsVi extends AppLocalizations {
   String examOwnQuestion(int seconds) {
     return 'Sau câu này máy im lặng $seconds giây. Hãy kiểm lại thời gian trong câu bạn tự viết.';
   }
+
+  @override
+  String get dictionaryTitle => 'Từ điển phát âm';
+
+  @override
+  String get dictionarySubtitle => 'Sửa cách đọc tên riêng và từ khó';
+
+  @override
+  String get dictionaryScope => 'Áp dụng cho mọi bài nghe';
+
+  @override
+  String get dictionarySearch => 'Tìm từ…';
+
+  @override
+  String get dictionaryTip =>
+      'Mẹo: ở màn soạn, giữ một từ rồi chọn “Sửa cách đọc” để thêm nhanh.';
+
+  @override
+  String get dictionaryAdd => 'Thêm từ';
+
+  @override
+  String dictionaryEntry(String word, String reading) {
+    return '$word, đọc thành $reading';
+  }
+
+  @override
+  String dictionaryPlay(String word) {
+    return 'Nghe cách đọc của $word';
+  }
+
+  @override
+  String dictionaryStop(String word) {
+    return 'Dừng nghe $word';
+  }
+
+  @override
+  String dictionaryEdit(String word) {
+    return 'Sửa $word';
+  }
+
+  @override
+  String get dictionaryEmptyTitle => 'Chưa có từ nào';
+
+  @override
+  String get dictionaryEmptyMessage =>
+      'Thêm tên riêng hoặc từ bị đọc sai, ví dụ Nguyen đọc thành Win.';
+
+  @override
+  String get dictionaryNoMatchTitle => 'Không tìm thấy từ nào';
+
+  @override
+  String get dictionaryNoMatchMessage => 'Thử gõ ngắn hơn, hoặc thêm từ mới.';
+
+  @override
+  String get dictionaryNotLoaded => 'Không mở được từ điển';
+
+  @override
+  String get dictionaryNotLoadedMessage => 'Hãy đóng màn này rồi mở lại.';
+
+  @override
+  String get dictionaryFixReading => 'Sửa cách đọc';
+
+  @override
+  String get dictionaryAddTitle => 'Thêm cách đọc';
+
+  @override
+  String get dictionaryEditTitle => 'Sửa cách đọc';
+
+  @override
+  String get dictionaryWord => 'Từ gốc';
+
+  @override
+  String get dictionaryReading => 'Đọc thành';
+
+  @override
+  String get dictionaryReadingHint => 'Ví dụ: Win';
+
+  @override
+  String get dictionaryPlayTyped => 'Nghe thử cách đọc';
+
+  @override
+  String get dictionaryStopTyped => 'Dừng nghe thử';
+
+  @override
+  String get dictionaryPlayHint => 'Viết theo cách đọc tiếng Anh rồi nghe thử';
+
+  @override
+  String get dictionaryMatchCase => 'Phân biệt hoa thường';
+
+  @override
+  String get dictionaryMatchCaseHint => 'Bật để “US” không khớp với “us”';
+
+  @override
+  String dictionaryDuplicate(String word, String reading) {
+    return 'Từ này đã có trong từ điển: $word → $reading';
+  }
+
+  @override
+  String dictionaryTooLong(int max) {
+    return 'Tối đa $max ký tự';
+  }
+
+  @override
+  String get dictionaryUnusable =>
+      'Phải có chữ hoặc số, và không có ngoặc vuông hay ngoặc nhọn';
+
+  @override
+  String get dictionaryNotSaved => 'Chưa lưu được từ điển, thử lại';
+
+  @override
+  String get dictionaryDeleteEntry => 'Xoá khỏi từ điển';
+
+  @override
+  String get dictionaryDelete => 'Xoá';
+
+  @override
+  String dictionaryDeleteTitle(String word) {
+    return 'Xoá “$word”?';
+  }
+
+  @override
+  String get dictionaryDeleteMessage =>
+      'Các câu có từ này sẽ được đọc như bình thường khi tạo lại.';
+
+  @override
+  String dictionaryAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Đã thêm vào từ điển · $count câu cần tạo lại',
+      zero: 'Đã thêm vào từ điển',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dictionaryUpdated(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Đã sửa cách đọc · $count câu cần tạo lại',
+      zero: 'Đã sửa cách đọc',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dictionaryDeleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Đã xoá khỏi từ điển · $count câu cần tạo lại',
+      zero: 'Đã xoá khỏi từ điển',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dictionaryFileMenu => 'Import / Export CSV';
+
+  @override
+  String get dictionaryImportCsv => 'Import từ file CSV';
+
+  @override
+  String get dictionaryExportCsv => 'Export ra file CSV';
+
+  @override
+  String get dictionaryCsvYes => 'có';
+
+  @override
+  String get dictionaryExportFailed => 'Không tạo được file CSV, thử lại';
+
+  @override
+  String get dictionaryImport => 'Import';
+
+  @override
+  String dictionaryImportTitle(int count) {
+    return 'Import $count từ?';
+  }
+
+  @override
+  String dictionaryImportConflicts(int count) {
+    return '$count từ đã có trong từ điển với cách đọc khác.';
+  }
+
+  @override
+  String get dictionaryImportKeep => 'Giữ cách đọc đang có';
+
+  @override
+  String get dictionaryImportOverwrite => 'Ghi đè bằng file';
+
+  @override
+  String dictionaryImportBroken(String lines) {
+    return 'Bỏ qua dòng thiếu chữ hoặc không dùng được: $lines.';
+  }
+
+  @override
+  String dictionaryImportRepeated(String lines) {
+    return 'Bỏ qua dòng lặp lại từ ở phía trên: $lines.';
+  }
+
+  @override
+  String get dictionaryImportNothing => 'File không có từ nào dùng được';
+
+  @override
+  String dictionaryImported(int words, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Đã import $words từ · $count câu cần tạo lại',
+      zero: 'Đã import $words từ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dictionaryFull(int max) {
+    final intl.NumberFormat maxNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String maxString = maxNumberFormat.format(max);
+
+    return 'Từ điển đã đủ $maxString từ, hãy xoá bớt trước khi thêm';
+  }
+
+  @override
+  String get dictionaryImportedNone =>
+      'Mọi từ trong file đã có sẵn trong từ điển';
+
+  @override
+  String get dictionaryImportTooMany => 'File có quá nhiều từ';
+
+  @override
+  String dictionaryImportTooManyMessage(int max, int count) {
+    final intl.NumberFormat maxNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String maxString = maxNumberFormat.format(max);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Từ điển chứa tối đa $maxString từ, import file này thì thành $countString từ. Chưa có từ nào được thêm.';
+  }
 }

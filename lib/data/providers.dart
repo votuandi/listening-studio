@@ -1,5 +1,9 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:isolate';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:text_prep/text_prep.dart' show ReadingRule;
+
+import '../domain/dictionary_index.dart';
 import 'database.dart';
 import 'dev_database.dart';
 import 'repositories/app_settings_repository.dart';
@@ -58,6 +62,25 @@ final favoriteVoiceRepositoryProvider = Provider(
 
 final pronunciationRepositoryProvider = Provider(
   (ref) => PronunciationRepository(ref.watch(appDatabaseProvider)),
+);
+
+/// Các mục của từ điển phát âm, chưa sắp xếp.
+final dictionaryRulesProvider = StreamProvider.autoDispose<List<ReadingRule>>(
+  (ref) => ref.watch(pronunciationRepositoryProvider).watchAll(),
+  retry: (_, _) => null,
+);
+
+/// Từ điển đã xếp thứ tự, chỉ tính lại khi từ điển đổi.
+final dictionaryIndexProvider = StreamProvider.autoDispose<DictionaryIndex>(
+  (ref) => ref
+      .watch(pronunciationRepositoryProvider)
+      .watchAll()
+      .asyncMap(
+        (rules) => rules.length <= maxInstantRules
+            ? DictionaryIndex(rules)
+            : Isolate.run(() => DictionaryIndex(rules)),
+      ),
+  retry: (_, _) => null,
 );
 
 final devDatabaseProvider = Provider(

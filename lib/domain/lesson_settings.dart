@@ -1,7 +1,8 @@
 import 'dart:convert';
 
 import 'package:audio_mix/audio_mix.dart' show LessonPart, Pauses;
-import 'package:text_prep/text_prep.dart' show TagOptions, readsDifferently;
+import 'package:text_prep/text_prep.dart'
+    show DictionaryDifference, TagOptions, readsDifferently;
 
 import 'exam_settings.dart';
 
@@ -122,19 +123,36 @@ class LessonSettings {
       hasSamePauses(other) && exam.hasSameParts(other.exam);
 
   /// Câu dẫn của [part] nghe giống hệt ở [other]. Hai bên phải là bản chốt.
-  bool announcesLike(LessonSettings other, LessonPart part) {
+  /// [reread] là các câu dẫn nghe khác đi vì từ điển phát âm đã đổi.
+  bool announcesLike(
+    LessonSettings other,
+    LessonPart part, [
+    Set<LessonPart> reread = const {},
+  ]) {
     final text = exam.texts[part] ?? '';
-    return text == (other.exam.texts[part] ?? '') &&
+    return !reread.contains(part) &&
+        text == (other.exam.texts[part] ?? '') &&
         exam.voiceId == other.exam.voiceId &&
         speed == other.speed &&
         !readsDifferently(text, tags, other.tags);
   }
 
-  /// Có câu dẫn phải đọc mới so với [rendered]. Hai bên phải là bản chốt.
-  bool needsAnnouncing(LessonSettings rendered) => announcedParts.any(
+  /// Có câu dẫn phải đọc mới so với [rendered]. Hai bên phải là bản chốt;
+  /// [reread] như ở [announcesLike].
+  bool needsAnnouncing(
+    LessonSettings rendered, [
+    Set<LessonPart> reread = const {},
+  ]) => announcedParts.any(
     (part) =>
-        (exam.texts[part] ?? '').isNotEmpty && !announcesLike(rendered, part),
+        (exam.texts[part] ?? '').isNotEmpty &&
+        !announcesLike(rendered, part, reread),
   );
+
+  /// Các câu dẫn nghe khác đi vì từ điển phát âm đổi như [difference].
+  Set<LessonPart> announcementsIn(DictionaryDifference difference) => {
+    for (final part in announcedParts)
+      if (difference.affects(exam.texts[part] ?? '')) part,
+  };
 
   LessonSettings copyWith({
     int? speed,

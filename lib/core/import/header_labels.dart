@@ -12,6 +12,18 @@ const _lineLabels = {
   'câu thoại', 'cau thoai', 'nội dung', 'noi dung', 'lời', 'loi', 'câu', 'cau',
 };
 
+/// Tiêu đề của tệp từ điển phát âm.
+const _wordLabels = {'word', 'words', 'từ', 'tu', 'từ gốc', 'tu goc'};
+const _readingLabels = {
+  'reading', 'pronunciation', 'say as', 'cách đọc', 'cach doc', //
+  'đọc thành', 'doc thanh', 'phát âm', 'phat am',
+};
+
+/// Ô của cột "phân biệt hoa thường" có nghĩa là có.
+const _yes = {'có', 'co', 'x', 'yes', 'y', 'true', '1'};
+
+const _no = {'không', 'khong', 'no', 'n', 'false', '0'};
+
 final _notLetters = RegExp(r'[^\p{L} ]', unicode: true);
 
 /// Dòng có hai ô [a] và [b] là tiêu đề, theo thứ tự nào cũng được. Cần nhận ra
@@ -28,3 +40,10 @@ bool _isHeader(String speaker, String line) =>
 
 String _label(String cell) =>
     characterNameKey(characterNameKey(cell).replaceAll(_notLetters, ''));
+
+bool isDictionaryHeader(String word, String reading) =>
+    _wordLabels.contains(_label(word)) &&
+    _readingLabels.contains(_label(reading));
+
+bool isYes(String cell) => _yes.contains(characterNameKey(cell));
+bool isNo(String cell) => _no.contains(characterNameKey(cell));

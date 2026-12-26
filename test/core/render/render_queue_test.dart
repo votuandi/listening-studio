@@ -89,7 +89,7 @@ void main() {
         ..start(a)
         ..start(b)
         ..start(b);
-      await until(() => engine.isReading('One.'));
+      await engine.reading('One.');
       queue()
         ..start(a)
         ..start(b);
@@ -99,7 +99,7 @@ void main() {
       expect(engine.lastPriority, TtsPriority.render);
 
       engine.release('One.');
-      await until(() => engine.isReading('Two.'));
+      await engine.reading('Two.');
       expect(status(a), isA<RenderDone>());
       expect(status(b), isA<RenderRunning>());
       expect(service.calls, isNot(contains('stop')));
@@ -122,7 +122,7 @@ void main() {
       ..start(a)
       ..start(b)
       ..start(c);
-    await until(() => engine.isReading('A one.'));
+    await engine.reading('A one.');
     queue().cancel(b);
     expect(status(b), isNull);
     queue()
@@ -144,7 +144,7 @@ void main() {
       final id = await passage('A', 'One.\n\nTwo.');
       engine.hold.add('Two.');
       queue().start(id);
-      await until(() => engine.isReading('Two.'));
+      await engine.reading('Two.');
       await segments.savePassage(id, 'One.\n\nThree.');
       engine.release('Two.');
       await until(() => status(id) is RenderDone);
@@ -152,7 +152,7 @@ void main() {
 
       engine.hold.add('Three.');
       queue().start(id);
-      await until(() => engine.isReading('Three.'));
+      await engine.reading('Three.');
       await segments.savePassage(id, 'One.\n\nFour.');
       queue().start(id);
       await until(() => status(id) is RenderDone);
@@ -187,7 +187,7 @@ void main() {
       container.invalidate(audioCacheStoreProvider);
       engine.hold.add('Two.');
       queue().start(id);
-      await until(() => engine.isReading('Two.'));
+      await engine.reading('Two.');
       await projects.saveTuning(id, LessonTuning(settings));
       engine.release('Two.');
       await until(() => status(id) is RenderDone);
@@ -304,7 +304,7 @@ void main() {
       final id = await passage('A', 'One. Two.');
       engine.hold.add('One.');
       queue().start(id);
-      await until(() => engine.isReading('One.'));
+      await engine.reading('One.');
       // Còn đang mở thì không dừng.
       for (final state in [
         AppLifecycleState.inactive,
@@ -322,7 +322,7 @@ void main() {
       binding
         ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
         ..handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-      await until(() => engine.isReading('Two.'));
+      await engine.reading('Two.');
       binding
         ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
         ..handleAppLifecycleStateChanged(AppLifecycleState.paused);

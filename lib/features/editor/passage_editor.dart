@@ -17,6 +17,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_toast.dart';
 import '../../ui/confirm_dialog.dart';
 import '../../ui/warning_box.dart';
+import '../dictionary/fix_reading.dart';
 import '../import/import_messages.dart';
 import '../render/create_audio.dart';
 import 'autosave.dart';
@@ -333,6 +334,19 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
     ],
   );
 
+  Future<void> _fixReading(String word) => fixReading(
+    context,
+    ref,
+    word,
+    save: _autosave.flush,
+    voice: ref
+        .read(projectVoicesProvider(widget.project.id))
+        .value
+        ?.readers
+        .firstOrNull
+        ?.spoken,
+  );
+
   Widget _bodyField(AppLocalizations l10n) => Actions(
     // Phím tắt của bàn phím rời dùng chung lịch sử với hai nút.
     actions: {
@@ -350,6 +364,8 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
         keyboardType: TextInputType.multiline,
         textCapitalization: TextCapitalization.sentences,
         textAlignVertical: TextAlignVertical.top,
+        contextMenuBuilder: (_, editable) =>
+            readingContextMenu(editable, onFixReading: _fixReading),
         decoration: InputDecoration(
           hintText: l10n.editorBodyHint,
           hintMaxLines: 5,

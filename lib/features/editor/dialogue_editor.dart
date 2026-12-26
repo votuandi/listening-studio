@@ -28,6 +28,7 @@ import '../../ui/confirm_dialog.dart';
 import '../../ui/dialogue_bubble.dart';
 import '../../ui/empty_state.dart';
 import '../../ui/warning_box.dart';
+import '../dictionary/fix_reading.dart';
 import '../import/dialogue_template_controller.dart';
 import '../import/import_messages.dart';
 import '../import/import_preview_screen.dart';
@@ -261,6 +262,9 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
     if (!await _flush() || !mounted) return;
     await showCastVoicesSheet(context, _projectId);
   }
+
+  Future<void> _fixReading(String word, int? speakerId) =>
+      fixReading(context, ref, word, save: _flush, voice: _voices[speakerId]);
 
   /// Bảng cài đặt gần nhất, xong khi nó đã đóng và lưu.
   Future<void>? _settings;
@@ -827,6 +831,7 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
         submitIcon: Icons.check,
         submitLabel: l10n.dialogueEditDone,
         onSubmit: _finishEdit,
+        onFixReading: (word) => _fixReading(word, turns[index].characterId),
         emptyError: l10n.dialogueLineEmpty,
       );
     }
@@ -845,6 +850,7 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
       submitIcon: Icons.add,
       submitLabel: l10n.dialogueAdd,
       onSubmit: () => _adding = _add(speaker),
+      onFixReading: (word) => _fixReading(word, speaker.id),
     );
   }
 }

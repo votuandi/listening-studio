@@ -10,6 +10,7 @@ import 'src/sentence.dart';
 import 'src/split.dart';
 import 'src/tags.dart';
 
+export 'src/dictionary.dart' hide DictionaryPass;
 export 'src/g2p.dart';
 export 'src/normalize.dart';
 export 'src/sentence.dart';

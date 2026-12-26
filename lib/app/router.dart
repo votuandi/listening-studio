@@ -7,6 +7,7 @@ import '../features/dev/components_screen.dart';
 import '../features/dev/database_screen.dart';
 import '../features/dev/text_prep_screen.dart';
 import '../features/dev/tts_screen.dart';
+import '../features/dictionary/dictionary_screen.dart';
 import '../features/editor/editor_screen.dart';
 import '../features/library/library_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
@@ -34,6 +35,9 @@ abstract final class AppRoutes {
 
   /// Quản lý gói đã tải, mở từ Cài đặt.
   static const manageVoicePacks = '/settings/voice-packs';
+
+  /// Từ điển phát âm, mở từ Cài đặt.
+  static const dictionary = '/settings/dictionary';
 
   /// Màn soạn của một bài; [isNew] thì đặt con trỏ sẵn để gõ.
   static String editor(int projectId, {bool isNew = false}) =>
@@ -133,6 +137,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.manageVoicePacks,
         builder: (context, state) => const ManageVoicePacksScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.dictionary,
+        builder: (context, state) => const DictionaryScreen(),
       ),
       if (ref.watch(flavorProvider) == Flavor.dev) ...[
         GoRoute(
