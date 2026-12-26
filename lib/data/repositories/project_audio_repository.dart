@@ -99,6 +99,18 @@ class ProjectAudioRepository {
         return isRead ? audio : null;
       });
 
+  /// Gói của bản đang có nếu chỉ cần ghép lại. Ghép không đọc câu nào nên làm
+  /// được cả khi gói đó đã bị xoá.
+  Future<VoicePack?> findPackForMix(int projectId) async {
+    final audio = await find(projectId);
+    for (final pack in VoicePack.values) {
+      if (pack.modelId != audio?.modelId) continue;
+      final script = await readScript(projectId, pack);
+      if (script != null && await findForMix(script) != null) return pack;
+    }
+    return null;
+  }
+
   /// Thay bài nghe đang có bằng bản ở [directory], tạo từ [script]. Bài đã bị
   /// sửa trong lúc tạo thì bản mới vẫn được lưu nhưng là bản cũ. [movePosition]
   /// đổi chỗ nghe dở của bản cũ sang bản mới; không có thì nghe từ đầu. Trả về

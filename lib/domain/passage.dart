@@ -8,14 +8,16 @@ const maxPassageWords = 5000;
 
 /// Một đoạn văn đã tách thành đoạn và câu, chữ giữ nguyên bản gốc.
 class Passage {
-  Passage(String text)
+  Passage(this._text)
     : paragraphs = [
-        for (final paragraph in splitParagraphs(text))
+        for (final paragraph in splitParagraphs(_text))
           if (splitSentences(paragraph) case final sentences
               when sentences.isNotEmpty)
             sentences,
       ],
-      wordCount = countWords(text);
+      wordCount = countWords(_text);
+
+  final String _text;
 
   /// Các câu của từng đoạn, bỏ đoạn trống.
   final List<List<String>> paragraphs;
@@ -26,12 +28,10 @@ class Passage {
   bool get isEmpty => paragraphs.isEmpty;
   bool get isTooLong => wordCount > maxPassageWords;
 
+  /// Đo từng đoạn như lúc đã lưu, để màn soạn, bảng cài đặt và Thư viện cùng ra
+  /// một số.
   late final List<TextSize> _sizes = [
-    for (final sentences in paragraphs)
-      (
-        words: sentences.fold(0, (sum, s) => sum + countWords(s)),
-        sentences: sentences.where(isReadable).length,
-      ),
+    for (final paragraph in splitParagraphs(_text)) measureText(paragraph),
   ];
 
   Duration estimatedDuration(LessonSettings settings) => estimateDuration([

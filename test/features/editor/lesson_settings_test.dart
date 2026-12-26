@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:listening_studio/app/router.dart';
 import 'package:listening_studio/app/theme/app_dimensions.dart';
 import 'package:listening_studio/core/models/voice_pack_status.dart';
+import 'package:listening_studio/core/render/render_queue.dart';
 import 'package:listening_studio/data/database.dart';
 import 'package:listening_studio/data/providers.dart';
 import 'package:listening_studio/data/repositories/app_settings_repository.dart';
@@ -21,6 +22,7 @@ import 'package:listening_studio/ui/dialogue_bubble.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/fake_preview.dart';
+import '../../support/fake_render.dart';
 import '../../support/fakes.dart';
 import '../../support/layout_checks.dart';
 import '../../support/pump_app.dart';
@@ -90,15 +92,20 @@ void main() {
     WidgetTester tester, {
     Size size = const Size(390, 1400),
     double textScale = 1,
+    Set<VoicePack> installed = const {VoicePack.standard},
+    FakeRenderQueue? queue,
   }) async {
     setScreen(tester, size, textScale: textScale);
     await pumpApp(
       tester,
-      downloads: FakeVoicePackDownloads(const VoicePackReady(), {
-        VoicePack.standard,
-      }),
+      downloads: installed.isEmpty
+          ? FakeVoicePackDownloads()
+          : FakeVoicePackDownloads(const VoicePackReady(), installed),
       databaseOverrides: [appDatabaseProvider.overrideWithValue(db)],
-      overrides: previewOverrides(engine, players),
+      overrides: [
+        ...previewOverrides(engine, players),
+        if (queue != null) renderQueueProvider.overrideWith(() => queue),
+      ],
     );
     unawaited(
       GoRouter.of(tester.element(find.byType(NavigationBar)))
@@ -316,6 +323,30 @@ void main() {
     expect(find.text('Chỉ cần ghép lại'), findsNothing);
   });
 
+  testWidgets(
+    'đã xoá hết gói giọng: đổi khoảng nghỉ vẫn bấm ghép lại được, đổi '
+    'tốc độ thì đòi gói',
+    (tester) async {
+      await addDialogue(tester, rendered: true);
+      final queue = FakeRenderQueue();
+      await open(tester, installed: {}, queue: queue);
+      await tap(tester, gear);
+      await drag(tester, 0, 80);
+      await tap(tester, find.text('Áp dụng'));
+      await tap(tester, find.text('Tạo âm thanh'));
+      expect(queue.calls, isEmpty);
+      expect(find.text('Tải ngay'), findsWidgets);
+
+      await tap(tester, gear);
+      await drag(tester, 0, 100);
+      await drag(tester, 2, 2000);
+      await tap(tester, find.text('Áp dụng'));
+      expect(find.text('Chỉ cần ghép lại'), findsOneWidget);
+      await tap(tester, find.text('Tạo âm thanh'));
+      expect(queue.calls, ['start']);
+    },
+  );
+
   testWidgets('bài chưa có âm thanh thì không nói gì về tạo lại', (
     tester,
   ) async {
@@ -367,6 +398,28 @@ void main() {
     await settle(tester);
     final other = await runDb(tester, () => projects.findById(old));
     expect(other!.settings, const LessonSettings());
+  });
+
+  testWidgets('câu dính nhau: màn soạn, bảng cài đặt và Thư viện cùng số từ, '
+      'cùng thời lượng', (tester) async {
+    // Tách câu làm "back.How" thành hai từ, đếm trên bản gốc là một.
+    const glued = 'Welcome back.How are you?Fine.';
+    await addPassage(tester, '$glued\n\n...\n\n$glued');
+    await open(tester);
+    String shown() => tester
+        .widgetList<Text>(find.textContaining(RegExp(r'^~\d+:\d\d$')))
+        .single
+        .data!
+        .substring(1);
+    final duration = shown();
+    expect(find.text('9 từ'), findsOneWidget);
+    await tap(tester, gear);
+    expect(find.text('Thời lượng ước tính: $duration'), findsOneWidget);
+    await tap(tester, find.text('Áp dụng'));
+    expect(shown(), duration);
+    await tap(tester, find.byType(BackButton));
+    expect(find.textContaining('~$duration'), findsOneWidget);
+    expect(find.textContaining('9 từ'), findsOneWidget);
   });
 
   testWidgets('không ghi được thì báo trong bảng, sửa được thì tự lưu', (

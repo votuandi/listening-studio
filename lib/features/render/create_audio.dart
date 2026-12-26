@@ -8,6 +8,7 @@ import '../../app/router.dart';
 import '../../core/device/notification_permission.dart';
 import '../../core/models/voice_pack_status.dart';
 import '../../core/render/render_queue.dart';
+import '../../data/providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_toast.dart';
 
@@ -20,21 +21,28 @@ Future<void> createAudio(
   required Future<bool> Function() save,
 }) async {
   final l10n = AppLocalizations.of(context);
-  if (ref.read(activeVoicePackProvider) == null) {
-    return showAppToast(
-      context,
-      l10n.renderFailedNoVoice,
-      action: (
-        label: l10n.voicePackMissingAction,
-        onPressed: () => context.push(AppRoutes.voicePacks),
-      ),
-    );
-  }
   FocusManager.instance.primaryFocus?.unfocus();
   final isSaved = await save();
   // Bấm hai lần trong lúc chờ lưu thì lần đầu đã mở màn tiến trình.
   if (!context.mounted || isRenderScreenShowing(projectId)) return;
   if (!isSaved) return showAppToast(context, l10n.editorNotSaved);
+  if (ref.read(activeVoicePackProvider) == null) {
+    // Chỉ đổi khoảng nghỉ thì không cần gói giọng nào.
+    final pack = await ref
+        .read(projectAudioRepositoryProvider)
+        .findPackForMix(projectId);
+    if (!context.mounted || isRenderScreenShowing(projectId)) return;
+    if (pack == null) {
+      return showAppToast(
+        context,
+        l10n.renderFailedNoVoice,
+        action: (
+          label: l10n.voicePackMissingAction,
+          onPressed: () => context.push(AppRoutes.voicePacks),
+        ),
+      );
+    }
+  }
   ref.read(renderQueueProvider.notifier).start(projectId);
   openRenderScreen(ref.read(routerProvider), projectId);
   // Từ chối thì bài vẫn được tạo, chỉ không có thông báo.
