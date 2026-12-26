@@ -1726,7 +1726,7 @@ class AppLocalizationsVi extends AppLocalizations {
       'Lệch tối đa 0.15x so với tốc độ đọc của bài.';
 
   @override
-  String get lessonSpeedCommon => 'Theo tốc độ của bài';
+  String get lessonSpeedCommon => 'Tốc độ chung';
 
   @override
   String lessonSpeedSlower(String speed) {

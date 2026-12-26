@@ -2793,7 +2793,7 @@ abstract class AppLocalizations {
   /// Nhân vật không có tốc độ riêng
   ///
   /// In vi, this message translates to:
-  /// **'Theo tốc độ của bài'**
+  /// **'Tốc độ chung'**
   String get lessonSpeedCommon;
 
   /// Nhân vật đọc chậm hơn tốc độ chung

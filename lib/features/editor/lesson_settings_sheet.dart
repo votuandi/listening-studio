@@ -104,6 +104,7 @@ class _LessonSettingsState extends ConsumerState<_LessonSettings> {
   @override
   void initState() {
     super.initState();
+    widget.autosave.addListener(_showSaving);
     // Hệ điều hành có thể dừng app bất cứ lúc nào sau khi rời màn hình.
     _lifecycle = AppLifecycleListener(
       onStateChange: (state) {
@@ -116,9 +117,12 @@ class _LessonSettingsState extends ConsumerState<_LessonSettings> {
 
   @override
   void dispose() {
+    widget.autosave.removeListener(_showSaving);
     _lifecycle.dispose();
     super.dispose();
   }
+
+  void _showSaving() => setState(() {});
 
   void _change(LessonTuning tuning) {
     if (tuning == _tuning) return;
@@ -159,12 +163,8 @@ class _LessonSettingsState extends ConsumerState<_LessonSettings> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.md,
       children: [
-        ListenableBuilder(
-          listenable: widget.autosave,
-          builder: (_, _) => widget.autosave.status == AutosaveStatus.failed
-              ? WarningBox(l10n.lessonSettingsNotSaved)
-              : const SizedBox.shrink(),
-        ),
+        if (widget.autosave.status == AutosaveStatus.failed)
+          WarningBox(l10n.lessonSettingsNotSaved),
         Wrap(
           spacing: AppSpacing.xs,
           runSpacing: AppSpacing.xxs,
@@ -380,6 +380,9 @@ class _LabeledSlider extends StatelessWidget {
       color: theme.colorScheme.onSurfaceVariant,
     );
     // Tính lại theo nấc để không giữ phần lẻ của vị trí ngón tay.
+    // 0.70x thành 0.7x, 2.0 s thành 2 s.
+    String short(int value) =>
+        format(value).replaceFirst(RegExp(r'\.?0+(?=\D*$)'), '');
     int snap(double value) => (value / step).round() * step;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -415,8 +418,8 @@ class _LabeledSlider extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(format(min), style: ends),
-              Text(format(max), style: ends),
+              Text(short(min), style: ends),
+              Text(short(max), style: ends),
             ],
           ),
         ),
@@ -447,62 +450,69 @@ class _CharacterSpeed extends StatelessWidget {
     final theme = Theme.of(context);
     final offset = speed - settings.speed;
     final difference = speedText(offset.abs());
-    // Chữ to hoặc tên dài thì hai nút xuống dòng dưới.
-    return Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: AppSpacing.xs,
+    final person = Row(
+      spacing: AppSpacing.sm,
       children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: AppSpacing.sm,
-          children: [
-            CharacterAvatar(name: name, colorIndex: colorIndex),
-            Flexible(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(name, style: theme.textTheme.labelMedium),
-                  Text(
-                    offset == 0
-                        ? l10n.lessonSpeedCommon
-                        : offset < 0
-                        ? l10n.lessonSpeedSlower(difference)
-                        : l10n.lessonSpeedFaster(difference),
-                    style: theme.textTheme.bodySmall!.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
+        CharacterAvatar(name: name, colorIndex: colorIndex),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(name, style: theme.textTheme.labelMedium),
+              Text(
+                offset == 0
+                    ? l10n.lessonSpeedCommon
+                    : offset < 0
+                    ? l10n.lessonSpeedSlower(difference)
+                    : l10n.lessonSpeedFaster(difference),
+                style: theme.textTheme.bodySmall!.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
-            ),
-          ],
-        ),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: AppSpacing.xs,
-          children: [
-            IconButton.outlined(
-              onPressed: speed > settings.slowest
-                  ? () => onChanged(speed - speedStep)
-                  : null,
-              tooltip: l10n.lessonSlowDown(name),
-              icon: const Icon(Icons.remove),
-            ),
-            Text(
-              l10n.lessonSpeedValue(speedText(speed)),
-              style: theme.textTheme.labelLarge,
-            ),
-            IconButton.filled(
-              onPressed: speed < settings.fastest
-                  ? () => onChanged(speed + speedStep)
-                  : null,
-              tooltip: l10n.lessonSpeedUp(name),
-              icon: const Icon(Icons.add),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
+    );
+    final buttons = Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: AppSpacing.xs,
+      children: [
+        IconButton.outlined(
+          onPressed: speed > settings.slowest
+              ? () => onChanged(speed - speedStep)
+              : null,
+          tooltip: l10n.lessonSlowDown(name),
+          icon: const Icon(Icons.remove),
+        ),
+        Text(
+          l10n.lessonSpeedValue(speedText(speed)),
+          style: theme.textTheme.labelLarge,
+        ),
+        IconButton.filled(
+          onPressed: speed < settings.fastest
+              ? () => onChanged(speed + speedStep)
+              : null,
+          tooltip: l10n.lessonSpeedUp(name),
+          icon: const Icon(Icons.add),
+        ),
+      ],
+    );
+    // Màn hẹp hoặc chữ to thì hai nút xuống dòng dưới.
+    final width = MediaQuery.textScalerOf(context).scale(290);
+    return LayoutBuilder(
+      builder: (context, constraints) => constraints.maxWidth < width
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [person, buttons],
+            )
+          : Row(
+              spacing: AppSpacing.xs,
+              children: [
+                Expanded(child: person),
+                buttons,
+              ],
+            ),
     );
   }
 }

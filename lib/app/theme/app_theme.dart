@@ -319,13 +319,49 @@ abstract final class AppTheme {
       sliderTheme: SliderThemeData(
         trackHeight: 10,
         inactiveTrackColor: scheme.surfaceContainerHigh,
-        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 14),
+        thumbShape: _RingThumbShape(scheme.surfaceContainerLowest),
         // Bước nhỏ: chấm của từng nấc chỉ làm rối thanh trượt.
         tickMarkShape: SliderTickMarkShape.noTickMark,
         showValueIndicator: ShowValueIndicator.never,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+        // Chiều cao đủ 48 dp để chạm.
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: (48 - 2 * _RingThumbShape.radius) / 2,
+        ),
       ),
       dividerTheme: DividerThemeData(color: palette.line, space: 1),
     );
   }
+}
+
+/// Núm thanh trượt nền trắng, viền theo màu của thanh, mockup B04.
+class _RingThumbShape extends SliderComponentShape {
+  const _RingThumbShape(this.fill);
+
+  final Color fill;
+
+  static const radius = 14.0;
+  static const _ring = 3.0;
+
+  @override
+  Size getPreferredSize(bool isEnabled, bool isDiscrete) =>
+      const Size.fromRadius(radius);
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset center, {
+    required Animation<double> activationAnimation,
+    required Animation<double> enableAnimation,
+    required bool isDiscrete,
+    required TextPainter labelPainter,
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required TextDirection textDirection,
+    required double value,
+    required double textScaleFactor,
+    required Size sizeWithOverflow,
+  }) => context.canvas
+    ..drawCircle(center, radius, Paint()..color = sliderTheme.thumbColor!)
+    ..drawCircle(center, radius - _ring, Paint()..color = fill);
 }

@@ -901,7 +901,7 @@
   "@lessonCharacterSpeeds": {"description": "Đầu mục tốc độ của nhân vật"},
   "lessonCharacterSpeedsHint": "Lệch tối đa 0.15x so với tốc độ đọc của bài.",
   "@lessonCharacterSpeedsHint": {"description": "Giải thích giới hạn tốc độ của nhân vật"},
-  "lessonSpeedCommon": "Theo tốc độ của bài",
+  "lessonSpeedCommon": "Tốc độ chung",
   "@lessonSpeedCommon": {"description": "Nhân vật không có tốc độ riêng"},
   "lessonSpeedSlower": "Chậm hơn {speed}x",
   "@lessonSpeedSlower": {"description": "Nhân vật đọc chậm hơn tốc độ chung", "placeholders": {"speed": {"type": "String"}}},

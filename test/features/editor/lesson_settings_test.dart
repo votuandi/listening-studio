@@ -257,7 +257,7 @@ void main() {
     expect(staleTurns(tester), [false, false, false]);
     await openSheet(tester);
     expect(find.text('Âm thanh đã tạo vẫn khớp'), findsOneWidget);
-    expect(find.text('Theo tốc độ của bài'), findsNWidgets(2));
+    expect(find.text('Tốc độ chung'), findsNWidgets(2));
     final faster = find.byTooltip('Cho Guest đọc nhanh lên');
     final slower = find.byTooltip('Cho Guest đọc chậm lại');
     bool enabled(Finder finder) =>
@@ -274,7 +274,7 @@ void main() {
     expect(enabled(slower), isFalse);
     expect(find.text('0.85x'), findsOneWidget);
     expect(find.text('Chậm hơn 0.15x'), findsOneWidget);
-    expect(find.text('Theo tốc độ của bài'), findsOneWidget);
+    expect(find.text('Tốc độ chung'), findsOneWidget);
     expect(find.text('Cần tạo lại âm thanh'), findsOneWidget);
 
     // Tốc độ chung đổi thì độ lệch đi theo.
