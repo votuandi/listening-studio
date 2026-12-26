@@ -1,6 +1,10 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:listening_studio/core/import/dialogue_import.dart';
+import 'package:listening_studio/core/import/import_file.dart';
+import 'package:listening_studio/core/import/import_io.dart';
+import 'package:listening_studio/core/import/passage_import.dart';
 import 'package:listening_studio/data/database.dart';
 import 'package:listening_studio/data/providers.dart';
 import 'package:listening_studio/data/repositories/character_repository.dart';
@@ -12,6 +16,7 @@ import 'package:listening_studio/features/library/library_controller.dart';
 import 'package:listening_studio/features/library/project_card.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/import_files.dart';
 import '../../support/layout_checks.dart';
 import '../../support/pump_app.dart';
 import '../../support/test_database.dart';
@@ -81,9 +86,15 @@ void main() {
 
     await tap(tester, find.text('Tạo bài nghe đầu tiên'));
     expect(option('Đoạn văn'), findsOneWidget);
-    expect(option('Một người đọc từ đầu đến cuối'), findsOneWidget);
+    expect(
+      option('Một người đọc. Gõ tay hoặc import .txt, .docx'),
+      findsOneWidget,
+    );
     expect(option('Hội thoại'), findsOneWidget);
-    expect(option('2–4 nhân vật nói chuyện với nhau'), findsOneWidget);
+    expect(
+      option('2–4 nhân vật. Thêm từng lượt hoặc import Excel'),
+      findsOneWidget,
+    );
 
     await tap(tester, option('Đoạn văn'));
     expect(find.text('Soạn đoạn văn'), findsOneWidget);
@@ -110,6 +121,79 @@ void main() {
     expect(find.text('Chưa tạo audio'), findsOneWidget);
     expect(find.text('Sửa vừa xong'), findsOneWidget);
     expect(find.text('1 bài nghe'), findsOneWidget);
+  });
+
+  Future<void> openWithFile(WidgetTester tester, PickImportFile pick) async {
+    await pumpApp(
+      tester,
+      databaseOverrides: [appDatabaseProvider.overrideWithValue(db)],
+      overrides: [
+        pickPassageFileProvider.overrideWithValue(
+          () async => writeImportFile('My name is Tom.', name: 'Unit 5.txt'),
+        ),
+        pickDialogueFileProvider.overrideWithValue(pick),
+      ],
+    );
+    addTearDown(db.close);
+    await settle(tester);
+  }
+
+  testWidgets('bắt đầu từ file .docx / .txt: mở đoạn văn mới có sẵn chữ', (
+    tester,
+  ) async {
+    await openWithFile(tester, () async => null);
+    await tap(tester, find.text('Tạo bài nghe đầu tiên'));
+    expect(option('hoặc bắt đầu từ file'), findsOneWidget);
+    await tester.tap(option('.docx / .txt'));
+    await waitForImport(tester, find.text('Soạn đoạn văn'));
+    await settle(tester);
+    expect(input(tester, bodyInput).controller.text, 'My name is Tom.');
+    await tap(tester, find.byType(BackButton));
+    expect(titles(tester), ['Unit 5']);
+  });
+
+  testWidgets(
+    'bắt đầu từ file .xlsx / .csv: xem trước, huỷ thì không tạo bài',
+    (tester) async {
+      await openWithFile(
+        tester,
+        () async => writeImportFile('Tom,Hi.\nAnn,Bye.', name: 'Unit 6.csv'),
+      );
+      final preview = find.text('Xem trước import');
+      Future<void> start() async {
+        await tap(tester, find.text('Tạo bài nghe đầu tiên'));
+        await tester.tap(option('.xlsx / .csv'));
+        await waitForImport(tester, preview);
+        await settle(tester);
+      }
+
+      await start();
+      await tap(tester, find.text('Huỷ'));
+      expect(preview, findsNothing);
+      expect(find.text('Chưa có bài nghe nào'), findsOneWidget);
+
+      await start();
+      await tap(tester, find.text('Import 2 lượt'));
+      expect(find.text('Soạn hội thoại'), findsOneWidget);
+      await tap(tester, find.byType(BackButton));
+      expect(titles(tester), ['Unit 6']);
+      expect(find.text('Hội thoại · 2 nhân vật · ~0:00'), findsOneWidget);
+    },
+  );
+
+  testWidgets('bắt đầu từ file: huỷ chọn thì thôi, file hỏng thì báo lỗi', (
+    tester,
+  ) async {
+    ImportFile? file;
+    await openWithFile(tester, () async => file);
+    await tap(tester, find.text('Tạo bài nghe đầu tiên'));
+    await tap(tester, option('.xlsx / .csv'));
+    expect(find.byType(SnackBar), findsNothing);
+    file = writeImportFile('PK', name: 'a.xlsx');
+    await tap(tester, find.text('Tạo bài nghe đầu tiên'));
+    await tester.tap(option('.xlsx / .csv'));
+    await waitForImport(tester, find.text('Không đọc được file này'));
+    expect(find.text('Chưa có bài nghe nào'), findsOneWidget);
   });
 
   testWidgets('tạo hội thoại bằng nút ＋, bỏ bộ lọc đang che thẻ mới', (

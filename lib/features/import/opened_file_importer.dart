@@ -4,16 +4,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/router.dart';
+import '../../core/import/dialogue_import.dart';
 import '../../core/import/import_file.dart';
 import '../../core/import/opened_files.dart';
-import '../../core/import/passage_import.dart';
 import '../../data/providers.dart';
 import '../../domain/project.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_toast.dart';
 import 'import_messages.dart';
+import 'new_project_import.dart';
 
-/// Tạo bài đoạn văn mới từ mỗi tệp được mở bằng app từ app khác, dù giáo viên
+/// Tạo bài mới từ mỗi tệp được mở bằng app từ app khác, dù giáo viên
 /// đang ở màn nào.
 class OpenedFileImporter extends ConsumerStatefulWidget {
   const OpenedFileImporter({required this.child, super.key});
@@ -44,19 +45,29 @@ class _OpenedFileImporterState extends ConsumerState<OpenedFileImporter> {
     super.dispose();
   }
 
+  /// Widget này bọc ngoài Navigator, còn hộp thoại và màn xem trước cần context
+  /// ở trong.
+  BuildContext? get _navigator {
+    final context = ref
+        .read(routerProvider)
+        .routerDelegate
+        .navigatorKey
+        .currentContext;
+    return context != null && context.mounted ? context : null;
+  }
+
   Future<void> _import(ImportFile file) async {
-    final passage = await readPassageFile(file);
-    if (!mounted) return;
-    final project = await ref
-        .read(segmentRepositoryProvider)
-        .createPassage(
-          title: file.title.isEmpty
-              ? AppLocalizations.of(context).projectTypePassage
-              : file.title,
-          accent: Accent.us,
-          text: passage.text,
-        );
-    if (!mounted) return;
+    final isDialogue = await isDialogueFile(file);
+    final navigator = _navigator;
+    if (!mounted || navigator == null || !navigator.mounted) return;
+    final project = await importNewProject(
+      navigator,
+      ref.read(segmentRepositoryProvider),
+      file,
+      type: isDialogue ? ProjectType.dialogue : ProjectType.passage,
+      source: ImportSource.openedFile,
+    );
+    if (project == null || !mounted) return;
     unawaited(ref.read(routerProvider).push(AppRoutes.editor(project.id)));
   }
 
@@ -69,12 +80,7 @@ class _OpenedFileImporterState extends ConsumerState<OpenedFileImporter> {
       await action();
     } on ImportException catch (error) {
       logImportError(ImportSource.openedFile, error);
-      // Widget này bọc ngoài Navigator, còn hộp thoại cần context ở trong.
-      final navigator = ref
-          .read(routerProvider)
-          .routerDelegate
-          .navigatorKey
-          .currentContext;
+      final navigator = _navigator;
       if (navigator != null && navigator.mounted) {
         showImportFailure(navigator, error);
       }

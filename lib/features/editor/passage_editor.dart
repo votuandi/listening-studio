@@ -14,6 +14,7 @@ import '../../domain/project.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_toast.dart';
 import '../../ui/confirm_dialog.dart';
+import '../../ui/warning_box.dart';
 import '../import/import_messages.dart';
 import 'autosave.dart';
 import 'editor_parts.dart';
@@ -234,7 +235,7 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
                 wordCount: _passage.wordCount,
               ),
               if (_passage.isTooLong)
-                EditorWarning(tooLongMessage(l10n, _passage.wordCount)),
+                WarningBox(tooLongMessage(l10n, _passage.wordCount)),
             ],
           ),
         ),

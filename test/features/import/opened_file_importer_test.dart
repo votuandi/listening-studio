@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:listening_studio/core/import/import_file.dart';
+import 'package:listening_studio/core/import/import_io.dart';
 import 'package:listening_studio/core/import/opened_files.dart';
-import 'package:listening_studio/core/import/passage_import.dart';
 import 'package:listening_studio/data/database.dart';
 import 'package:listening_studio/data/providers.dart';
 import 'package:listening_studio/domain/project.dart';
@@ -179,6 +179,64 @@ void main() {
     expect(await projects(tester), hasLength(1));
   });
 
+  testWidgets('mở .xlsx, .csv: qua màn xem trước rồi mới tạo hội thoại', (
+    tester,
+  ) async {
+    await open(tester);
+    final preview = find.text('Xem trước import');
+    opened.add(copyImportFixture('excel_hotel.xlsx'));
+    await waitForImport(tester, preview);
+    await settle(tester);
+    expect(await projects(tester), isEmpty);
+    await tester.tap(find.text('Huỷ'));
+    await settle(tester);
+    expect(preview, findsNothing);
+    expect(await projects(tester), isEmpty);
+
+    opened.add(copyImportFixture('excel_hotel.xlsx'));
+    await waitForImport(tester, preview);
+    await settle(tester);
+    await tester.tap(find.text('Import 24 lượt'));
+    await settle(tester);
+    expect(find.text('Soạn hội thoại'), findsOneWidget);
+    expect(fields(tester).first, 'excel_hotel');
+    expect(find.text('24 lượt'), findsOneWidget);
+    final project = (await projects(tester)).single;
+    expect(
+      (project.title, project.type),
+      ('excel_hotel', ProjectType.dialogue),
+    );
+
+    // Đang soạn bài khác: bài đó không đổi.
+    opened.add(writeImportFile('Tom;Hi, all.', name: 'Unit 6.csv'));
+    await waitForImport(tester, preview);
+    await settle(tester);
+    await tester.tap(find.text('Import 1 lượt'));
+    await settle(tester);
+    expect(find.text('1 lượt'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await settle(tester);
+    expect(find.text('24 lượt'), findsOneWidget);
+  });
+
+  testWidgets('không lưu được hội thoại mới: ở lại màn xem trước, log không có '
+      'nội dung', (tester) async {
+    await open(tester);
+    await runDb(tester, () => db.customStatement('DROP TABLE segments'));
+    opened.add(writeImportFile('Bí mật,Hi.', name: 'de-thi.csv'));
+    final submit = find.text('Import 1 lượt');
+    await waitForImport(tester, submit);
+    await settle(tester);
+    final log = await captureLog(() async {
+      await tester.tap(submit);
+      await waitForImport(tester, find.byType(SnackBar));
+    });
+    expect(log, ['Import failed (openedFile): SqliteException']);
+    await settle(tester);
+    expect(submit, findsOneWidget);
+    expect(await projects(tester), isEmpty);
+  });
+
   testWidgets('không lưu được bài mới: báo lỗi, log không có nội dung', (
     tester,
   ) async {
@@ -200,7 +258,7 @@ void main() {
     final queue = <ImportFile?>[writeImportFile('A.', name: 'a.txt')];
     messenger.setMockMethodCallHandler(channel, (call) async {
       expect(call.method, 'take');
-      expect(call.arguments, maxDocxBytes);
+      expect(call.arguments, maxOfficeFileBytes);
       if (queue.isEmpty) return null;
       final file = queue.removeAt(0);
       if (file == null) throw PlatformException(code: 'unreadable');

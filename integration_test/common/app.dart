@@ -6,7 +6,9 @@ import 'package:integration_test/integration_test.dart';
 import 'package:listening_studio/app/app.dart';
 import 'package:listening_studio/app/ui_preferences.dart';
 import 'package:listening_studio/core/device/notification_permission.dart';
+import 'package:listening_studio/core/import/dialogue_import.dart';
 import 'package:listening_studio/core/import/import_file.dart';
+import 'package:listening_studio/core/import/import_io.dart';
 import 'package:listening_studio/core/import/opened_files.dart';
 import 'package:listening_studio/core/import/passage_import.dart';
 import 'package:listening_studio/core/models/model_manifest.dart';
@@ -47,6 +49,7 @@ Future<void> openApp(
   ResolveTtsBackend? ttsBackends,
   LoadModelManifest? loadManifest,
   PickImportFile? pickFile,
+  PickImportFile? pickDialogueFile,
   Stream<ImportFile>? openedFiles,
 }) async {
   await tester.pumpWidget(const SizedBox.shrink());
@@ -64,6 +67,8 @@ Future<void> openApp(
           loadModelManifestProvider.overrideWithValue(loadManifest),
         if (pickFile != null)
           pickPassageFileProvider.overrideWithValue(pickFile),
+        if (pickDialogueFile != null)
+          pickDialogueFileProvider.overrideWithValue(pickDialogueFile),
         if (openedFiles != null)
           openedFilesProvider.overrideWithValue(openedFiles),
         // Hộp thoại của hệ điều hành che app và test không bấm được.

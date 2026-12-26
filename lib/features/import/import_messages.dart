@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/import/import_file.dart';
+import '../../core/import/sheet_builder.dart';
 import '../../domain/passage.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_toast.dart';
@@ -20,6 +21,8 @@ void showImportFailure(BuildContext context, ImportException error) {
       toast(l10n.importTooLarge(error.maxMegabytes!));
     case ImportFailure.tooLong:
       toast(l10n.importTooLong(error.wordCount!, maxPassageWords));
+    case ImportFailure.tooManyRows:
+      toast(l10n.importTooManyRows(maxSheetRows));
     case ImportFailure.empty:
       toast(l10n.importEmpty);
     case ImportFailure.unreadable:
