@@ -59,6 +59,8 @@ class OpenedFiles(private val context: Context, messenger: BinaryMessenger) {
                 else -> result.notImplemented()
             }
         }
+        // Màn hình mở lại trên engine cũ thì Dart không tự hỏi lần nữa.
+        if (pending.isNotEmpty()) channel.invokeMethod("opened", null)
     }
 
     fun close() {

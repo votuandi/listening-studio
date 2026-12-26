@@ -117,6 +117,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     context.push(AppRoutes.editor(project.id, isNew: isNew));
   }
 
+  void _play(Project project) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    context.push(AppRoutes.player(project.id));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -211,6 +216,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       summary: summary,
                       now: now,
                       onTap: () => _open(summary.project),
+                      onPlay: () => _play(summary.project),
                     ),
                   );
                 },

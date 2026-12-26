@@ -1,7 +1,9 @@
 package com.listeningstudio.app
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import com.ryanheise.audioservice.AudioServicePlugin
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -9,6 +11,13 @@ import java.io.File
 
 class MainActivity : FlutterActivity() {
     private var openedFiles: OpenedFiles? = null
+
+    /**
+     * Dịch vụ phát bài nghe (audio_service) phải dùng chung engine với màn hình. Engine đóng cùng
+     * dịch vụ, sau khi màn hình đóng.
+     */
+    override fun provideFlutterEngine(context: Context): FlutterEngine =
+        AudioServicePlugin.getFlutterEngine(context)
 
     /** share_plus mở share sheet qua đây. */
     override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {

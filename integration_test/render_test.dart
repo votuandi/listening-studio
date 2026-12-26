@@ -74,7 +74,7 @@ void main() {
 
       Future<void> create() async {
         await tap(tester, find.text('Tạo âm thanh'));
-        await waitFor(tester, find.text('Nghe bài'));
+        await waitFor(tester, find.text('TRANSCRIPT'));
       }
 
       await tap(tester, find.text('Hotel booking'));
@@ -119,9 +119,9 @@ void main() {
         end = sentence.endSample;
       }
       expect(end, timeline.sampleCount);
-      await tap(tester, find.text('Nghe bài'));
-      await waitFor(tester, find.text('Tạm dừng'));
-      await tap(tester, find.text('Tạm dừng'));
+      // Tạo xong thì tự phát.
+      await tap(tester, find.byTooltip('Tạm dừng'));
+      await waitFor(tester, find.byTooltip('Phát'));
       expect(await cached(tester), 4);
 
       await tap(tester, find.byType(BackButton));

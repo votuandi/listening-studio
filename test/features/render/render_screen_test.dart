@@ -60,7 +60,12 @@ void main() {
         sampleCount: 24000,
         unknownWords: ['Nguyen'],
       );
-    lesson = (wavPath: '/a.wav', timeline: timeline.build());
+    lesson = (
+      directory: 'a',
+      wavPath: '/a.wav',
+      timeline: timeline.build(),
+      position: Duration.zero,
+    );
     asked = 0;
   });
 
@@ -101,7 +106,8 @@ void main() {
       overrides: [
         renderQueueProvider.overrideWith(() => queue),
         lessonPlayerProvider.overrideWithValue(player),
-        lessonProvider.overrideWith((ref, id) async => lesson),
+        lessonProvider.overrideWith((ref, id) => Stream.value(lesson)),
+        lessonPeaksProvider.overrideWith((ref, path) async => const []),
       ],
     );
     unawaited(
@@ -113,6 +119,7 @@ void main() {
 
   final create = find.text('Tạo âm thanh');
   final stopButton = find.text('Dừng tạo');
+  final onPlayer = find.text('TRANSCRIPT');
   final onRenderScreen = find.text('Đang tạo bài nghe');
 
   Future<void> tap(WidgetTester tester, Finder finder) async {
@@ -190,17 +197,12 @@ void main() {
     await tap(tester, stopButton);
     await put(tester, const RenderDone('Hotel booking'));
     expect(find.text('Dừng tạo bài nghe?'), findsNothing);
-    expect(find.text('Bài nghe'), findsOneWidget);
-    expect(find.text('Dài 1:02'), findsOneWidget);
+    expect(onPlayer, findsOneWidget);
+    expect(find.text('2 nhân vật · 1:02'), findsOneWidget);
     expect(find.textContaining('Câu 2: Nguyen'), findsOneWidget);
-
-    await tap(tester, find.text('Nghe bài'));
-    expect(player.calls, ['play /a.wav']);
-    await tap(tester, find.text('Tạm dừng'));
-    expect(find.text('Nghe bài'), findsOneWidget);
-    player.broken = true;
-    await tap(tester, find.text('Nghe bài'));
-    expect(find.textContaining('Không phát được'), findsOneWidget);
+    // Tự phát ngay khi mở.
+    expect(player.calls, ['load /a.wav 0 1.0x', 'play']);
+    expect(find.byTooltip('Tạm dừng'), findsOneWidget);
     await tap(tester, find.byType(BackButton));
     expect(create, findsOneWidget);
   });
@@ -248,7 +250,7 @@ void main() {
     await put(tester, const RenderDone('Hotel booking'));
     expect(find.text('Đã tạo xong: Hotel booking'), findsOneWidget);
     await tap(tester, find.text('Mở'));
-    expect(find.text('Nghe bài'), findsOneWidget);
+    expect(onPlayer, findsOneWidget);
   });
 
   testWidgets(
@@ -324,10 +326,7 @@ void main() {
         await tap(tester, find.byType(BackButton));
         expect(tester.takeException(), isNull);
         expect(stopButton, findsNothing);
-        expect(
-          find.text('Nghe bài'),
-          status is RenderDone ? findsOneWidget : findsNothing,
-        );
+        expect(onPlayer, status is RenderDone ? findsOneWidget : findsNothing);
         expect(
           find.text('Chưa tạo được bài nghe'),
           status is RenderFailed ? findsOneWidget : findsNothing,
@@ -352,7 +351,7 @@ void main() {
       // Đang xem đúng bài thì không cần thông báo nữa.
       expect(find.byType(SnackBar), findsNothing);
       expect(switch (status) {
-        RenderDone() => find.text('Nghe bài'),
+        RenderDone() => onPlayer,
         RenderFailed() => find.text('Chưa tạo được bài nghe'),
         _ => create,
       }, findsOneWidget);
@@ -379,7 +378,7 @@ void main() {
       await tap(tester, find.text(answer));
       expect(tester.takeException(), isNull);
       expect(find.text('Dừng tạo bài nghe?'), findsNothing);
-      expect(find.text('Nghe bài'), findsOneWidget);
+      expect(onPlayer, findsOneWidget);
     });
   }
 
@@ -392,12 +391,12 @@ void main() {
     await settle(tester);
     await put(tester, const RenderDone('Hotel booking'));
     await tap(tester, find.text('Mở'));
-    expect(find.text('Nghe bài'), findsOneWidget);
+    expect(onPlayer, findsOneWidget);
     await tap(tester, find.byType(BackButton));
-    expect(find.text('Nghe bài'), findsOneWidget);
+    expect(onPlayer, findsOneWidget);
     await tap(tester, find.byType(BackButton));
     expect(tester.takeException(), isNull);
-    expect(find.text('Nghe bài'), findsNothing);
+    expect(onPlayer, findsNothing);
     expect(create, findsOneWidget);
   });
 
@@ -413,7 +412,7 @@ void main() {
     await tap(tester, find.text('Xem'));
     expect(find.text('Chưa tạo được bài nghe'), findsOneWidget);
     await tap(tester, find.byType(BackButton));
-    expect(find.text('Nghe bài'), findsOneWidget);
+    expect(onPlayer, findsOneWidget);
   });
 
   testWidgets('câu lỗi: báo số câu, lượt và nội dung; thử lại được', (

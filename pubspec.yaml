@@ -13,6 +13,8 @@ workspace:
 dependencies:
   archive: ^4.8.0
   audio_mix: ^0.1.0
+  audio_service: ^0.18.19
+  audio_session: ^0.2.4
   background_downloader: ^9.8.1
   characters: ^1.4.1
   connectivity_plus: ^7.3.2

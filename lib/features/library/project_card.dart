@@ -21,12 +21,16 @@ class ProjectCard extends StatelessWidget {
     required this.summary,
     required this.now,
     required this.onTap,
+    required this.onPlay,
     super.key,
   });
 
   final ProjectSummary summary;
   final DateTime now;
   final VoidCallback onTap;
+
+  /// Nghe bài. Nút chỉ có khi bài đã có âm thanh, kể cả bản cần tạo lại.
+  final VoidCallback onPlay;
 
   @override
   Widget build(BuildContext context) {
@@ -95,6 +99,18 @@ class ProjectCard extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (summary.audioStatus != AudioStatus.notCreated)
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(AppRadius.small),
+                      boxShadow: AppElevation.of(context).buttonPrimary,
+                    ),
+                    child: IconButton.filled(
+                      onPressed: onPlay,
+                      tooltip: l10n.libraryPlay(project.title),
+                      icon: const Icon(Icons.play_arrow),
+                    ),
+                  ),
               ],
             ),
           ),

@@ -433,6 +433,7 @@ void main() {
   testWidgets('trạng thái audio có nhãn riêng', (tester) async {
     final project = await add(tester, 'Hotel');
     await runDb(tester, db.close);
+    final played = <AudioStatus>[];
     for (final (status, label) in [
       (AudioStatus.notCreated, 'Chưa tạo audio'),
       (AudioStatus.ready, 'Đã tạo'),
@@ -449,10 +450,15 @@ void main() {
           ),
           now: DateTime.now(),
           onTap: () {},
+          onPlay: () => played.add(status),
         ),
       );
       expect(find.text(label), findsOneWidget);
+      final play = find.byTooltip('Nghe Hotel');
+      if (play.evaluate().isNotEmpty) await tester.tap(play);
     }
+    // Bản cần tạo lại vẫn nghe được.
+    expect(played, [AudioStatus.ready, AudioStatus.stale]);
   });
 
   for (final brightness in Brightness.values) {
