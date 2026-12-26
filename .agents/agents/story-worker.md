@@ -61,7 +61,7 @@ python3 scripts/agents/workflow.py run-check --id unit --cmd "fvm flutter test -
 python3 scripts/agents/workflow.py evidence-patch --dir $W --phase review
 ```
 
-- Lệnh cho từng id (`invariants`, `audio-vectors`, `widget`, `android-build`, `android-integration`) nằm trong `docs/agents/verification.md`. Chạy đúng các id trong mục `run` của `plan`. Các check được gieo sẵn trạng thái hoãn là những check chính sách cho phép hoãn; không thêm hoãn bằng tay.
+- Lệnh cho từng id (`unit`, `invariants`, `audio-vectors`, `android-build`, `android-integration`) nằm trong `docs/agents/verification.md`. Chạy đúng các id trong mục `run` của `plan`. Các check được gieo sẵn trạng thái hoãn là những check chính sách cho phép hoãn; không thêm hoãn bằng tay.
 - Một check thất bại: đọc phần đuôi log helper in ra, mở log đầy đủ chỉ khi phần đuôi không đủ, sửa, commit, chạy lại check đó. Commit mới làm kết quả cũ hết hiệu lực; helper tự xóa và bạn chạy lại các check bị ảnh hưởng.
 - Không có `fvm` thì dùng `flutter`/`dart` trên PATH đúng phiên bản trong `.fvmrc`, ghi điều đó vào `notes`.
 - Thiếu Mac hoặc Xcode mà flatform có iOS: chạy `plan` với `--missing-ios-host`.

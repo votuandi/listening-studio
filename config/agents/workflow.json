@@ -49,7 +49,6 @@
           "analyze",
           "format",
           "unit",
-          "widget",
           "android-build",
           "android-integration",
           "ios-runtime",
@@ -121,10 +120,6 @@
         "platform": "host"
       },
       "audio-vectors": {
-        "gate": "development",
-        "platform": "host"
-      },
-      "widget": {
         "gate": "development",
         "platform": "host"
       },

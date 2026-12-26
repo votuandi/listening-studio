@@ -161,7 +161,7 @@ Kiểm chéo giữa client: một client viết, client khác review, mỗi bên
 
 | Vén Khéo (Expo) | Listening Studio (Flutter) |
 | --- | --- |
-| `typecheck`, `lint`, `component`, `fixtures` | `analyze`, `format`, `widget`, `invariants` (property test TextPrep và mixer), `audio-vectors` (vector chuẩn hoá, khoá cache, ghép, timeline, encoder) |
+| `typecheck`, `lint`, `component`, `fixtures` | `analyze`, `format`, `unit` (gồm widget test), `invariants` (property test TextPrep và mixer), `audio-vectors` (vector chuẩn hoá, khoá cache, ghép, timeline, encoder) |
 | Skill `expo-*`, `eas-app-stores`, `react-native-*` | Skill chính thức `flutter-*`, `dart-*` của `flutter/agent-plugins` |
 | `android-maestro` (Maestro, cổng phát hành) | `android-integration` (`integration_test` trên máy ảo, cổng phát hành) |
 | `android.py` dùng Metro, `@expo/fingerprint`, `expo run:android` | `android.py` dùng `flutter build apk --debug`, dấu vân tay từ `pubspec.lock`, `.fvmrc`, `android/` |

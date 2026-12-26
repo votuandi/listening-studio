@@ -12,10 +12,9 @@ Danh sách check bắt buộc lấy từ `workflow.py plan` (theo phạm vi diff
 | --- | --- | --- |
 | `analyze` | `fvm flutter analyze --no-pub` (cộng `fvm dart analyze packages/text_prep packages/audio_mix` khi có) | Lỗi tĩnh, lint |
 | `format` | `fvm dart format --output=none --set-exit-if-changed lib test integration_test packages` | Mã đã format |
-| `unit` | `fvm flutter test --reporter=failures-only` rồi `fvm dart test packages/text_prep packages/audio_mix` | Toàn bộ unit và widget test |
+| `unit` | `fvm flutter test --reporter=failures-only` rồi `fvm dart test packages/text_prep packages/audio_mix` | Toàn bộ unit và widget test, gồm cả `test/features` |
 | `invariants` | `fvm dart test packages/text_prep packages/audio_mix --tags property` | Property test TextPrep và mixer trên ≥ 1.000 đầu vào có seed |
 | `audio-vectors` | `fvm dart test packages/text_prep packages/audio_mix --tags vectors` rồi `fvm flutter test test/core/render test/core/audio --reporter=failures-only` | Vector chuẩn hoá và tách câu trong `test/fixtures/text_prep/vectors.json`, khoá cache, ghép, cân bằng âm lượng, `timeline.json`, đọc lại header file sau encode |
-| `widget` | `fvm flutter test test/features --reporter=failures-only` | Màn hình: trạng thái, nhập liệu, chuỗi l10n |
 | `android-build` | `python3 scripts/agents/android.py build` | APK debug build và cài được lên máy ảo |
 | `android-integration` | `python3 scripts/agents/android.py integration` | Integration test bị ảnh hưởng chạy trên máy ảo |
 | `ios-build` | `fvm flutter build ios --debug --no-codesign` (trên Mac) | Build iOS |
