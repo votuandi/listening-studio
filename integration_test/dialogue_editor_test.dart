@@ -105,6 +105,7 @@ void main() {
       await waitFor(tester, turn(1, _second));
 
       await tester.enterText(line, 'See you to');
+      await waitFor(tester, find.text('Đang lưu…'));
       await waitFor(tester, find.text('Đã tự lưu'));
 
       await closeApp(tester);
