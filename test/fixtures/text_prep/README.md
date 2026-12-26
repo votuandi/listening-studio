@@ -16,3 +16,5 @@ Câu do agent viết theo các dạng đề IELTS, Cambridge và THPT, không ch
 - `sentences` nếu có: từng câu với `text` (chữ gốc), `parts` là các cặp [khoảng lặng trước, tính bằng mili giây; bản đọc], và `pauseAfter`.
 - `problems` nếu có: đoạn sai cú pháp và tên `TagProblem`. Không ghi nghĩa là không có lỗi nào.
 - `options` và `accent` nếu khác mặc định.
+
+`dictionary.json` là vector cho từ điển phát âm (US-29), mỗi mục gồm `input` (một câu), `dictionary` (các mục `word`, `reading`, và `matchCase` nếu phân biệt hoa thường), `parts` là bản đọc của từng phần, và `note` nếu cần.

@@ -1,3 +1,4 @@
+import 'dictionary.dart';
 import 'g2p.dart' show Accent;
 import 'normalize.dart';
 import 'split.dart';
@@ -15,6 +16,7 @@ class ScriptSentence {
     required this.display,
     required this.parts,
     this.pauseAfter = Duration.zero,
+    this._known = const {},
   });
 
   /// Chữ gốc, còn nguyên tag.
@@ -29,6 +31,21 @@ class ScriptSentence {
 
   /// Tổng `[pause N]` ở cuối câu.
   final Duration pauseAfter;
+
+  /// Các từ trong những cách đọc lấy từ từ điển phát âm, viết thường.
+  final Set<String> _known;
+
+  /// Bỏ khỏi danh sách từ lạ [words] những từ do chính giáo viên viết trong từ
+  /// điển phát âm: họ đã nghe thử và chọn cách đọc đó.
+  List<String> withoutKnown(List<String> words) => _known.isEmpty
+      ? words
+      : [
+          for (final word in words)
+            if (word.toLowerCase().replaceAll('’', "'") case final lower
+                when !_known.contains(lower) &&
+                    !_known.contains(lower.replaceFirst(_possessive, '')))
+              word,
+        ];
 
   /// Chỉ có `[pause N]`, nên không phải là một câu.
   bool get isPause => parts.isEmpty && display.isEmpty;
@@ -52,6 +69,7 @@ final _readable = RegExp(r'[\p{L}\p{N}]', unicode: true);
 final _wordEnd = RegExp(r'[\p{L}\p{N}]\p{M}*$', unicode: true);
 final _wordStart = RegExp(r'^[\p{L}\p{N}]', unicode: true);
 final _digitEnd = RegExp(r'\p{N}\p{M}*$', unicode: true);
+final _possessive = RegExp(r"'s$");
 final _digitStart = RegExp(r'^\p{N}', unicode: true);
 
 /// Có chữ nào để đọc trong [text] không: chữ hoặc số thường, hay một tag khác
@@ -73,25 +91,37 @@ bool isReadable(String text) {
 ///
 /// Quy tắc nghỉ: các `[pause N]` liền nhau cộng lại và thay cho nhịp đánh vần
 /// ở chỗ đó, không cộng thêm.
+///
+/// [dictionary] chỉ áp cho chữ thường, không áp cho chữ trong tag; cách đọc của
+/// nó được điền vào sau bước chuẩn hoá.
 ScriptSentence readSentence(
   String sentence, {
   TagOptions options = const TagOptions(),
   Accent accent = Accent.us,
-}) => _read(sentence, options, accent, explain);
+  ReadingDictionary dictionary = ReadingDictionary.empty,
+}) => _read(sentence, options, accent, explain, dictionary);
 
 /// Như [readSentence] nhưng chữ thường không được chuẩn hoá: đúng số phần và
 /// các khoảng nghỉ, nhanh hơn nhiều lần. Dùng để ước tính thời lượng.
 ScriptSentence outlineSentence(
   String sentence, {
   TagOptions options = const TagOptions(),
-}) => _read(sentence, options, Accent.us, (piece) => piece.trim());
+}) => _read(
+  sentence,
+  options,
+  Accent.us,
+  (piece) => piece.trim(),
+  ReadingDictionary.empty,
+);
 
 ScriptSentence _read(
   String sentence,
   TagOptions options,
   Accent accent,
   String Function(String piece) normalize,
+  ReadingDictionary dictionary,
 ) {
+  final words = DictionaryPass(dictionary, sentence);
   final tags = [
     for (final tag in parseTags(sentence))
       if (tag.problem == null) tag,
@@ -117,7 +147,7 @@ ScriptSentence _read(
     final piece = '$text';
     text.clear();
     if (!_readable.hasMatch(piece)) return;
-    final spoken = normalize(piece);
+    final spoken = words.reveal(normalize(piece));
     if (spoken.isNotEmpty) add(spoken);
   }
 
@@ -138,7 +168,7 @@ ScriptSentence _read(
   var end = 0;
   TagKind? previous;
   for (final tag in tags) {
-    final between = sentence.substring(end, tag.start);
+    final between = words.hide(sentence.substring(end, tag.start));
     append(between, isGlued: previous != TagKind.digits);
     end = tag.end;
     switch (tag.kind) {
@@ -159,12 +189,16 @@ ScriptSentence _read(
     }
     previous = tag.kind;
   }
-  append(sentence.substring(end), isGlued: previous != TagKind.digits);
+  append(
+    words.hide(sentence.substring(end)),
+    isGlued: previous != TagKind.digits,
+  );
   flush();
   return ScriptSentence(
     text: sentence,
     display: transcriptText(sentence).trim(),
     parts: parts,
     pauseAfter: pause,
+    known: words.knownWords,
   );
 }

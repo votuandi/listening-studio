@@ -1,0 +1,462 @@
+[
+ {
+  "input": "Mr. Nguyen lives in Hue.",
+  "dictionary": [
+   {
+    "word": "Nguyen",
+    "reading": "Win"
+   },
+   {
+    "word": "Hue",
+    "reading": "Hway"
+   }
+  ],
+  "parts": [
+   "Mister Win lives in Hway."
+  ],
+  "note": "Áp sau chuẩn hoá"
+ },
+ {
+  "input": "NGUYEN and nguyen met Nguyen.",
+  "dictionary": [
+   {
+    "word": "Nguyen",
+    "reading": "Win"
+   }
+  ],
+  "parts": [
+   "Win and Win met Win."
+  ],
+  "note": "Không phân biệt hoa thường"
+ },
+ {
+  "input": "Polish the Polish table.",
+  "dictionary": [
+   {
+    "word": "Polish",
+    "reading": "Poe-lish",
+    "matchCase": true
+   }
+  ],
+  "parts": [
+   "Poe-lish the Poe-lish table."
+  ]
+ },
+ {
+  "input": "I polish the Polish table.",
+  "dictionary": [
+   {
+    "word": "Polish",
+    "reading": "Poe-lish",
+    "matchCase": true
+   }
+  ],
+  "parts": [
+   "I polish the Poe-lish table."
+  ],
+  "note": "Phân biệt hoa thường"
+ },
+ {
+  "input": "Nguyens, Nguyenville and preNguyen.",
+  "dictionary": [
+   {
+    "word": "Nguyen",
+    "reading": "Win"
+   }
+  ],
+  "parts": [
+   "Nguyens, Nguyenville and preNguyen."
+  ],
+  "note": "Chỉ khớp nguyên từ, kể cả số nhiều"
+ },
+ {
+  "input": "Nguyen's car, Nguyen’s house, the Nguyen' book.",
+  "dictionary": [
+   {
+    "word": "Nguyen",
+    "reading": "Win"
+   }
+  ],
+  "parts": [
+   "Win's car, Win's house, the Win' book."
+  ],
+  "note": "Sở hữu cách"
+ },
+ {
+  "input": "I don't know Don.",
+  "dictionary": [
+   {
+    "word": "don",
+    "reading": "Dawn"
+   },
+   {
+    "word": "t",
+    "reading": "tee"
+   }
+  ],
+  "parts": [
+   "I don't know Dawn."
+  ],
+  "note": "Không cắt đôi từ có nháy"
+ },
+ {
+  "input": "O'Brien met Brien.",
+  "dictionary": [
+   {
+    "word": "Brien",
+    "reading": "Bryan"
+   }
+  ],
+  "parts": [
+   "O'Brien met Bryan."
+  ]
+ },
+ {
+  "input": "'Nguyen' is a name.",
+  "dictionary": [
+   {
+    "word": "Nguyen",
+    "reading": "Win"
+   }
+  ],
+  "parts": [
+   "'Win' is a name."
+  ],
+  "note": "Nháy đơn làm ngoặc kép"
+ },
+ {
+  "input": "The Nguyen-Smith family.",
+  "dictionary": [
+   {
+    "word": "Nguyen",
+    "reading": "Win"
+   }
+  ],
+  "parts": [
+   "The Win-Smith family."
+  ],
+  "note": "Gạch nối là ranh giới từ"
+ },
+ {
+  "input": "Nguyễn and Nguyen.",
+  "dictionary": [
+   {
+    "word": "Nguyễn",
+    "reading": "Nwen"
+   },
+   {
+    "word": "Nguyen",
+    "reading": "Win"
+   }
+  ],
+  "parts": [
+   "Nwen and Win."
+  ],
+  "note": "Có dấu và không dấu là hai từ"
+ },
+ {
+  "input": "Nguyễn only.",
+  "dictionary": [
+   {
+    "word": "Nguyen",
+    "reading": "Win"
+   }
+  ],
+  "parts": [
+   "Nguyễn only."
+  ]
+ },
+ {
+  "input": "Nguyễn ở Huế.",
+  "dictionary": [
+   {
+    "word": "Nguyễn",
+    "reading": "Win"
+   },
+   {
+    "word": "Huế",
+    "reading": "Hway"
+   }
+  ],
+  "parts": [
+   "Win ở Hway."
+  ],
+  "note": "Chữ gõ dạng NFD"
+ },
+ {
+  "input": "Nguyễn came.",
+  "dictionary": [
+   {
+    "word": "Nguyễn",
+    "reading": "Win"
+   }
+  ],
+  "parts": [
+   "Win came."
+  ],
+  "note": "Mục từ dạng NFD"
+ },
+ {
+  "input": "We saw Hué there.",
+  "dictionary": [
+   {
+    "word": "Hu",
+    "reading": "Who"
+   },
+   {
+    "word": "Hue",
+    "reading": "Hway"
+   }
+  ],
+  "parts": [
+   "We saw Hué there."
+  ],
+  "note": "Dấu tổ hợp thuộc về từ"
+ },
+ {
+  "input": "Ha Long is in Ha Noi, ha  long!",
+  "dictionary": [
+   {
+    "word": "Ha",
+    "reading": "Hah"
+   },
+   {
+    "word": "Ha Long",
+    "reading": "Ha Long Bay"
+   }
+  ],
+  "parts": [
+   "Ha Long Bay is in Hah Noi, Ha Long Bay!"
+  ],
+  "note": "Dài nhất thắng; kết quả không bị thay tiếp"
+ },
+ {
+  "input": "HaLong and Ha-Long.",
+  "dictionary": [
+   {
+    "word": "Ha Long",
+    "reading": "Ha Long Bay"
+   }
+  ],
+  "parts": [
+   "HaLong and Ha-Long."
+  ],
+  "note": "Cụm từ phải cách nhau bằng dấu cách"
+ },
+ {
+  "input": "Tet, Hue and Win.",
+  "dictionary": [
+   {
+    "word": "Tet",
+    "reading": "Tet holiday"
+   },
+   {
+    "word": "Hue",
+    "reading": "Win"
+   },
+   {
+    "word": "Win",
+    "reading": "Hue"
+   }
+  ],
+  "parts": [
+   "Tet holiday, Win and Hue."
+  ],
+  "note": "Không thay vòng tròn"
+ },
+ {
+  "input": "The IELTS exam. ",
+  "dictionary": [
+   {
+    "word": "IELTS",
+    "reading": "eye-elts"
+   }
+  ],
+  "parts": [
+   "The eye-elts exam."
+  ]
+ },
+ {
+  "input": "Use A4 paper and Wi-Fi 5G.",
+  "dictionary": [
+   {
+    "word": "A4",
+    "reading": "ay four"
+   },
+   {
+    "word": "Wi-Fi",
+    "reading": "why fie"
+   },
+   {
+    "word": "5G",
+    "reading": "five gee"
+   }
+  ],
+  "parts": [
+   "Use ay four paper and why fie five gee."
+  ],
+  "note": "Từ mà bước chuẩn hoá sẽ đổi"
+ },
+ {
+  "input": "A four-star hotel.",
+  "dictionary": [
+   {
+    "word": "A4",
+    "reading": "ay four"
+   }
+  ],
+  "parts": [
+   "A four-star hotel."
+  ],
+  "note": "Không khớp nhầm với bản đã chuẩn hoá"
+ },
+ {
+  "input": "Room 5 costs £3.50, 5,000 or 7:05.",
+  "dictionary": [
+   {
+    "word": "5",
+    "reading": "fife"
+   },
+   {
+    "word": "3",
+    "reading": "tree"
+   },
+   {
+    "word": "50",
+    "reading": "fifty-ish"
+   }
+  ],
+  "parts": [
+   "Room fife costs three pounds fifty, five thousand or seven oh five."
+  ],
+  "note": "Không cắt một con số"
+ },
+ {
+  "input": "He knows C++ and C.",
+  "dictionary": [
+   {
+    "word": "C++",
+    "reading": "see plus plus"
+   }
+  ],
+  "parts": [
+   "He knows see plus plus and C."
+  ]
+ },
+ {
+  "input": "He came at 7 p.m.",
+  "dictionary": [
+   {
+    "word": "p.m.",
+    "reading": "in the evening"
+   }
+  ],
+  "parts": [
+   "He came at seven in the evening."
+  ],
+  "note": "Mục có dấu chấm ở cuối câu vẫn giữ dấu hết câu"
+ },
+ {
+  "input": "Meet Dr. Hue at 3.",
+  "dictionary": [
+   {
+    "word": "Hue",
+    "reading": "Dr. Hway 2"
+   }
+  ],
+  "parts": [
+   "Meet Doctor Doctor Hway two at three."
+  ],
+  "note": "Cách đọc cũng được chuẩn hoá"
+ },
+ {
+  "input": "I am {spell:HUE}, {digits:12} {say:Hue|Hue} Hue.",
+  "dictionary": [
+   {
+    "word": "Hue",
+    "reading": "Hway"
+   },
+   {
+    "word": "12",
+    "reading": "dozen"
+   },
+   {
+    "word": "two",
+    "reading": "too"
+   }
+  ],
+  "parts": [
+   "I am",
+   "H.",
+   "U.",
+   "E.",
+   "one, two Hue Hway."
+  ],
+  "note": "Không thay trong tag"
+ },
+ {
+  "input": "Ha [pause 1] Long and Ha Long.",
+  "dictionary": [
+   {
+    "word": "Ha Long",
+    "reading": "Ha Long Bay"
+   }
+  ],
+  "parts": [
+   "Ha",
+   "Long and Ha Long Bay."
+  ],
+  "note": "Tag cắt đôi cụm từ"
+ },
+ {
+  "input": "[note] Hue",
+  "dictionary": [
+   {
+    "word": "note",
+    "reading": "No"
+   },
+   {
+    "word": "Hue",
+    "reading": "Hway"
+   }
+  ],
+  "parts": [
+   "[No] Hway"
+  ],
+  "note": "Ngoặc thường không phải tag"
+ },
+ {
+  "input": "Zqaqz and Nguyen.",
+  "dictionary": [
+   {
+    "word": "Nguyen",
+    "reading": "Win"
+   }
+  ],
+  "parts": [
+   "Zqaqz and Win."
+  ],
+  "note": "Chữ lạ giống ký hiệu nội bộ"
+ },
+ {
+  "input": "Nguyen",
+  "dictionary": [
+   {
+    "word": "",
+    "reading": "x"
+   },
+   {
+    "word": "Nguyen",
+    "reading": " "
+   },
+   {
+    "word": "!!",
+    "reading": "y"
+   }
+  ],
+  "parts": [
+   "Nguyen"
+  ],
+  "note": "Mục hỏng thì bỏ qua"
+ }
+]
