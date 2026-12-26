@@ -131,7 +131,18 @@ void main() {
       await segments.setContent(turns.last.id, 'Certainly.');
       await waitFor(tester, find.text('Cần tạo lại'));
       await tap(tester, find.text('Hotel booking'));
+      final regenerated = <int?>{};
+      final progress =
+          ProviderScope.containerOf(tester.element(find.byType(App)))
+              .listen(renderQueueProvider, (_, jobs) {
+                if (jobs[project.id] case RenderRunning(:final progress)
+                    when progress.total > 0) {
+                  regenerated.add(progress.regenerated);
+                }
+              });
       await create();
+      progress.close();
+      expect(regenerated, {1});
       expect(await cached(tester), 5);
 
       // Dừng khi đã xong ít nhất một câu của bài dài hơn.

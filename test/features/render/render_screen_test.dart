@@ -128,6 +128,7 @@ void main() {
   RenderRunning reading({
     int done = 15,
     Duration? remaining = const Duration(seconds: 65),
+    int? regenerated,
   }) => RenderRunning(
     RenderProgress(
       stage: RenderStage.reading,
@@ -136,6 +137,7 @@ void main() {
       text: _sentence,
       characterId: guestId,
       remaining: remaining,
+      regenerated: regenerated,
     ),
   );
 
@@ -161,6 +163,9 @@ void main() {
     expect(find.text('Đang đọc · Guest'), findsOneWidget);
     expect(find.text('“$_sentence”'), findsOneWidget);
     expect(find.textContaining('khoá màn hình'), findsOneWidget);
+    expect(find.textContaining('Tạo lại'), findsNothing);
+    await put(tester, reading(regenerated: 1));
+    expect(find.text('Tạo lại 1 câu'), findsOneWidget);
 
     await tap(tester, stopButton);
     expect(
@@ -378,6 +383,24 @@ void main() {
     });
   }
 
+  testWidgets('xong khi trình phát bài khác nằm trên, bấm Mở để nghe: quay lại '
+      'thì về màn soạn, không mở nghe lần nữa', (tester) async {
+    await open(tester);
+    await tap(tester, create);
+    await put(tester, reading());
+    covers['trình phát bài khác']!(tester.element(stopButton));
+    await settle(tester);
+    await put(tester, const RenderDone('Hotel booking'));
+    await tap(tester, find.text('Mở'));
+    expect(find.text('Nghe bài'), findsOneWidget);
+    await tap(tester, find.byType(BackButton));
+    expect(find.text('Nghe bài'), findsOneWidget);
+    await tap(tester, find.byType(BackButton));
+    expect(tester.takeException(), isNull);
+    expect(find.text('Nghe bài'), findsNothing);
+    expect(create, findsOneWidget);
+  });
+
   testWidgets('hỏng khi màn khác nằm trên: nút Xem mở được màn báo lỗi', (
     tester,
   ) async {
@@ -466,7 +489,7 @@ void main() {
       expect(stopButton, findsOneWidget);
       for (final status in [
         const RenderWaiting(),
-        reading(),
+        reading(regenerated: 24),
         const RenderFailed(
           'Hotel booking',
           RenderSentenceException(

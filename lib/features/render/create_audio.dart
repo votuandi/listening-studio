@@ -49,6 +49,9 @@ abstract interface class RenderScreenHandle {
 
   /// Không bị màn khác che. Hộp thoại của chính màn đó thì không tính.
   bool get isShowing;
+
+  /// Bài vừa tạo xong đã được mở nghe ở màn khác, nên không tự mở lần nữa.
+  void lessonOpened();
 }
 
 final _screens = <RenderScreenHandle>{};
@@ -66,6 +69,14 @@ void openRenderScreen(GoRouter router, int projectId) {
   if (isRenderScreenShowing(projectId)) return;
   _opening.add(projectId);
   unawaited(router.push(AppRoutes.render(projectId)));
+}
+
+/// Mở màn nghe từ thông báo tạo xong.
+void openLesson(GoRouter router, int projectId) {
+  for (final screen in _screens) {
+    if (screen.projectId == projectId) screen.lessonOpened();
+  }
+  unawaited(router.push(AppRoutes.player(projectId)));
 }
 
 /// Màn tiến trình gọi khi mở và khi đóng.

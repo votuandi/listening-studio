@@ -2406,6 +2406,12 @@ abstract class AppLocalizations {
   /// **'Còn chưa đến 1 phút'**
   String get renderLessThanMinuteLeft;
 
+  /// Số câu phải đọc lại khi tạo lại bài đã có âm thanh, các câu khác giữ nguyên
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo lại {count} câu'**
+  String renderRegenerating(int count);
+
   /// Người nói của câu đang xử lý
   ///
   /// In vi, this message translates to:

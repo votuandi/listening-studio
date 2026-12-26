@@ -904,7 +904,7 @@ void main() {
       unorderedEquals(values([replaced, other])),
     );
 
-    await cache.delete('h1');
+    await cache.delete(['h1']);
     expect(values(await cache.getAll()), values([other]));
   });
 

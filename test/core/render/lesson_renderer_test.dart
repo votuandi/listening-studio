@@ -2,12 +2,15 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:audio_mix/audio_mix.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:listening_studio/core/audio/audio_cache.dart';
 import 'package:listening_studio/core/audio/sentence_audio.dart';
 import 'package:listening_studio/core/render/lesson_renderer.dart';
 import 'package:listening_studio/core/render/project_audio_store.dart';
 import 'package:listening_studio/core/tts/tts_backend.dart';
 import 'package:listening_studio/data/database.dart';
+import 'package:listening_studio/data/repositories/audio_cache_repository.dart';
 import 'package:listening_studio/data/repositories/character_repository.dart';
 import 'package:listening_studio/data/repositories/project_audio_repository.dart';
 import 'package:listening_studio/data/repositories/project_repository.dart';
@@ -65,12 +68,16 @@ void main() {
   }
 
   var jobs = 0;
-  Future<void> render(int id, {RenderControl? control}) async {
+  Future<void> render(
+    int id, {
+    RenderControl? control,
+    AudioCacheStore? on,
+  }) async {
     final script = (await audios.readScript(id, VoicePack.standard))!;
     await LessonRenderer(
       sentences: SentenceAudio(
         engine: engine,
-        openCache: () async => cache,
+        openCache: () async => on ?? cache,
         modelVersion: (pack) => versions[pack],
       ),
       audios: audios,
@@ -378,4 +385,143 @@ void main() {
       expect(progress[1].remaining, Duration.zero);
     },
   );
+
+  group('cache thật trên đĩa', () {
+    late AudioCacheStore disk;
+    late List<String> logs;
+
+    AudioCacheStore open({int limit = AudioCacheStore.defaultLimit}) =>
+        AudioCacheStore(disk.directory, AudioCacheRepository(db), limit: limit);
+
+    setUp(() {
+      final root = Directory.systemTemp.createTempSync('ls_render_cache_');
+      addTearDown(() => root.deleteSync(recursive: true));
+      disk = AudioCacheStore(
+        Directory('${root.path}/audio_cache'),
+        AudioCacheRepository(db),
+      );
+      logs = [];
+      final original = debugPrint;
+      debugPrint = (message, {wrapWidth}) => logs.add(message!);
+      addTearDown(() => debugPrint = original);
+    });
+
+    Future<void> renderOn(AudioCacheStore cache, int id) async {
+      engine.read.clear();
+      progress.clear();
+      logs.clear();
+      await render(id, on: cache);
+      // Câu cuối ghi vào cache sau khi đã trả âm thanh; `size` xếp sau nó.
+      await cache.size();
+    }
+
+    int? regenerated() => progress.last.regenerated;
+
+    test('bài 24 lượt, sửa một lượt: model chỉ đọc một câu', () async {
+      final id = await dialogue([
+        for (var i = 1; i <= 24; i++) 'This is turn $i.',
+      ]);
+      await renderOn(disk, id);
+      expect(engine.read, hasLength(24));
+      expect(logs, ['render: 24 sentences, 24 synthesized']);
+      // Lần đầu chưa có gì để "tạo lại".
+      expect(regenerated(), isNull);
+
+      final turns = await segments.getByProject(id);
+      await segments.setContent(turns[9].id, 'Something new.');
+      await renderOn(disk, id);
+      expect(engine.read, ['Something new.']);
+      expect(logs, ['render: 24 sentences, 1 synthesized']);
+      expect(regenerated(), 1);
+      expect(
+        progress
+            .where((p) => p.stage == RenderStage.reading)
+            .map((p) => p.regenerated)
+            .toSet(),
+        {1},
+      );
+      expect((await result(id)).$2.sentences[9].text, 'Something new.');
+
+      await renderOn(disk, id);
+      expect(engine.read, isEmpty);
+      expect(regenerated(), isNull);
+    });
+
+    test('lượt nhiều câu: chỉ đọc lại câu bị sửa', () async {
+      final id = await dialogue(['One. Two. Three.', 'Four.']);
+      await renderOn(disk, id);
+      final turns = await segments.getByProject(id);
+      await segments.setContent(turns.first.id, 'One. Two! Three.');
+      await renderOn(disk, id);
+      expect(engine.read, ['Two!']);
+    });
+
+    test('hai câu giống hệt cùng giọng chỉ đọc một lần', () async {
+      final id = await dialogue(['Yes. Yes.', 'Yes.', 'Yes.', 'No.']);
+      await renderOn(disk, id);
+      // Hai nhân vật, hai giọng.
+      expect(engine.read, ['Yes.', 'Yes.', 'No.']);
+      expect((await result(id)).$2.sentences, hasLength(5));
+    });
+
+    test('hệ điều hành xoá tệp cache: báo và đọc lại đúng số câu', () async {
+      final id = await dialogue(['One.', 'Two.', 'Three.']);
+      await renderOn(disk, id);
+      disk.directory.deleteSync(recursive: true);
+      await renderOn(disk, id);
+      expect(engine.read, ['One.', 'Two.', 'Three.']);
+      expect(regenerated(), 3);
+    });
+
+    test('bài lớn hơn giới hạn vẫn tạo xong; câu đã có mà bài sẽ ghép ở cuối '
+        'không bị xoá; xong thì dọn về giới hạn', () async {
+      final id = await dialogue(['Last one.']);
+      await renderOn(disk, id);
+      final oldest = disk.directory.listSync().single as File
+        ..setLastModifiedSync(DateTime(2020));
+      final last = (await segments.getByProject(id)).single;
+      await segments.setContent(last.id, 'First. Second. Third. Last one.');
+
+      final small = open(limit: oldest.lengthSync() + 60);
+      await renderOn(small, id);
+      expect(engine.read, ['First.', 'Second.', 'Third.']);
+      expect((await result(id)).$2.sentences, hasLength(4));
+      expect(await small.size(), lessThanOrEqualTo(small.limit));
+    });
+
+    test('huỷ giữa chừng thì thả các câu đang giữ', () async {
+      final id = await dialogue(['One.', 'Two.']);
+      final small = open(limit: 50);
+      engine.hold.add('Two.');
+      final control = RenderControl('cancel-hold');
+      final job = expectLater(
+        render(id, control: control, on: small),
+        throwsA(isA<RenderCancelledException>()),
+      );
+      await until(() => engine.isReading('Two.'));
+      control.cancel();
+      await job;
+      expect(await small.size(), 0);
+      engine.release('Two.');
+      await pumpEventQueue();
+      await small.size();
+    });
+
+    test('xoá cache giữa chừng: bài vẫn đủ câu', () async {
+      final id = await dialogue(['One.', 'Two.', 'Three.']);
+      await renderOn(disk, id);
+      final turns = await segments.getByProject(id);
+      await segments.setContent(turns.first.id, 'New.');
+      engine.hold.add('New.');
+      engine.read.clear();
+      final job = render(id, on: disk);
+      await until(() => engine.isReading('New.'));
+      await disk.clear();
+      engine.release('New.');
+      await job;
+      await disk.size();
+      expect(engine.read, ['New.', 'Two.', 'Three.']);
+      expect((await result(id)).$2.sentences, hasLength(3));
+    });
+  });
 }

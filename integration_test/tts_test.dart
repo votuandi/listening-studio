@@ -117,7 +117,7 @@ void main() {
         );
         // Model đã nạp, nên tìm xong gói là câu đầu được gửi đi đọc ngay. Chờ một
         // khoảng cố định thì hỏng khi máy ảo chậm.
-        await resolved.future;
+        await resolved.future.timeout(const Duration(seconds: 30));
         await pumpEventQueue();
         engine.cancel('job');
         expect((await first).samples, isNotEmpty);

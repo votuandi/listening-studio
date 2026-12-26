@@ -1485,6 +1485,11 @@ class AppLocalizationsVi extends AppLocalizations {
   String get renderLessThanMinuteLeft => 'Còn chưa đến 1 phút';
 
   @override
+  String renderRegenerating(int count) {
+    return 'Tạo lại $count câu';
+  }
+
+  @override
   String renderReading(String name) {
     return 'Đang đọc · $name';
   }
