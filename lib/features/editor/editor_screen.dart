@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/app_dimensions.dart';
 import '../../data/providers.dart';
+import '../../domain/dialogue.dart';
 import '../../domain/project.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_button.dart';
@@ -10,7 +11,7 @@ import '../../ui/empty_state.dart';
 import 'dialogue_editor.dart';
 import 'passage_editor.dart';
 
-typedef _Draft = ({Project project, String text});
+typedef _Draft = ({Project project, String passage, TurnDraft turn});
 
 /// Màn soạn bài: khung soạn đoạn văn hoặc hội thoại.
 class EditorScreen extends ConsumerStatefulWidget {
@@ -35,11 +36,18 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     final segments = ref.read(segmentRepositoryProvider);
     final project = await projects.findById(widget.projectId);
     if (project == null) return null;
-    final text = switch (project.type) {
-      ProjectType.passage => await segments.readPassage(project.id),
-      ProjectType.dialogue => '',
+    return switch (project.type) {
+      ProjectType.passage => (
+        project: project,
+        passage: await segments.readPassage(project.id),
+        turn: emptyTurnDraft,
+      ),
+      ProjectType.dialogue => (
+        project: project,
+        passage: '',
+        turn: await segments.readDraft(project.id),
+      ),
     };
-    return (project: project, text: text);
   }
 
   @override
@@ -71,13 +79,17 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
             message: l10n.editorMissingMessage,
           ),
         ),
-        (:final project, :final text) => switch (project.type) {
+        (:final project, :final passage, :final turn) => switch (project.type) {
           ProjectType.passage => PassageEditor(
             project: project,
-            text: text,
+            text: passage,
             isNew: widget.isNew,
           ),
-          ProjectType.dialogue => DialogueEditor(project, isNew: widget.isNew),
+          ProjectType.dialogue => DialogueEditor(
+            project,
+            draft: turn,
+            isNew: widget.isNew,
+          ),
         },
       };
     },

@@ -482,7 +482,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get libraryEmptyDownloadingMessage =>
-      'Tạo bài nghe đầu tiên. Bạn có thể soạn đoạn văn ngay trong lúc giọng đọc đang tải.';
+      'Tạo bài nghe đầu tiên. Bạn có thể soạn đoạn văn hoặc hội thoại ngay trong lúc giọng đọc đang tải.';
 
   @override
   String get devOpenChoice => 'Mở hộp thoại hai lựa chọn';
@@ -827,10 +827,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get editorTitleNotSaved => 'Chưa lưu được tiêu đề, hãy sửa lại';
 
   @override
-  String get editorContentUnavailable =>
-      'Bản này mới đặt được tiêu đề và nhân vật, chưa soạn được lời thoại.';
-
-  @override
   String get characterAdd => 'Nhân vật';
 
   @override
@@ -899,6 +895,55 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get devDialogue => 'Nhân vật và lượt thoại';
+
+  @override
+  String get dialogueEmpty =>
+      'Chưa có lượt thoại nào. Gõ lời thoại ở ô bên dưới rồi bấm Thêm.';
+
+  @override
+  String dialogueTurnCount(int count) {
+    return '$count lượt';
+  }
+
+  @override
+  String get dialogueNextTurn => 'Lượt tiếp theo:';
+
+  @override
+  String dialogueEditTurn(int number) {
+    return 'Sửa lượt $number:';
+  }
+
+  @override
+  String get dialogueSpeaker => 'Chọn người nói';
+
+  @override
+  String get dialogueLineLabel => 'Lời thoại';
+
+  @override
+  String get dialogueLineHint => 'Nhập lời thoại…';
+
+  @override
+  String get dialogueLineEmpty => 'Lời thoại không được để trống';
+
+  @override
+  String get dialogueAdd => 'Thêm lượt thoại';
+
+  @override
+  String get dialogueEditDone => 'Sửa xong';
+
+  @override
+  String dialogueMove(int number) {
+    return 'Kéo để đổi thứ tự lượt $number';
+  }
+
+  @override
+  String get dialogueDelete => 'Xoá lượt';
+
+  @override
+  String get dialogueDeleted => 'Đã xoá';
+
+  @override
+  String get dialogueNotSaved => 'Chưa lưu được lượt thoại, hãy thử lại';
 
   @override
   String get editorBodyLabel => 'Nội dung đoạn văn';

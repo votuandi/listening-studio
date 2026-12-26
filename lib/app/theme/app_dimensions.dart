@@ -33,6 +33,9 @@ abstract final class AppSize {
   static const double navBar = 68;
   static const double fab = 64;
 
+  /// Thanh tiêu đề hai dòng: tên màn và trạng thái tự lưu.
+  static const double editorToolbar = 72;
+
   /// Ô vuông chứa biểu tượng ở đầu thẻ.
   static const double iconTile = 48;
   static const double dialogMaxWidth = 290;

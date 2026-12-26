@@ -158,6 +158,7 @@ class ComponentsScreen extends StatelessWidget {
                     colorIndex: i,
                     number: i + 1,
                     text: l10n.devSampleMessage,
+                    duration: l10n.editorDuration('0:04'),
                     alignRight: i.isOdd,
                   ),
               ],

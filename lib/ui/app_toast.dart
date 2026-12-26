@@ -6,12 +6,14 @@ void showAppToast(
   BuildContext context,
   String message, {
   ({String label, VoidCallback onPressed})? action,
+  Duration duration = const Duration(seconds: 4),
 }) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
         content: Text(message),
+        duration: duration,
         // Mặc định SnackBar có nút sẽ nằm lại đến khi người dùng đóng.
         persist: false,
         action: action == null

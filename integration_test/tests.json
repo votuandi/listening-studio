@@ -5,6 +5,7 @@
   "library_test.dart": ["lib/features/library/", "lib/features/editor/", "lib/app/router.dart", "lib/ui/tab_page.dart", "lib/domain/", "lib/data/"],
   "passage_editor_test.dart": ["lib/features/editor/", "lib/domain/", "lib/data/", "packages/text_prep/"],
   "dialogue_characters_test.dart": ["lib/features/editor/", "lib/domain/", "lib/data/", "lib/ui/character_avatar.dart", "lib/ui/dialogue_bubble.dart"],
+  "dialogue_editor_test.dart": ["lib/features/editor/", "lib/domain/", "lib/data/", "lib/ui/dialogue_bubble.dart", "lib/ui/app_toast.dart"],
   "import_test.dart": ["lib/core/import/", "lib/features/import/", "lib/features/editor/", "lib/data/repositories/segment_repository.dart"],
   "onboarding_test.dart": ["lib/app/router.dart", "lib/app/ui_preferences.dart", "lib/features/onboarding/", "lib/features/voice_packs/", "lib/core/audio/", "lib/core/device/", "lib/core/models/", "assets/samples/"],
   "model_download_test.dart": ["lib/core/models/", "lib/core/device/", "lib/features/voice_packs/"],

@@ -219,6 +219,8 @@ void main() {
 
   testWidgets('bấm giữ chip đang có 3 lượt rồi xoá: chuyển lượt cho người được '
       'chọn', (tester) async {
+    // Đủ cao để thấy cả năm lượt phía trên thanh soạn.
+    setScreen(tester, const Size(800, 1000));
     await openDialogue(
       tester,
       names: ['A', 'B', 'C', 'D'],

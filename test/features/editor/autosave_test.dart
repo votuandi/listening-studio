@@ -8,7 +8,7 @@ const _tick = Duration(milliseconds: 100);
 void main() {
   late List<String> writes;
   late Future<bool> Function(String) write;
-  late Autosave autosave;
+  late Autosave<String> autosave;
 
   setUp(() {
     writes = [];
