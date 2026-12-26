@@ -129,7 +129,7 @@ void main() {
     await tap(tester, find.byType(BackButton));
 
     expect(titles(tester), [startsWith('Bài nghe '), 'Unit 5']);
-    expect(find.text('Hội thoại · 0 nhân vật · ~0:00'), findsOneWidget);
+    expect(find.text('Hội thoại · 2 nhân vật · ~0:00'), findsOneWidget);
     expect(
       tester.widget<SearchBar>(find.byType(SearchBar)).controller!.text,
       isEmpty,

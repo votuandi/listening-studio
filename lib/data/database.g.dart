@@ -373,8 +373,26 @@ class $CharactersTable extends Characters
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _colorIndexMeta = const VerificationMeta(
+    'colorIndex',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, projectId, name, voiceId, order];
+  late final GeneratedColumn<int> colorIndex = GeneratedColumn<int>(
+    'color_index',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    projectId,
+    name,
+    voiceId,
+    order,
+    colorIndex,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -420,6 +438,14 @@ class $CharactersTable extends Characters
     } else if (isInserting) {
       context.missing(_orderMeta);
     }
+    if (data.containsKey('color_index')) {
+      context.handle(
+        _colorIndexMeta,
+        colorIndex.isAcceptableOrUnknown(data['color_index']!, _colorIndexMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_colorIndexMeta);
+    }
     return context;
   }
 
@@ -449,6 +475,10 @@ class $CharactersTable extends Characters
         DriftSqlType.int,
         data['${effectivePrefix}order'],
       )!,
+      colorIndex: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}color_index'],
+      )!,
     );
   }
 
@@ -464,12 +494,14 @@ class CharactersCompanion extends UpdateCompanion<Character> {
   final Value<String> name;
   final Value<String?> voiceId;
   final Value<int> order;
+  final Value<int> colorIndex;
   const CharactersCompanion({
     this.id = const Value.absent(),
     this.projectId = const Value.absent(),
     this.name = const Value.absent(),
     this.voiceId = const Value.absent(),
     this.order = const Value.absent(),
+    this.colorIndex = const Value.absent(),
   });
   CharactersCompanion.insert({
     this.id = const Value.absent(),
@@ -477,15 +509,18 @@ class CharactersCompanion extends UpdateCompanion<Character> {
     required String name,
     this.voiceId = const Value.absent(),
     required int order,
+    required int colorIndex,
   }) : projectId = Value(projectId),
        name = Value(name),
-       order = Value(order);
+       order = Value(order),
+       colorIndex = Value(colorIndex);
   static Insertable<Character> custom({
     Expression<int>? id,
     Expression<int>? projectId,
     Expression<String>? name,
     Expression<String>? voiceId,
     Expression<int>? order,
+    Expression<int>? colorIndex,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -493,6 +528,7 @@ class CharactersCompanion extends UpdateCompanion<Character> {
       if (name != null) 'name': name,
       if (voiceId != null) 'voice_id': voiceId,
       if (order != null) 'order': order,
+      if (colorIndex != null) 'color_index': colorIndex,
     });
   }
 
@@ -502,6 +538,7 @@ class CharactersCompanion extends UpdateCompanion<Character> {
     Value<String>? name,
     Value<String?>? voiceId,
     Value<int>? order,
+    Value<int>? colorIndex,
   }) {
     return CharactersCompanion(
       id: id ?? this.id,
@@ -509,6 +546,7 @@ class CharactersCompanion extends UpdateCompanion<Character> {
       name: name ?? this.name,
       voiceId: voiceId ?? this.voiceId,
       order: order ?? this.order,
+      colorIndex: colorIndex ?? this.colorIndex,
     );
   }
 
@@ -530,6 +568,9 @@ class CharactersCompanion extends UpdateCompanion<Character> {
     if (order.present) {
       map['order'] = Variable<int>(order.value);
     }
+    if (colorIndex.present) {
+      map['color_index'] = Variable<int>(colorIndex.value);
+    }
     return map;
   }
 
@@ -540,7 +581,8 @@ class CharactersCompanion extends UpdateCompanion<Character> {
           ..write('projectId: $projectId, ')
           ..write('name: $name, ')
           ..write('voiceId: $voiceId, ')
-          ..write('order: $order')
+          ..write('order: $order, ')
+          ..write('colorIndex: $colorIndex')
           ..write(')'))
         .toString();
   }
@@ -2599,6 +2641,7 @@ typedef $$CharactersTableCreateCompanionBuilder = CharactersCompanion Function({
   required String name,
   Value<String?> voiceId,
   required int order,
+  required int colorIndex,
 });
 typedef $$CharactersTableUpdateCompanionBuilder = CharactersCompanion Function({
   Value<int> id,
@@ -2606,6 +2649,7 @@ typedef $$CharactersTableUpdateCompanionBuilder = CharactersCompanion Function({
   Value<String> name,
   Value<String?> voiceId,
   Value<int> order,
+  Value<int> colorIndex,
 });
 
 final class $$CharactersTableReferences
@@ -2675,6 +2719,11 @@ class $$CharactersTableFilterComposer
 
   ColumnFilters<int> get order => $composableBuilder(
     column: $table.order,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get colorIndex => $composableBuilder(
+    column: $table.colorIndex,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2756,6 +2805,11 @@ class $$CharactersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get colorIndex => $composableBuilder(
+    column: $table.colorIndex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ProjectsTableOrderingComposer get projectId {
     final $$ProjectsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -2800,6 +2854,11 @@ class $$CharactersTableAnnotationComposer
 
   GeneratedColumn<int> get order =>
       $composableBuilder(column: $table.order, builder: (column) => column);
+
+  GeneratedColumn<int> get colorIndex => $composableBuilder(
+    column: $table.colorIndex,
+    builder: (column) => column,
+  );
 
   $$ProjectsTableAnnotationComposer get projectId {
     final $$ProjectsTableAnnotationComposer composer = $composerBuilder(
@@ -2883,12 +2942,14 @@ class $$CharactersTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<String?> voiceId = const Value.absent(),
                 Value<int> order = const Value.absent(),
+                Value<int> colorIndex = const Value.absent(),
               }) => CharactersCompanion(
                 id: id,
                 projectId: projectId,
                 name: name,
                 voiceId: voiceId,
                 order: order,
+                colorIndex: colorIndex,
               ),
           createCompanionCallback:
               ({
@@ -2897,12 +2958,14 @@ class $$CharactersTableTableManager
                 required String name,
                 Value<String?> voiceId = const Value.absent(),
                 required int order,
+                required int colorIndex,
               }) => CharactersCompanion.insert(
                 id: id,
                 projectId: projectId,
                 name: name,
                 voiceId: voiceId,
                 order: order,
+                colorIndex: colorIndex,
               ),
           withReferenceMapper: (p0) => p0
               .map(

@@ -77,13 +77,24 @@ void main() {
   });
 
   test('màu nhân vật và nền chuyển màu khớp token', () {
-    expect(CharacterColors.light.colors, [
-      for (final c in (tokens['characterColors']! as List).cast<Json>())
-        (
-          background: cssColor(c['bg']! as String),
-          foreground: cssColor(c['on']! as String),
-        ),
-    ]);
+    const palette = AppPalette.light;
+    expect(
+      [for (final c in CharacterColors.light.colors) c.text],
+      [palette.primary, palette.orangeText, palette.greenText, palette.ink],
+    );
+    expect(
+      [
+        for (final c in CharacterColors.light.colors)
+          (background: c.background, foreground: c.foreground),
+      ],
+      [
+        for (final c in (tokens['characterColors']! as List).cast<Json>())
+          (
+            background: cssColor(c['bg']! as String),
+            foreground: cssColor(c['on']! as String),
+          ),
+      ],
+    );
 
     const b = AppBackgrounds.light;
     final ours = {
@@ -166,6 +177,8 @@ void main() {
         'nút trong toast': (s.inversePrimary, s.inverseSurface),
         for (final (i, p) in theme.extension<CharacterColors>()!.colors.indexed)
           'nhân vật $i': (p.foreground, p.background),
+        for (final (i, p) in theme.extension<CharacterColors>()!.colors.indexed)
+          'tên nhân vật $i': (p.text, s.surface),
       };
       final failures = {
         for (final MapEntry(:key, :value) in pairs.entries)

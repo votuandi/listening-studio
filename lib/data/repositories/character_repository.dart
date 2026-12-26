@@ -11,12 +11,26 @@ class CharacterRepository {
   final AppDatabase _db;
   final DateTime Function() _clock;
 
-  /// Thêm nhân vật vào cuối danh sách của bài.
+  /// Thêm nhân vật vào cuối danh sách của bài, với màu đầu tiên còn trống.
+  /// Không có [name] thì đặt theo màu: A, B, C, D. Báo [CharacterException] khi
+  /// bài đã đủ nhân vật hoặc tên không dùng được.
   Future<Character> create({
     required int projectId,
-    required String name,
+    String? name,
     String? voiceId,
   }) => _db.transaction(() async {
+    final others = await getByProject(projectId);
+    if (others.length >= maxCharacters) {
+      throw const CharacterException(CharacterProblem.tooMany);
+    }
+    final usedColors = {for (final other in others) other.colorIndex};
+    var colorIndex = 0;
+    while (usedColors.contains(colorIndex)) {
+      colorIndex++;
+    }
+    final names = [for (final other in others) other.name];
+    final newName = name ?? _defaultName(colorIndex, names);
+    _checkName(newName, names);
     final last = _db.characters.order.max();
     final lastOrder =
         await (_db.selectOnly(_db.characters)
@@ -30,9 +44,10 @@ class CharacterRepository {
         .insertReturning(
           CharactersCompanion.insert(
             projectId: projectId,
-            name: name,
+            name: cleanCharacterName(newName),
             voiceId: Value(voiceId),
             order: (lastOrder ?? -1) + 1,
+            colorIndex: colorIndex,
           ),
         );
   });
@@ -43,32 +58,85 @@ class CharacterRepository {
   Future<List<Character>> getByProject(int projectId) =>
       _byProject(projectId).get();
 
-  /// Trả về false khi nhân vật không còn.
+  /// Đổi tên, không đụng tới giọng. Lượt thoại trỏ tới nhân vật theo id nên
+  /// đổi theo ngay. Trả về false khi nhân vật không còn; báo
+  /// [CharacterException] khi tên không dùng được.
+  Future<bool> rename(int id, String name) => _db.transaction(() async {
+    final character = await _findById(id);
+    if (character == null) return false;
+    return update(character.copyWith(name: name));
+  });
+
+  /// Lưu tên, giọng, thứ tự; màu không đổi. Trả về false khi nhân vật không
+  /// còn; báo [CharacterException] khi tên mới không dùng được.
   Future<bool> update(Character character) => _db.transaction(() async {
-    final rows =
-        await (_db.update(
-          _db.characters,
-        )..where((c) => c.id.equals(character.id))).write(
-          CharactersCompanion(
-            name: Value(character.name),
-            voiceId: Value(character.voiceId),
-            order: Value(character.order),
-          ),
-        );
-    if (rows == 0) return false;
-    await touchProject(_db, character.projectId, _clock());
+    final old = await _findById(character.id);
+    if (old == null) return false;
+    if (character.name != old.name) {
+      _checkName(character.name, [
+        for (final other in await getByProject(old.projectId))
+          if (other.id != old.id) other.name,
+      ]);
+    }
+    await (_db.update(_db.characters)..where((c) => c.id.equals(old.id))).write(
+      CharactersCompanion(
+        name: Value(cleanCharacterName(character.name)),
+        voiceId: Value(character.voiceId),
+        order: Value(character.order),
+      ),
+    );
+    await touchProject(_db, old.projectId, _clock());
     return true;
   });
 
-  /// Báo lỗi khoá ngoại khi nhân vật còn lượt thoại.
-  Future<void> delete(int id) => _db.transaction(() async {
-    final deleted = await (_db.delete(
-      _db.characters,
-    )..where((c) => c.id.equals(id))).goAndReturn();
-    for (final character in deleted) {
-      await touchProject(_db, character.projectId, _clock());
-    }
-  });
+  /// Xoá nhân vật. Nhân vật còn lượt thoại thì phải chuyển các lượt cho
+  /// [moveTurnsTo] (nhân vật khác cùng bài) hoặc cho phép [deleteTurns]; không
+  /// chọn thì báo lỗi khoá ngoại và không xoá gì. Báo [CharacterException] khi
+  /// bài chỉ còn [minCharacters] nhân vật.
+  Future<void> delete(int id, {int? moveTurnsTo, bool deleteTurns = false}) =>
+      _db.transaction(() async {
+        final character = await _findById(id);
+        if (character == null) return;
+        final all = await getByProject(character.projectId);
+        if (all.length <= minCharacters) {
+          throw const CharacterException(CharacterProblem.tooFew);
+        }
+        if (moveTurnsTo != null) {
+          if (moveTurnsTo == id || !all.any((c) => c.id == moveTurnsTo)) {
+            throw ArgumentError.value(moveTurnsTo, 'moveTurnsTo');
+          }
+          await (_db.update(_db.segments)
+                ..where((s) => s.characterId.equals(id)))
+              .write(SegmentsCompanion(characterId: Value(moveTurnsTo)));
+        } else if (deleteTurns) {
+          await (_db.delete(
+            _db.segments,
+          )..where((s) => s.characterId.equals(id))).go();
+        }
+        await (_db.delete(_db.characters)..where((c) => c.id.equals(id))).go();
+        await touchProject(_db, character.projectId, _clock());
+      });
+
+  Future<int> countTurns(int id) =>
+      _db.segments.count(where: (s) => s.characterId.equals(id)).getSingle();
+
+  Future<Character?> _findById(int id) => (_db.select(
+    _db.characters,
+  )..where((c) => c.id.equals(id))).getSingleOrNull();
+
+  void _checkName(String name, List<String> others) {
+    final problem = checkCharacterName(name, others);
+    if (problem != null) throw CharacterException(problem);
+  }
+
+  /// Chữ cái ứng với màu, hoặc chữ đầu tiên chưa ai dùng.
+  String _defaultName(int colorIndex, List<String> others) {
+    const letters = ['A', 'B', 'C', 'D'];
+    return [
+      letters[colorIndex],
+      ...letters,
+    ].firstWhere((letter) => checkCharacterName(letter, others) == null);
+  }
 
   SimpleSelectStatement<$CharactersTable, Character> _byProject(
     int projectId,

@@ -1,0 +1,93 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../app/theme/app_dimensions.dart';
+import '../app/theme/app_theme_extensions.dart';
+import '../l10n/generated/app_localizations.dart';
+import 'character_avatar.dart';
+
+/// Một lượt thoại dạng bong bóng chat, căn trái hoặc phải.
+class DialogueBubble extends StatelessWidget {
+  const DialogueBubble({
+    required this.characterName,
+    required this.colorIndex,
+    required this.number,
+    required this.text,
+    this.alignRight = false,
+    super.key,
+  });
+
+  final String characterName;
+  final int colorIndex;
+
+  /// Số thứ tự của lượt, từ 1.
+  final int number;
+  final String text;
+  final bool alignRight;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    const corner = Radius.circular(AppRadius.card);
+    const tail = Radius.circular(6);
+    final avatar = CharacterAvatar(name: characterName, colorIndex: colorIndex);
+    final bubble = DecoratedBox(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        border: Border.all(color: AppColors.of(context).cardBorder),
+        borderRadius: BorderRadius.only(
+          topLeft: corner,
+          topRight: corner,
+          bottomLeft: alignRight ? corner : tail,
+          bottomRight: alignRight ? tail : corner,
+        ),
+        boxShadow: AppElevation.of(context).card,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.sm),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: AppSpacing.xxs,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: AppSpacing.xs,
+              children: [
+                Flexible(
+                  child: Text(
+                    characterName,
+                    style: theme.textTheme.labelMedium!.copyWith(
+                      color: CharacterColors.of(context)
+                          .colors[colorIndex]
+                          .text,
+                    ),
+                  ),
+                ),
+                Text(
+                  AppLocalizations.of(context).dialogueTurnNumber(number),
+                  style: theme.textTheme.bodySmall!.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+            Text(text, style: theme.textTheme.bodyMedium),
+          ],
+        ),
+      ),
+    );
+    return MergeSemantics(
+      child: Row(
+        mainAxisAlignment: alignRight
+            ? MainAxisAlignment.end
+            : MainAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        spacing: AppSpacing.xs,
+        children: [
+          if (!alignRight) avatar,
+          Flexible(child: bubble),
+          if (alignRight) avatar,
+        ],
+      ),
+    );
+  }
+}

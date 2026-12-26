@@ -1,8 +1,10 @@
 import 'package:drift/drift.dart';
 
+import '../../domain/character.dart';
 import '../../domain/project.dart';
 import '../../domain/project_summary.dart';
 import '../database.dart';
+import 'character_repository.dart';
 
 class ProjectRepository {
   ProjectRepository(this._db, {this._clock = DateTime.now});
@@ -32,6 +34,7 @@ class ProjectRepository {
   }
 
   /// Tạo bài với số thứ tự nhỏ nhất mà tiêu đề [titleFor] chưa bài nào dùng.
+  /// Hội thoại có sẵn hai nhân vật A và B.
   Future<Project> createNumbered({
     required String Function(int number) titleFor,
     required ProjectType type,
@@ -46,7 +49,18 @@ class ProjectRepository {
     while (used.contains(titleFor(number))) {
       number++;
     }
-    return create(title: titleFor(number), type: type, accent: accent);
+    final project = await create(
+      title: titleFor(number),
+      type: type,
+      accent: accent,
+    );
+    if (type == ProjectType.dialogue) {
+      final characters = CharacterRepository(_db, clock: _clock);
+      for (var i = 0; i < minCharacters; i++) {
+        await characters.create(projectId: project.id);
+      }
+    }
+    return project;
   });
 
   Future<Project?> findById(int id) => (_db.select(

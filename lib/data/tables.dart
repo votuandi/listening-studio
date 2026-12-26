@@ -34,6 +34,9 @@ class Characters extends Table {
   TextColumn get name => text()();
   TextColumn get voiceId => text().nullable()();
   IntColumn get order => integer()();
+
+  /// Màu của nhân vật, xem `Character.colorIndex`.
+  IntColumn get colorIndex => integer()();
 }
 
 @TableIndex(name: 'segments_by_project', columns: {#projectId, #order})

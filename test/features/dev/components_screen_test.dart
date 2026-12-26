@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:listening_studio/app/flavor.dart';
 import 'package:listening_studio/ui/app_button.dart';
 import 'package:listening_studio/ui/app_text_field.dart';
+import 'package:listening_studio/ui/dialogue_bubble.dart';
 import 'package:listening_studio/ui/empty_state.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -40,6 +41,7 @@ void main() {
     expect(fields.where((f) => f.error != null), isNotEmpty);
     expect(fields.where((f) => !f.enabled), isNotEmpty);
     expect(fields.where((f) => f.maxLines != 1), isNotEmpty);
+    expect(find.byType(DialogueBubble), findsNWidgets(4));
     expect(find.byType(EmptyState), findsOneWidget);
 
     await tapVisible(tester, 'Mở bảng trượt');

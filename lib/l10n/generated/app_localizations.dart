@@ -169,6 +169,12 @@ abstract class AppLocalizations {
   /// **'Đóng'**
   String get actionClose;
 
+  /// Nút lưu trong hộp thoại có ô nhập
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu'**
+  String get actionSave;
+
   /// Nút thử lại khi một màn không tải được
   ///
   /// In vi, this message translates to:
@@ -1453,11 +1459,119 @@ abstract class AppLocalizations {
   /// **'Chưa lưu được tiêu đề, hãy sửa lại'**
   String get editorTitleNotSaved;
 
-  /// Tạm thời ở bài hội thoại, bỏ khi có khung soạn (US-18)
+  /// Tạm thời ở hội thoại chưa có lượt nào, bỏ khi có khung soạn (US-18)
   ///
   /// In vi, this message translates to:
-  /// **'Bản này mới đặt được tiêu đề, chưa soạn được nội dung.'**
+  /// **'Bản này mới đặt được tiêu đề và nhân vật, chưa soạn được lời thoại.'**
   String get editorContentUnavailable;
+
+  /// Chữ trên nút + ở dải chip nhân vật
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhân vật'**
+  String get characterAdd;
+
+  /// Nhãn trợ năng của nút + Nhân vật
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm nhân vật'**
+  String get characterAddTooltip;
+
+  /// Mục trong bảng của một nhân vật
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi tên'**
+  String get characterRename;
+
+  /// Mục trong bảng của một nhân vật, cũng là nút xác nhận xoá
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá'**
+  String get characterDelete;
+
+  /// Vì sao mục Xoá bị tắt
+  ///
+  /// In vi, this message translates to:
+  /// **'Hội thoại cần ít nhất {min} nhân vật'**
+  String characterDeleteMinimum(int min);
+
+  /// Tiêu đề hộp thoại đổi tên
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi tên nhân vật'**
+  String get characterRenameTitle;
+
+  /// Nhãn ô nhập tên
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên nhân vật'**
+  String get characterNameLabel;
+
+  /// Số ký tự đã gõ, dưới ô nhập tên
+  ///
+  /// In vi, this message translates to:
+  /// **'{count}/{max} ký tự'**
+  String characterNameLength(int count, int max);
+
+  /// Lỗi khi xoá hết tên
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên không được để trống'**
+  String get characterNameEmpty;
+
+  /// Lỗi khi tên quá dài
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên dài tối đa {max} ký tự'**
+  String characterNameTooLong(int max);
+
+  /// Lỗi khi trùng tên, không phân biệt hoa thường
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã có nhân vật tên này'**
+  String get characterNameDuplicate;
+
+  /// Tiêu đề hộp thoại xoá nhân vật
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá nhân vật {name}?'**
+  String characterDeleteTitle(String name);
+
+  /// Hộp thoại xoá nhân vật còn lượt thoại, theo sau là danh sách lựa chọn
+  ///
+  /// In vi, this message translates to:
+  /// **'{name} đang có {count} lượt thoại. Chuyển các lượt này cho:'**
+  String characterDeleteTurns(String name, int count);
+
+  /// Lựa chọn xoá cả lượt thoại của nhân vật
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá luôn {count} lượt'**
+  String characterDeleteTurnsToo(int count);
+
+  /// Hộp thoại xoá nhân vật chưa có lượt thoại
+  ///
+  /// In vi, this message translates to:
+  /// **'{name} chưa có lượt thoại nào.'**
+  String characterDeleteNoTurns(String name);
+
+  /// Lỗi khi thêm, đổi tên hoặc xoá nhân vật
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa lưu được thay đổi, hãy thử lại'**
+  String get characterNotSaved;
+
+  /// Số thứ tự của lượt thoại trên bong bóng
+  ///
+  /// In vi, this message translates to:
+  /// **'#{number}'**
+  String dialogueTurnNumber(int number);
+
+  /// Mục bong bóng thoại ở trang component
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhân vật và lượt thoại'**
+  String get devDialogue;
 
   /// Nhãn trợ năng của khung soạn
   ///

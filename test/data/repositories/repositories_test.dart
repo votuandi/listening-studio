@@ -10,6 +10,7 @@ import 'package:listening_studio/data/repositories/project_repository.dart';
 import 'package:listening_studio/data/repositories/pronunciation_repository.dart';
 import 'package:listening_studio/data/repositories/segment_repository.dart';
 import 'package:listening_studio/data/tables.dart';
+import 'package:listening_studio/domain/character.dart';
 import 'package:listening_studio/domain/project.dart';
 
 import '../../support/test_database.dart';
@@ -136,6 +137,28 @@ void main() {
       expect(counts.current[hotel.id], (2, 6));
     });
 
+    test(
+      'hội thoại mới có sẵn hai nhân vật A và B, đoạn văn thì không',
+      () async {
+        Future<List<(String, int)>> cast(ProjectType type) async {
+          final project = await projects.createNumbered(
+            titleFor: (number) => 'Bài $number',
+            type: type,
+            accent: Accent.us,
+          );
+          return [
+            for (final c in await CharacterRepository(
+              db,
+            ).getByProject(project.id))
+              (c.name, c.colorIndex),
+          ];
+        }
+
+        expect(await cast(ProjectType.dialogue), [('A', 0), ('B', 1)]);
+        expect(await cast(ProjectType.passage), isEmpty);
+      },
+    );
+
     test('đánh số bài mới theo số nhỏ nhất chưa dùng', () async {
       Future<Project> add() => projects.createNumbered(
         titleFor: (number) => 'Bài nghe 14/12 – $number',
@@ -183,6 +206,10 @@ void main() {
       );
       await expectTouched(() => segments.update(line.copyWith(content: 'Hi.')));
       await expectTouched(() => segments.delete(line.id));
+      for (var i = 0; i < 2; i++) {
+        await expectTouched(() => characters.create(projectId: project.id));
+      }
+      await expectTouched(() => characters.rename(guest.id, 'Clerk'));
       await expectTouched(() => characters.delete(guest.id));
 
       final edited = now;
@@ -325,23 +352,35 @@ void main() {
       expect([a.voiceId, b.voiceId], [null, 'bf_emma']);
       expect(await characters.getByProject(projectId), [a, b]);
 
-      final editedA = a.copyWith(name: 'Guest', order: 2);
+      final c = await characters.create(projectId: projectId, name: 'C');
+      final editedA = a.copyWith(name: 'Guest', order: 3);
       final editedB = b.copyWith(voiceId: () => null);
       expect(await characters.update(editedA), isTrue);
       expect(await characters.update(editedB), isTrue);
       expect(await characters.watchByProject(projectId).first, [
         editedB,
+        c,
         editedA,
       ]);
 
       await characters.delete(a.id);
-      expect(await characters.getByProject(projectId), [editedB]);
+      expect(await characters.getByProject(projectId), [editedB, c]);
       expect(await characters.update(editedA), isFalse);
+      expect(await characters.rename(a.id, 'Guest'), isFalse);
       expect(await characters.getByProject(otherProject.id), [other]);
     });
 
-    test('không xoá được nhân vật còn lượt thoại', () async {
-      final a = await characters.create(projectId: projectId, name: 'A');
+    Future<List<Character>> addCharacters(int count) async => [
+      for (var i = 0; i < count; i++)
+        await characters.create(projectId: projectId),
+    ];
+
+    Matcher fails(CharacterProblem problem) => throwsA(
+      isA<CharacterException>().having((e) => e.problem, 'problem', problem),
+    );
+
+    test('không chọn cách xử lý lượt thoại thì không xoá gì', () async {
+      final [a, b, c] = await addCharacters(3);
       final segments = SegmentRepository(db);
       final line = await segments.create(
         projectId: projectId,
@@ -349,10 +388,150 @@ void main() {
         content: 'Hello.',
       );
       await expectLater(characters.delete(a.id), _foreignKeyError);
+      expect(await characters.getByProject(projectId), [a, b, c]);
+      expect(await segments.getByProject(projectId), [line]);
 
       await segments.delete(line.id);
       await characters.delete(a.id);
-      expect(await characters.getByProject(projectId), isEmpty);
+      expect(await characters.getByProject(projectId), [b, c]);
+    });
+
+    test('xoá và chuyển lượt cho nhân vật khác: giữ đủ lượt, đúng thứ tự; '
+        'xoá luôn thì chỉ mất lượt của nhân vật đó', () async {
+      final [a, b, c, d] = await addCharacters(4);
+      final segments = SegmentRepository(db);
+      for (final (i, speaker) in [a, c, b, c, d, c].indexed) {
+        await segments.create(
+          projectId: projectId,
+          characterId: speaker.id,
+          content: 'Line $i',
+        );
+      }
+      final otherProject = await newProject('Khác');
+      final outsider = await characters.create(projectId: otherProject.id);
+
+      Future<List<(String, int?)>> lines() async => [
+        for (final s in await segments.getByProject(projectId))
+          (s.content, s.characterId),
+      ];
+      final before = await lines();
+      for (final target in [c.id, outsider.id, 999]) {
+        await expectLater(
+          characters.delete(c.id, moveTurnsTo: target),
+          throwsArgumentError,
+        );
+      }
+      expect(await lines(), before);
+      expect(await characters.getByProject(projectId), [a, b, c, d]);
+
+      await characters.delete(c.id, moveTurnsTo: d.id);
+      expect(await characters.getByProject(projectId), [a, b, d]);
+      expect(await lines(), [
+        ('Line 0', a.id),
+        ('Line 1', d.id),
+        ('Line 2', b.id),
+        ('Line 3', d.id),
+        ('Line 4', d.id),
+        ('Line 5', d.id),
+      ]);
+
+      await characters.delete(d.id, deleteTurns: true);
+      expect(await characters.getByProject(projectId), [a, b]);
+      expect(await lines(), [('Line 0', a.id), ('Line 2', b.id)]);
+    });
+
+    test('hỏng giữa chừng khi xoá thì lượt thoại vẫn như cũ', () async {
+      final [a, _, c] = await addCharacters(3);
+      final segments = SegmentRepository(db);
+      final line = await segments.create(
+        projectId: projectId,
+        characterId: c.id,
+        content: 'Hello.',
+      );
+      await db.customStatement(
+        'CREATE TRIGGER broken BEFORE DELETE ON characters '
+        "BEGIN SELECT RAISE(ABORT, 'x'); END",
+      );
+      await expectLater(
+        characters.delete(c.id, moveTurnsTo: a.id),
+        throwsA(isA<Exception>()),
+      );
+      await expectLater(
+        characters.delete(c.id, deleteTurns: true),
+        throwsA(isA<Exception>()),
+      );
+      expect(await segments.getByProject(projectId), [line]);
+    });
+
+    test('tối đa 4 nhân vật, tối thiểu 2', () async {
+      final [a, b, c, d] = await addCharacters(4);
+      await expectLater(
+        characters.create(projectId: projectId, name: 'E'),
+        fails(CharacterProblem.tooMany),
+      );
+      await characters.delete(d.id);
+      await characters.delete(c.id);
+      await expectLater(
+        characters.delete(b.id, deleteTurns: true),
+        fails(CharacterProblem.tooFew),
+      );
+      expect(await characters.getByProject(projectId), [a, b]);
+    });
+
+    test('màu giữ nguyên khi nhân vật khác bị xoá, nhân vật mới lấy màu còn '
+        'trống', () async {
+      final [a, b, c] = await addCharacters(3);
+      expect([a.name, b.name, c.name], ['A', 'B', 'C']);
+      expect([a.colorIndex, b.colorIndex, c.colorIndex], [0, 1, 2]);
+
+      await characters.delete(a.id);
+      await characters.rename(b.id, 'Guest');
+      final [guest, stillC] = await characters.getByProject(projectId);
+      expect((guest.name, guest.colorIndex), ('Guest', 1));
+      expect(stillC, c);
+
+      final again = await characters.create(projectId: projectId);
+      expect((again.name, again.colorIndex), ('A', 0));
+      expect(again.order, greaterThan(c.order));
+      final last = await characters.create(projectId: projectId);
+      expect((last.name, last.colorIndex), ('D', 3));
+    });
+
+    test('tên mặc định bỏ qua chữ đã có người dùng', () async {
+      final [a, _] = await addCharacters(2);
+      await characters.rename(a.id, 'c');
+      expect((await characters.create(projectId: projectId)).name, 'A');
+    });
+
+    test('đổi tên giữ giọng và lượt thoại; tên hỏng thì không lưu', () async {
+      final [a, b] = await addCharacters(2);
+      await characters.update(a.copyWith(voiceId: () => 'bf_emma'));
+      expect(await characters.rename(a.id, '  Hotel   clerk '), isTrue);
+      final [clerk, _] = await characters.getByProject(projectId);
+      expect(clerk, a.copyWith(name: 'Hotel clerk', voiceId: () => 'bf_emma'));
+
+      for (final (name, problem) in [
+        ('HOTEL CLERK', CharacterProblem.duplicateName),
+        (' ', CharacterProblem.emptyName),
+        ('x' * 31, CharacterProblem.nameTooLong),
+      ]) {
+        await expectLater(characters.rename(b.id, name), fails(problem));
+        await expectLater(
+          characters.update(b.copyWith(name: name)),
+          fails(problem),
+        );
+        await expectLater(
+          characters.create(projectId: projectId, name: name),
+          fails(problem),
+        );
+      }
+      expect(await characters.getByProject(projectId), [clerk, b]);
+
+      // Đổi hoa thường của chính mình thì được.
+      expect(await characters.rename(a.id, 'hotel clerk'), isTrue);
+      // Bài khác dùng lại tên được.
+      final other = await newProject('Khác');
+      await characters.create(projectId: other.id, name: 'hotel clerk');
     });
 
     test('không tạo được nhân vật cho bài không tồn tại', () async {

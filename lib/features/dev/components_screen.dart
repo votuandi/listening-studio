@@ -1,12 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/app_dimensions.dart';
+import '../../app/theme/app_theme_extensions.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_button.dart';
 import '../../ui/app_sheet.dart';
 import '../../ui/app_text_field.dart';
 import '../../ui/app_toast.dart';
 import '../../ui/confirm_dialog.dart';
+import '../../ui/dialogue_bubble.dart';
 import '../../ui/empty_state.dart';
 
 /// Trang `/dev/components`, chỉ có ở flavor dev: mọi widget dùng chung trong
@@ -141,6 +143,23 @@ class ComponentsScreen extends StatelessWidget {
                     action: (label: l10n.devSampleConfirm, onPressed: () {}),
                   ),
                 ),
+              ],
+            ),
+            _Section(
+              title: l10n.devDialogue,
+              children: [
+                for (
+                  var i = 0;
+                  i < CharacterColors.of(context).colors.length;
+                  i++
+                )
+                  DialogueBubble(
+                    characterName: l10n.devSampleTitle,
+                    colorIndex: i,
+                    number: i + 1,
+                    text: l10n.devSampleMessage,
+                    alignRight: i.isOdd,
+                  ),
               ],
             ),
             _Section(

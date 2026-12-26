@@ -19,7 +19,7 @@ Future<bool> showConfirmDialog(
     context: context,
     builder: (context) {
       final scheme = Theme.of(context).colorScheme;
-      return _MessageDialog(
+      return AppDialog(
         title: title,
         message: message,
         icon: icon,
@@ -71,7 +71,7 @@ Future<T?> showChoiceDialog<T extends Object>(
     context: context,
     builder: (context) {
       final scheme = Theme.of(context).colorScheme;
-      return _MessageDialog(
+      return AppDialog(
         title: title,
         message: message,
         icon: icon,
@@ -120,7 +120,7 @@ Future<void> showMessageDialog(
     context: context,
     builder: (context) {
       final scheme = Theme.of(context).colorScheme;
-      return _MessageDialog(
+      return AppDialog(
         title: title,
         message: message,
         icon: icon,
@@ -136,21 +136,28 @@ Future<void> showMessageDialog(
   );
 }
 
-class _MessageDialog extends StatelessWidget {
-  const _MessageDialog({
+/// Khung chung của mọi hộp thoại: biểu tượng, tiêu đề, lời nhắn, nội dung
+/// riêng và các nút.
+class AppDialog extends StatelessWidget {
+  const AppDialog({
     required this.title,
-    required this.message,
-    required this.icon,
-    required this.iconBackground,
-    required this.iconColor,
     required this.actions,
+    this.message,
+    this.icon,
+    this.iconBackground,
+    this.iconColor,
+    this.body,
+    super.key,
   });
 
   final String title;
-  final String message;
+  final String? message;
   final IconData? icon;
-  final Color iconBackground;
-  final Color iconColor;
+  final Color? iconBackground;
+  final Color? iconColor;
+
+  /// Ô nhập hoặc danh sách lựa chọn, nằm giữa [message] và [actions].
+  final Widget? body;
   final Widget actions;
 
   @override
@@ -184,12 +191,17 @@ class _MessageDialog extends StatelessWidget {
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            message,
-            style: theme.textTheme.bodyMedium!.copyWith(
-              color: scheme.onSurfaceVariant,
+          if (message case final message?)
+            Text(
+              message,
+              style: theme.textTheme.bodyMedium!.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
             ),
-          ),
+          if (body case final body?) ...[
+            const SizedBox(height: AppSpacing.sm),
+            body,
+          ],
           const SizedBox(height: AppSpacing.md),
           actions,
         ],
