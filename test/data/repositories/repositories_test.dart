@@ -40,7 +40,7 @@ void main() {
   Future<Project> newProject([String title = 'Hotel']) => ProjectRepository(
     db,
     clock: clock,
-  ).create(title: title, type: ProjectType.dialogue, accent: Accent.uk);
+  ).create(title: title, type: ProjectType.dialogue, accent: ProjectAccent.uk);
 
   group('import hội thoại', () {
     late SegmentRepository segments;
@@ -143,7 +143,7 @@ void main() {
     test('tạo bài mới: một người nói thì thêm người thứ hai', () async {
       final created = await segments.createDialogue(
         title: 'File',
-        accent: Accent.us,
+        accent: ProjectAccent.us,
         turns: [(speaker: 'Tom', line: 'Hi.')],
       );
       expect(created.type, ProjectType.dialogue);
@@ -152,7 +152,7 @@ void main() {
       await expectLater(
         segments.createDialogue(
           title: 'Hỏng',
-          accent: Accent.us,
+          accent: ProjectAccent.us,
           turns: [
             for (final name in ['A', 'B', 'C', 'D', 'E'])
               (speaker: name, line: 'x'),
@@ -180,7 +180,7 @@ void main() {
       final created = await projects.create(
         title: 'Chợ sáng',
         type: ProjectType.passage,
-        accent: Accent.us,
+        accent: ProjectAccent.us,
         settingsJson: '{"speed":0.9}',
       );
 
@@ -188,7 +188,7 @@ void main() {
       expect(read, created);
       expect(read.title, 'Chợ sáng');
       expect(read.type, ProjectType.passage);
-      expect(read.accent, Accent.us);
+      expect(read.accent, ProjectAccent.us);
       expect(read.settingsJson, '{"speed":0.9}');
       expect(read.createdAt, now);
       expect(read.updatedAt, now);
@@ -203,14 +203,14 @@ void main() {
 
       final edited = created.copyWith(
         title: 'Airport',
-        accent: Accent.us,
+        accent: ProjectAccent.us,
         settingsJson: '{"repeat":2}',
       );
       expect(await projects.update(edited), isTrue);
 
       final read = (await projects.findById(created.id))!;
       expect(read.title, 'Airport');
-      expect(read.accent, Accent.us);
+      expect(read.accent, ProjectAccent.us);
       expect(read.settingsJson, '{"repeat":2}');
       expect(read.createdAt, createdAt);
       expect(read.updatedAt, now);
@@ -277,7 +277,7 @@ void main() {
           final project = await projects.createNumbered(
             titleFor: (number) => 'Bài $number',
             type: type,
-            accent: Accent.us,
+            accent: ProjectAccent.us,
           );
           return [
             for (final c in await CharacterRepository(
@@ -296,7 +296,7 @@ void main() {
       Future<Project> add() => projects.createNumbered(
         titleFor: (number) => 'Bài nghe 14/12 – $number',
         type: ProjectType.passage,
-        accent: Accent.us,
+        accent: ProjectAccent.us,
       );
 
       final first = await add();

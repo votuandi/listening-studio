@@ -17,7 +17,10 @@ import '../../ui/confirm_dialog.dart';
 import '../../ui/warning_box.dart';
 import '../import/import_messages.dart';
 import 'autosave.dart';
+import 'cast_voices_sheet.dart';
 import 'editor_parts.dart';
+import 'narrator_card.dart';
+import 'project_voices.dart';
 import 'sentence_preview_screen.dart';
 import 'text_history.dart';
 import 'title_field.dart';
@@ -159,6 +162,13 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
     }
   }
 
+  Future<void> _openVoices() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    // Câu nghe thử lấy từ những gì đã lưu.
+    if (!await _autosave.flush() || !mounted) return;
+    await showCastVoicesSheet(context, widget.project.id);
+  }
+
   void _openPreview() => unawaited(
     Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => SentencePreviewScreen(_passage)),
@@ -168,6 +178,7 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    ref.watch(assignMissingVoicesProvider(widget.project.id));
     return PopScope(
       canPop: _autosave.status == AutosaveStatus.saved,
       onPopInvokedWithResult: (didPop, _) {
@@ -234,6 +245,7 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
                 ),
                 wordCount: _passage.wordCount,
               ),
+              NarratorCard(widget.project.id, onTap: _openVoices),
               if (_passage.isTooLong)
                 WarningBox(tooLongMessage(l10n, _passage.wordCount)),
             ],

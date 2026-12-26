@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,6 +9,8 @@ import '../../core/tts/spoken_sample.dart';
 import '../../core/tts/tts_backend.dart';
 import '../../core/tts/tts_engine.dart';
 import '../../core/tts/tts_providers.dart';
+import '../../l10n/generated/app_localizations.dart';
+import '../../ui/tts_error_message.dart';
 
 /// Giọng đang nghe thử. [isPlaying] là `false` trong lúc model đang tạo câu;
 /// [unknownWords] có khi bắt đầu phát.
@@ -99,3 +103,56 @@ final voicePreviewProvider =
     NotifierProvider.autoDispose<VoicePreview, VoicePreviewState?>(
       VoicePreview.new,
     );
+
+enum VoicePlayback { idle, preparing, playing }
+
+/// Tình trạng nghe thử của riêng [voiceId]; chỉ vẽ lại khi nó đổi.
+VoicePlayback watchPlayback(WidgetRef ref, String? voiceId) => ref.watch(
+  voicePreviewProvider.select(
+    (preview) => preview == null || preview.voiceId != voiceId
+        ? VoicePlayback.idle
+        : preview.isPlaying
+        ? VoicePlayback.playing
+        : VoicePlayback.preparing,
+  ),
+);
+
+/// Dừng nghe thử nếu đang nghe. Dùng khi đóng một bảng trượt: tab Giọng đọc ở
+/// phía dưới có thể vẫn giữ trình nghe thử sống.
+void stopVoicePreview(ProviderContainer container) =>
+    unawaited(container.read(voicePreviewProvider.notifier).stop());
+
+/// Nghe thử và báo lỗi, dùng chung cho màn Giọng đọc và các bảng chọn giọng.
+mixin VoicePreviewing<T extends ConsumerStatefulWidget> on ConsumerState<T> {
+  void showPreviewMessage(String message);
+
+  /// Gọi trong `build`: báo từ lạ của câu vừa bắt đầu phát.
+  void listenForUnknownWords() {
+    ref.listen(voicePreviewProvider, (_, preview) {
+      // Bảng khác đang mở phía trên thì bảng đó báo.
+      if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+      if (preview case (
+        voiceId: _,
+        isPlaying: true,
+        unknownWords: [_, ...] && final words,
+      )) {
+        showPreviewMessage(
+          AppLocalizations.of(context).ttsUnknownWords(words.join(', ')),
+        );
+      }
+    });
+  }
+
+  Future<void> togglePreview(String voiceId, String text) async {
+    final l10n = AppLocalizations.of(context);
+    String? error;
+    try {
+      await ref.read(voicePreviewProvider.notifier).toggle(voiceId, text);
+    } on TtsException catch (e) {
+      error = ttsErrorMessage(l10n, e);
+    } on Exception {
+      error = l10n.voicesPlayFailed;
+    }
+    if (error != null && mounted) showPreviewMessage(error);
+  }
+}

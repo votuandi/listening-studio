@@ -34,8 +34,11 @@ void main() {
   Future<int> add(WidgetTester tester, [String text = '']) async {
     final project = await runDb(
       tester,
-      () => ProjectRepository(db)
-          .create(title: 'Farm', type: ProjectType.passage, accent: Accent.us),
+      () => ProjectRepository(db).create(
+        title: 'Farm',
+        type: ProjectType.passage,
+        accent: ProjectAccent.us,
+      ),
     );
     await runDb(tester, () => segments.savePassage(project.id, text));
     return project.id;

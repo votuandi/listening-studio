@@ -70,7 +70,7 @@ class _TitleFieldState extends ConsumerState<TitleField> {
     try {
       saved = await ref
           .read(projectRepositoryProvider)
-          .update(widget.project.copyWith(title: title));
+          .rename(widget.project.id, title);
     } on Exception {
       // Báo ở dưới, chung với trường hợp bài không còn.
     }

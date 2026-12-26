@@ -13,7 +13,7 @@ ProjectSummary _summary(
     id: id,
     title: title,
     type: type,
-    accent: Accent.us,
+    accent: ProjectAccent.us,
     settingsJson: '{}',
     createdAt: DateTime(2026, 12, createdDay),
     updatedAt: DateTime(2026, 12, 20),

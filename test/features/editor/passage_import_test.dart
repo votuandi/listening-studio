@@ -27,7 +27,7 @@ void main() {
     addTearDown(db.close);
   });
 
-  final body = find.byType(EditableText).last;
+  final body = find.byType(EditableText, skipOffstage: false).last;
   final dialog = find.text('Bài đang có nội dung');
 
   String text(WidgetTester tester) =>
@@ -38,7 +38,7 @@ void main() {
       tester,
       () => segments.createPassage(
         title: 'Farm',
-        accent: Accent.us,
+        accent: ProjectAccent.us,
         text: content,
       ),
     );

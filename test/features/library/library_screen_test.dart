@@ -40,7 +40,7 @@ void main() {
     () => ProjectRepository(
       db,
       clock: () => at ?? DateTime.now(),
-    ).create(title: title, type: type, accent: Accent.us),
+    ).create(title: title, type: type, accent: ProjectAccent.us),
   );
 
   Future<void> open(WidgetTester tester) async {
@@ -356,7 +356,7 @@ void main() {
               id: Value(i),
               title: 'Bài $i',
               type: ProjectType.passage,
-              accent: Accent.us,
+              accent: ProjectAccent.us,
               createdAt: DateTime(2025),
               updatedAt: DateTime(2025),
             ),

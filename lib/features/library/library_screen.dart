@@ -77,7 +77,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           .createNumbered(
             titleFor: (number) => l10n.libraryDefaultTitle(date, number),
             type: type,
-            accent: Accent.us,
+            accent: ProjectAccent.us,
           );
     } on Exception {
       if (mounted) showAppToast(context, l10n.libraryCreateFailed);

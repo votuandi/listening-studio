@@ -4,12 +4,13 @@ import '../app/theme/app_dimensions.dart';
 import '../l10n/generated/app_localizations.dart';
 
 /// Mở bảng trượt có tay nắm, tiêu đề và nút đóng. Nội dung dài tự cuộn và
-/// không bị bàn phím che. Trả về giá trị truyền cho `Navigator.pop`.
+/// không bị bàn phím che; [scrolls] là false thì nội dung tự lo phần cuộn. Trả về giá trị truyền cho `Navigator.pop`.
 Future<T?> showAppSheet<T>(
   BuildContext context, {
   required String title,
   required WidgetBuilder builder,
   String? subtitle,
+  bool scrolls = true,
 }) {
   return showModalBottomSheet<T>(
     context: context,
@@ -18,8 +19,13 @@ Future<T?> showAppSheet<T>(
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
-    builder: (context) =>
-        _AppSheet(title: title, subtitle: subtitle, child: builder(context)),
+    builder: (context) => _AppSheet(
+      title: title,
+      subtitle: subtitle,
+      child: scrolls
+          ? SingleChildScrollView(child: builder(context))
+          : builder(context),
+    ),
   );
 }
 
@@ -80,7 +86,7 @@ class _AppSheet extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.md),
-          Flexible(child: SingleChildScrollView(child: child)),
+          Flexible(child: child),
         ],
       ),
     );

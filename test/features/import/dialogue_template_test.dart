@@ -44,9 +44,11 @@ void main() {
   }) async {
     late int projectId;
     await runDb(tester, () async {
-      final project = await ProjectRepository(
-        db,
-      ).create(title: 'Hotel', type: ProjectType.dialogue, accent: Accent.uk);
+      final project = await ProjectRepository(db).create(
+        title: 'Hotel',
+        type: ProjectType.dialogue,
+        accent: ProjectAccent.uk,
+      );
       projectId = project.id;
       for (final voice in ['v1', 'v2']) {
         await CharacterRepository(db)

@@ -40,14 +40,25 @@ class $ProjectsTable extends Projects with TableInfo<$ProjectsTable, Project> {
         requiredDuringInsert: true,
       ).withConverter<ProjectType>($ProjectsTable.$convertertype);
   @override
-  late final GeneratedColumnWithTypeConverter<Accent, String> accent =
+  late final GeneratedColumnWithTypeConverter<ProjectAccent, String> accent =
       GeneratedColumn<String>(
         'accent',
         aliasedName,
         false,
         type: DriftSqlType.string,
         requiredDuringInsert: true,
-      ).withConverter<Accent>($ProjectsTable.$converteraccent);
+      ).withConverter<ProjectAccent>($ProjectsTable.$converteraccent);
+  static const VerificationMeta _voiceIdMeta = const VerificationMeta(
+    'voiceId',
+  );
+  @override
+  late final GeneratedColumn<String> voiceId = GeneratedColumn<String>(
+    'voice_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _settingsJsonMeta = const VerificationMeta(
     'settingsJson',
   );
@@ -88,6 +99,7 @@ class $ProjectsTable extends Projects with TableInfo<$ProjectsTable, Project> {
     title,
     type,
     accent,
+    voiceId,
     settingsJson,
     createdAt,
     updatedAt,
@@ -114,6 +126,12 @@ class $ProjectsTable extends Projects with TableInfo<$ProjectsTable, Project> {
       );
     } else if (isInserting) {
       context.missing(_titleMeta);
+    }
+    if (data.containsKey('voice_id')) {
+      context.handle(
+        _voiceIdMeta,
+        voiceId.isAcceptableOrUnknown(data['voice_id']!, _voiceIdMeta),
+      );
     }
     if (data.containsKey('settings_json')) {
       context.handle(
@@ -169,6 +187,10 @@ class $ProjectsTable extends Projects with TableInfo<$ProjectsTable, Project> {
           data['${effectivePrefix}accent'],
         )!,
       ),
+      voiceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}voice_id'],
+      ),
       settingsJson: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}settings_json'],
@@ -191,15 +213,16 @@ class $ProjectsTable extends Projects with TableInfo<$ProjectsTable, Project> {
 
   static JsonTypeConverter2<ProjectType, String, String> $convertertype =
       const EnumNameConverter<ProjectType>(ProjectType.values);
-  static JsonTypeConverter2<Accent, String, String> $converteraccent =
-      const EnumNameConverter<Accent>(Accent.values);
+  static JsonTypeConverter2<ProjectAccent, String, String> $converteraccent =
+      const EnumNameConverter<ProjectAccent>(ProjectAccent.values);
 }
 
 class ProjectsCompanion extends UpdateCompanion<Project> {
   final Value<int> id;
   final Value<String> title;
   final Value<ProjectType> type;
-  final Value<Accent> accent;
+  final Value<ProjectAccent> accent;
+  final Value<String?> voiceId;
   final Value<String> settingsJson;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -208,6 +231,7 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
     this.title = const Value.absent(),
     this.type = const Value.absent(),
     this.accent = const Value.absent(),
+    this.voiceId = const Value.absent(),
     this.settingsJson = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -216,7 +240,8 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
     this.id = const Value.absent(),
     required String title,
     required ProjectType type,
-    required Accent accent,
+    required ProjectAccent accent,
+    this.voiceId = const Value.absent(),
     this.settingsJson = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
@@ -230,6 +255,7 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
     Expression<String>? title,
     Expression<String>? type,
     Expression<String>? accent,
+    Expression<String>? voiceId,
     Expression<String>? settingsJson,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -239,6 +265,7 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
       if (title != null) 'title': title,
       if (type != null) 'type': type,
       if (accent != null) 'accent': accent,
+      if (voiceId != null) 'voice_id': voiceId,
       if (settingsJson != null) 'settings_json': settingsJson,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -249,7 +276,8 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
     Value<int>? id,
     Value<String>? title,
     Value<ProjectType>? type,
-    Value<Accent>? accent,
+    Value<ProjectAccent>? accent,
+    Value<String?>? voiceId,
     Value<String>? settingsJson,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -259,6 +287,7 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
       title: title ?? this.title,
       type: type ?? this.type,
       accent: accent ?? this.accent,
+      voiceId: voiceId ?? this.voiceId,
       settingsJson: settingsJson ?? this.settingsJson,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -284,6 +313,9 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
         $ProjectsTable.$converteraccent.toSql(accent.value),
       );
     }
+    if (voiceId.present) {
+      map['voice_id'] = Variable<String>(voiceId.value);
+    }
     if (settingsJson.present) {
       map['settings_json'] = Variable<String>(settingsJson.value);
     }
@@ -303,6 +335,7 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
           ..write('title: $title, ')
           ..write('type: $type, ')
           ..write('accent: $accent, ')
+          ..write('voiceId: $voiceId, ')
           ..write('settingsJson: $settingsJson, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
@@ -665,6 +698,21 @@ class $SegmentsTable extends Segments with TableInfo<$SegmentsTable, Segment> {
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _audioStaleMeta = const VerificationMeta(
+    'audioStale',
+  );
+  @override
+  late final GeneratedColumn<bool> audioStale = GeneratedColumn<bool>(
+    'audio_stale',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("audio_stale" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -673,6 +721,7 @@ class $SegmentsTable extends Segments with TableInfo<$SegmentsTable, Segment> {
     content,
     order,
     paragraphIndex,
+    audioStale,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -733,6 +782,12 @@ class $SegmentsTable extends Segments with TableInfo<$SegmentsTable, Segment> {
     } else if (isInserting) {
       context.missing(_paragraphIndexMeta);
     }
+    if (data.containsKey('audio_stale')) {
+      context.handle(
+        _audioStaleMeta,
+        audioStale.isAcceptableOrUnknown(data['audio_stale']!, _audioStaleMeta),
+      );
+    }
     return context;
   }
 
@@ -766,6 +821,10 @@ class $SegmentsTable extends Segments with TableInfo<$SegmentsTable, Segment> {
         DriftSqlType.int,
         data['${effectivePrefix}paragraph_index'],
       )!,
+      audioStale: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}audio_stale'],
+      )!,
     );
   }
 
@@ -782,6 +841,7 @@ class SegmentsCompanion extends UpdateCompanion<Segment> {
   final Value<String> content;
   final Value<int> order;
   final Value<int> paragraphIndex;
+  final Value<bool> audioStale;
   const SegmentsCompanion({
     this.id = const Value.absent(),
     this.projectId = const Value.absent(),
@@ -789,6 +849,7 @@ class SegmentsCompanion extends UpdateCompanion<Segment> {
     this.content = const Value.absent(),
     this.order = const Value.absent(),
     this.paragraphIndex = const Value.absent(),
+    this.audioStale = const Value.absent(),
   });
   SegmentsCompanion.insert({
     this.id = const Value.absent(),
@@ -797,6 +858,7 @@ class SegmentsCompanion extends UpdateCompanion<Segment> {
     required String content,
     required int order,
     required int paragraphIndex,
+    this.audioStale = const Value.absent(),
   }) : projectId = Value(projectId),
        content = Value(content),
        order = Value(order),
@@ -808,6 +870,7 @@ class SegmentsCompanion extends UpdateCompanion<Segment> {
     Expression<String>? content,
     Expression<int>? order,
     Expression<int>? paragraphIndex,
+    Expression<bool>? audioStale,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -816,6 +879,7 @@ class SegmentsCompanion extends UpdateCompanion<Segment> {
       if (content != null) 'text': content,
       if (order != null) 'order': order,
       if (paragraphIndex != null) 'paragraph_index': paragraphIndex,
+      if (audioStale != null) 'audio_stale': audioStale,
     });
   }
 
@@ -826,6 +890,7 @@ class SegmentsCompanion extends UpdateCompanion<Segment> {
     Value<String>? content,
     Value<int>? order,
     Value<int>? paragraphIndex,
+    Value<bool>? audioStale,
   }) {
     return SegmentsCompanion(
       id: id ?? this.id,
@@ -834,6 +899,7 @@ class SegmentsCompanion extends UpdateCompanion<Segment> {
       content: content ?? this.content,
       order: order ?? this.order,
       paragraphIndex: paragraphIndex ?? this.paragraphIndex,
+      audioStale: audioStale ?? this.audioStale,
     );
   }
 
@@ -858,6 +924,9 @@ class SegmentsCompanion extends UpdateCompanion<Segment> {
     if (paragraphIndex.present) {
       map['paragraph_index'] = Variable<int>(paragraphIndex.value);
     }
+    if (audioStale.present) {
+      map['audio_stale'] = Variable<bool>(audioStale.value);
+    }
     return map;
   }
 
@@ -869,7 +938,8 @@ class SegmentsCompanion extends UpdateCompanion<Segment> {
           ..write('characterId: $characterId, ')
           ..write('content: $content, ')
           ..write('order: $order, ')
-          ..write('paragraphIndex: $paragraphIndex')
+          ..write('paragraphIndex: $paragraphIndex, ')
+          ..write('audioStale: $audioStale')
           ..write(')'))
         .toString();
   }
@@ -2394,7 +2464,8 @@ typedef $$ProjectsTableCreateCompanionBuilder = ProjectsCompanion Function({
   Value<int> id,
   required String title,
   required ProjectType type,
-  required Accent accent,
+  required ProjectAccent accent,
+  Value<String?> voiceId,
   Value<String> settingsJson,
   required DateTime createdAt,
   required DateTime updatedAt,
@@ -2403,7 +2474,8 @@ typedef $$ProjectsTableUpdateCompanionBuilder = ProjectsCompanion Function({
   Value<int> id,
   Value<String> title,
   Value<ProjectType> type,
-  Value<Accent> accent,
+  Value<ProjectAccent> accent,
+  Value<String?> voiceId,
   Value<String> settingsJson,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
@@ -2512,11 +2584,16 @@ class $$ProjectsTableFilterComposer
         builder: (column) => ColumnWithTypeConverterFilters(column),
       );
 
-  ColumnWithTypeConverterFilters<Accent, Accent, String> get accent =>
-      $composableBuilder(
-        column: $table.accent,
-        builder: (column) => ColumnWithTypeConverterFilters(column),
-      );
+  ColumnWithTypeConverterFilters<ProjectAccent, ProjectAccent, String>
+  get accent => $composableBuilder(
+    column: $table.accent,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get voiceId => $composableBuilder(
+    column: $table.voiceId,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get settingsJson => $composableBuilder(
     column: $table.settingsJson,
@@ -2663,6 +2740,11 @@ class $$ProjectsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get voiceId => $composableBuilder(
+    column: $table.voiceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get settingsJson => $composableBuilder(
     column: $table.settingsJson,
     builder: (column) => ColumnOrderings(column),
@@ -2697,8 +2779,11 @@ class $$ProjectsTableAnnotationComposer
   GeneratedColumnWithTypeConverter<ProjectType, String> get type =>
       $composableBuilder(column: $table.type, builder: (column) => column);
 
-  GeneratedColumnWithTypeConverter<Accent, String> get accent =>
+  GeneratedColumnWithTypeConverter<ProjectAccent, String> get accent =>
       $composableBuilder(column: $table.accent, builder: (column) => column);
+
+  GeneratedColumn<String> get voiceId =>
+      $composableBuilder(column: $table.voiceId, builder: (column) => column);
 
   GeneratedColumn<String> get settingsJson => $composableBuilder(
     column: $table.settingsJson,
@@ -2848,7 +2933,8 @@ class $$ProjectsTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<String> title = const Value.absent(),
                 Value<ProjectType> type = const Value.absent(),
-                Value<Accent> accent = const Value.absent(),
+                Value<ProjectAccent> accent = const Value.absent(),
+                Value<String?> voiceId = const Value.absent(),
                 Value<String> settingsJson = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -2857,6 +2943,7 @@ class $$ProjectsTableTableManager
                 title: title,
                 type: type,
                 accent: accent,
+                voiceId: voiceId,
                 settingsJson: settingsJson,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -2866,7 +2953,8 @@ class $$ProjectsTableTableManager
                 Value<int> id = const Value.absent(),
                 required String title,
                 required ProjectType type,
-                required Accent accent,
+                required ProjectAccent accent,
+                Value<String?> voiceId = const Value.absent(),
                 Value<String> settingsJson = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
@@ -2875,6 +2963,7 @@ class $$ProjectsTableTableManager
                 title: title,
                 type: type,
                 accent: accent,
+                voiceId: voiceId,
                 settingsJson: settingsJson,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -3541,6 +3630,7 @@ typedef $$SegmentsTableCreateCompanionBuilder = SegmentsCompanion Function({
   required String content,
   required int order,
   required int paragraphIndex,
+  Value<bool> audioStale,
 });
 typedef $$SegmentsTableUpdateCompanionBuilder = SegmentsCompanion Function({
   Value<int> id,
@@ -3549,6 +3639,7 @@ typedef $$SegmentsTableUpdateCompanionBuilder = SegmentsCompanion Function({
   Value<String> content,
   Value<int> order,
   Value<int> paragraphIndex,
+  Value<bool> audioStale,
 });
 
 final class $$SegmentsTableReferences
@@ -3616,6 +3707,11 @@ class $$SegmentsTableFilterComposer
 
   ColumnFilters<int> get paragraphIndex => $composableBuilder(
     column: $table.paragraphIndex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get audioStale => $composableBuilder(
+    column: $table.audioStale,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3695,6 +3791,11 @@ class $$SegmentsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get audioStale => $composableBuilder(
+    column: $table.audioStale,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ProjectsTableOrderingComposer get projectId {
     final $$ProjectsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -3762,6 +3863,11 @@ class $$SegmentsTableAnnotationComposer
 
   GeneratedColumn<int> get paragraphIndex => $composableBuilder(
     column: $table.paragraphIndex,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get audioStale => $composableBuilder(
+    column: $table.audioStale,
     builder: (column) => column,
   );
 
@@ -3846,6 +3952,7 @@ class $$SegmentsTableTableManager
                 Value<String> content = const Value.absent(),
                 Value<int> order = const Value.absent(),
                 Value<int> paragraphIndex = const Value.absent(),
+                Value<bool> audioStale = const Value.absent(),
               }) => SegmentsCompanion(
                 id: id,
                 projectId: projectId,
@@ -3853,6 +3960,7 @@ class $$SegmentsTableTableManager
                 content: content,
                 order: order,
                 paragraphIndex: paragraphIndex,
+                audioStale: audioStale,
               ),
           createCompanionCallback:
               ({
@@ -3862,6 +3970,7 @@ class $$SegmentsTableTableManager
                 required String content,
                 required int order,
                 required int paragraphIndex,
+                Value<bool> audioStale = const Value.absent(),
               }) => SegmentsCompanion.insert(
                 id: id,
                 projectId: projectId,
@@ -3869,6 +3978,7 @@ class $$SegmentsTableTableManager
                 content: content,
                 order: order,
                 paragraphIndex: paragraphIndex,
+                audioStale: audioStale,
               ),
           withReferenceMapper: (p0) => p0
               .map(

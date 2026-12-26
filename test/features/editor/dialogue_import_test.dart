@@ -51,12 +51,14 @@ void main() {
     double textScale = 1,
   }) async {
     await runDb(tester, () async {
-      final project = await ProjectRepository(
-        db,
-      ).create(title: 'Hotel', type: ProjectType.dialogue, accent: Accent.uk);
+      final project = await ProjectRepository(db).create(
+        title: 'Hotel',
+        type: ProjectType.dialogue,
+        accent: ProjectAccent.uk,
+      );
       projectId = project.id;
       final cast = [
-        for (final voice in ['v1', 'v2'])
+        for (final voice in ['am_puck', 'bf_emma'])
           await characters.create(projectId: projectId, voiceId: voice),
       ];
       for (final (i, text) in lines.indexed) {
@@ -352,12 +354,12 @@ void main() {
       await tap(tester, button('Import 2 lượt'));
       expect(await saved(tester), ['Guest: New one.', 'b: New two.']);
       expect(find.byType(DialogueBubble), findsNWidgets(2));
-      // B trùng tên nên giữ giọng đã gán.
+      // B trùng tên nên giữ giọng đã gán, Guest là người mới nên app gán giúp.
       final voices = await runDb(
         tester,
         () => characters.getByProject(projectId),
       );
-      expect([for (final c in voices) c.voiceId], [null, 'v2']);
+      expect([for (final c in voices) c.voiceId], ['bm_george', 'bf_emma']);
     });
 
     testWidgets('Chèn vào cuối', (tester) async {

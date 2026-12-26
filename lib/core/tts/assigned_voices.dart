@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/providers.dart';
 import '../models/voice_pack_status.dart';
 import 'tts_voices.dart';
+import 'voice_assignment.dart';
 
 /// Giọng đang đọc cho từng nhân vật (theo id) của một bài, theo gói mặc định.
 /// Khác `Character.voiceId` khi giọng đã gán thuộc gói khác. Không có nhân vật
@@ -15,12 +16,9 @@ final spokenVoicesProvider = StreamProvider.autoDispose
           .watch(characterRepositoryProvider)
           .watchByProject(projectId)
           .map((characters) {
-            final voices = equivalentVoices([
-              for (final character in characters) ?character.voiceId,
-            ], pack);
-            return {
+            return spokenVoices({
               for (final character in characters)
-                character.id: ?voices[character.voiceId],
-            };
+                character.id: character.voiceId,
+            }, pack);
           });
     });

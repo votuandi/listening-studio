@@ -12,6 +12,7 @@ import 'generated/schema_v2.dart' as v2;
 import 'generated/schema_v3.dart' as v3;
 import 'generated/schema_v4.dart' as v4;
 import 'generated/schema_v5.dart' as v5;
+import 'generated/schema_v6.dart' as v6;
 
 void main() {
   final verifier = SchemaVerifier(GeneratedHelper());
@@ -176,6 +177,80 @@ void main() {
       ],
     });
   });
+
+  // Mỗi phiên bản cũ đi thẳng lên bản mới nhất, như khi giáo viên cập nhật app.
+  for (final version in [1, 2, 3, 4, 5]) {
+    test('nâng v$version lên v6 giữ nguyên dữ liệu, chưa bài nào có giọng đoạn '
+        'văn hay dấu cần tạo lại', () async {
+      final schema = await verifier.schemaAt(version);
+      final color = version < 4 ? '' : ', 0';
+      for (final statement in [
+        "INSERT INTO projects VALUES (1, 'Hotel', 'dialogue', 'uk', '{}', 1, 1)",
+        "INSERT INTO projects VALUES (2, 'Farm', 'passage', 'us', '{}', 1, 1)",
+        "INSERT INTO characters VALUES (3, 1, 'Guest', 'bf_emma', 0$color)",
+        "INSERT INTO segments VALUES (4, 1, 3, 'Hello.', 0, 0)",
+        "INSERT INTO segments VALUES (5, 2, NULL, 'One.', 0, 0)",
+        if (version >= 5) "INSERT INTO turn_drafts VALUES (1, 3, 'Bye')",
+      ]) {
+        schema.rawDatabase.execute(statement);
+      }
+
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, 6);
+      await db.close();
+
+      final newDb = v6.DatabaseAtV6(schema.newConnection());
+      addTearDown(newDb.close);
+      final after = await _dump(newDb);
+      Map<String, Object?> project(
+        int id,
+        String title,
+        String type,
+        String a,
+      ) => {
+        'id': id,
+        'title': title,
+        'type': type,
+        'accent': a,
+        'settings_json': '{}',
+        'created_at': 1,
+        'updated_at': 1,
+        'voice_id': null,
+      };
+      expect(after['projects'], [
+        project(1, 'Hotel', 'dialogue', 'uk'),
+        project(2, 'Farm', 'passage', 'us'),
+      ]);
+      expect(after['characters'], [
+        {
+          'id': 3,
+          'project_id': 1,
+          'name': 'Guest',
+          'voice_id': 'bf_emma',
+          'order': 0,
+          'color_index': 0,
+        },
+      ]);
+      expect(after['segments'], [
+        for (final (id, projectId, characterId, text) in [
+          (4, 1, 3, 'Hello.'),
+          (5, 2, null, 'One.'),
+        ])
+          {
+            'id': id,
+            'project_id': projectId,
+            'character_id': characterId,
+            'text': text,
+            'order': 0,
+            'paragraph_index': 0,
+            'audio_stale': 0,
+          },
+      ]);
+      expect(after['turn_drafts'], hasLength(version >= 5 ? 1 : 0));
+      final broken = await newDb.customSelect('PRAGMA foreign_key_check').get();
+      expect(broken, isEmpty);
+    });
+  }
 }
 
 Future<Map<String, List<Map<String, Object?>>>> _dump(

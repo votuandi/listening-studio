@@ -79,7 +79,7 @@ void main() {
             id: Value(i),
             title: 'Bài $i',
             type: ProjectType.values[i % 2],
-            accent: Accent.us,
+            accent: ProjectAccent.us,
             createdAt: DateTime(2025),
             updatedAt: DateTime(2025),
           ),

@@ -2207,6 +2207,138 @@ abstract class AppLocalizations {
     int maxName,
     int maxWords,
   );
+
+  /// Tiêu đề bảng gán giọng của hội thoại
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhân vật & giọng'**
+  String get castVoicesTitle;
+
+  /// Tooltip nút micro trên thanh tiêu đề màn soạn hội thoại
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhân vật và giọng'**
+  String get castVoicesOpen;
+
+  /// Dòng phụ của bảng gán giọng
+  ///
+  /// In vi, this message translates to:
+  /// **'{title} · {count} nhân vật'**
+  String castVoicesSubtitle(String title, int count);
+
+  /// Nhãn của lựa chọn Mỹ / Anh / Trộn
+  ///
+  /// In vi, this message translates to:
+  /// **'Accent cho cả bài'**
+  String get castVoicesAccent;
+
+  /// Trộn giọng Mỹ và Anh trong một bài
+  ///
+  /// In vi, this message translates to:
+  /// **'Trộn'**
+  String get castVoicesMixed;
+
+  /// Nhãn trên danh sách nhân vật
+  ///
+  /// In vi, this message translates to:
+  /// **'Giọng từng nhân vật'**
+  String get castVoicesEach;
+
+  /// Dòng giải thích dưới danh sách nhân vật
+  ///
+  /// In vi, this message translates to:
+  /// **'App tự gán xen kẽ nữ/nam, không trùng giọng.'**
+  String get castVoicesHint;
+
+  /// Lý do nút Anh và Trộn bị tắt
+  ///
+  /// In vi, this message translates to:
+  /// **'Gói {pack} chỉ có giọng Mỹ.'**
+  String castVoicesOneAccent(String pack);
+
+  /// Khi đổi vùng mà không còn giọng cùng giới
+  ///
+  /// In vi, this message translates to:
+  /// **'Gói {pack} không đủ giọng {accent} khác nhau nên có người giữ giọng khác vùng.'**
+  String castVoicesNotEnough(String pack, String accent);
+
+  /// Tên dòng giọng của đoạn văn
+  ///
+  /// In vi, this message translates to:
+  /// **'Người đọc'**
+  String get castVoicesNarrator;
+
+  /// Thẻ giọng ở màn soạn đoạn văn
+  ///
+  /// In vi, this message translates to:
+  /// **'Người đọc: {voice}'**
+  String castVoicesNarratorVoice(String voice);
+
+  /// Tooltip nút đổi giọng
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi giọng của {name}'**
+  String castVoicesChange(String name);
+
+  /// Dòng phụ khi giọng đã đổi và chưa tạo lại âm thanh
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đổi giọng'**
+  String get castVoicesChanged;
+
+  /// Giọng đã gán khi gói đang dùng phải đọc bằng giọng khác
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã gán {voice} (gói {pack})'**
+  String castVoicesAssigned(String voice, String pack);
+
+  /// Người đọc chưa được gán giọng
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có giọng'**
+  String get castVoicesNone;
+
+  /// Nút đóng bảng gán giọng
+  ///
+  /// In vi, this message translates to:
+  /// **'Xong'**
+  String get castVoicesDone;
+
+  /// Tiêu đề bảng chọn giọng
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn giọng cho {name}'**
+  String voicePickerTitle(String name);
+
+  /// Dòng phụ của bảng chọn giọng
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghe thử bằng câu đầu tiên của {name}'**
+  String voicePickerFirstLine(String name);
+
+  /// Dòng phụ của bảng chọn giọng cho đoạn văn
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghe thử bằng câu đầu tiên của bài'**
+  String get voicePickerPassageLine;
+
+  /// Dòng phụ khi chưa có câu nào
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có lời để đọc, nghe thử bằng câu mẫu'**
+  String get voicePickerSample;
+
+  /// Nút xác nhận giọng
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn {voice}'**
+  String voicePickerChoose(String voice);
+
+  /// Giọng đã có nhân vật khác dùng nên không chọn được
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang dùng cho {name}'**
+  String voicePickerTaken(String name);
 }
 
 class _AppLocalizationsDelegate

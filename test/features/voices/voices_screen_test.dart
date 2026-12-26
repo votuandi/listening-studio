@@ -1,11 +1,6 @@
-import 'dart:async';
-
 import 'package:flutter_test/flutter_test.dart';
-import 'package:listening_studio/core/audio/pcm_player.dart';
 import 'package:listening_studio/core/models/voice_pack_status.dart';
 import 'package:listening_studio/core/tts/tts_backend.dart';
-import 'package:listening_studio/core/tts/tts_engine.dart';
-import 'package:listening_studio/core/tts/tts_providers.dart';
 import 'package:listening_studio/core/tts/tts_voices.dart';
 import 'package:listening_studio/data/database.dart';
 import 'package:listening_studio/data/providers.dart';
@@ -14,7 +9,7 @@ import 'package:listening_studio/domain/voice_pack.dart';
 import 'package:listening_studio/features/voices/voice_tile.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../support/fake_tts_backend.dart';
+import '../../support/fake_preview.dart';
 import '../../support/fakes.dart';
 import '../../support/layout_checks.dart';
 import '../../support/pump_app.dart';
@@ -22,99 +17,16 @@ import '../../support/test_database.dart';
 
 const _sample = "Hello, I'm Emma. Welcome to today's listening lesson.";
 
-/// Engine giả: mỗi câu chờ đến khi test hoàn tất. Huỷ không ngắt câu đang đọc,
-/// giống engine thật.
-class _FakeEngine implements TtsEngine {
-  final requests =
-      <
-        ({String text, String voiceId, String? jobId, Completer<PcmAudio> done})
-      >[];
-  final cancelled = <String>{};
-
-  void finish([int? index, List<String> unknownWords = const []]) =>
-      requests[index ?? requests.length - 1].done.complete(
-        PcmAudio(fakeAudio('x' * 9).samples, unknownWords: unknownWords),
-      );
-  void fail(TtsException error) => requests.last.done.completeError(error);
-
-  @override
-  Future<PcmAudio> synthesize(
-    String text, {
-    required String voiceId,
-    double speed = 1,
-    String? jobId,
-    TtsPriority priority = TtsPriority.render,
-  }) {
-    expect(priority, TtsPriority.preview);
-    expect(cancelled, isNot(contains(jobId)), reason: 'mã đã huỷ bị dùng lại');
-    final done = Completer<PcmAudio>();
-    requests.add((text: text, voiceId: voiceId, jobId: jobId, done: done));
-    return done.future;
-  }
-
-  @override
-  void cancel(String jobId) => cancelled.add(jobId);
-
-  @override
-  Future<void> releaseRemoved() async {}
-
-  @override
-  void enterBackground() {}
-
-  @override
-  void enterForeground() {}
-
-  @override
-  Future<void> close() async {}
-}
-
-/// Mỗi câu phát đến khi test gọi [finish], hoặc bị dừng.
-class _FakePlayer implements PcmPlayer {
-  int played = 0;
-  bool broken = false;
-  bool disposed = false;
-  Completer<void>? _playing;
-
-  void finish() {
-    _playing?.complete();
-    _playing = null;
-  }
-
-  @override
-  bool get isPlaying => _playing != null;
-
-  @override
-  Duration get position => Duration.zero;
-
-  @override
-  Future<void> play(PcmAudio audio) {
-    if (disposed) throw const PcmPlayerClosedException();
-    if (broken) throw Exception('hỏng');
-    finish();
-    played++;
-    return (_playing = Completer()).future;
-  }
-
-  @override
-  Future<void> stop() async => finish();
-
-  @override
-  Future<void> dispose() async {
-    disposed = true;
-    finish();
-  }
-}
-
 void main() {
-  late _FakeEngine engine;
-  late List<_FakePlayer> players;
+  late FakePreviewEngine engine;
+  late List<FakePcmPlayer> players;
   late AppDatabase db;
   late FakeUiPreferences preferences;
 
-  _FakePlayer player() => players.last;
+  FakePcmPlayer player() => players.last;
 
   setUp(() {
-    engine = _FakeEngine();
+    engine = FakePreviewEngine();
     players = [];
     db = openTestDatabase();
     addTearDown(db.close);
@@ -132,16 +44,7 @@ void main() {
       databaseOverrides: [appDatabaseProvider.overrideWithValue(db)],
       downloads:
           downloads ?? FakeVoicePackDownloads(const VoicePackReady(), {pack}),
-      overrides: [
-        ttsEngineProvider.overrideWithValue(engine),
-        // Giữ autoDispose như player thật: không ai theo dõi là bị huỷ.
-        pcmPlayerProvider.overrideWith((ref) {
-          final player = _FakePlayer();
-          players.add(player);
-          ref.onDispose(player.dispose);
-          return player;
-        }),
-      ],
+      overrides: [...previewOverrides(engine, players)],
     );
     await tester.tap(find.text('Giọng đọc'));
     await settle(tester);

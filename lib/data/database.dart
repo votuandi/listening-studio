@@ -26,7 +26,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -76,6 +76,11 @@ final OnUpgrade _upgrade = stepByStep(
   // v5: lượt thoại đang gõ dở.
   from4To5: (m, schema) async {
     await m.createTable(schema.turnDrafts);
+  },
+  // v6: giọng của đoạn văn và dấu "cần tạo lại" của từng lượt.
+  from5To6: (m, schema) async {
+    await m.addColumn(schema.projects, schema.projects.voiceId);
+    await m.addColumn(schema.segments, schema.segments.audioStale);
   },
 );
 

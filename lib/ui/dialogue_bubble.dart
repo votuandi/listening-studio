@@ -4,6 +4,7 @@ import '../app/theme/app_dimensions.dart';
 import '../app/theme/app_theme_extensions.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'character_avatar.dart';
+import 'stale_mark.dart';
 
 /// Một lượt thoại dạng bong bóng chat, căn trái hoặc phải.
 class DialogueBubble extends StatelessWidget {
@@ -15,6 +16,7 @@ class DialogueBubble extends StatelessWidget {
     required this.duration,
     this.alignRight = false,
     this.selected = false,
+    this.isStale = false,
     this.onTap,
     super.key,
   });
@@ -32,6 +34,9 @@ class DialogueBubble extends StatelessWidget {
 
   /// Đang được sửa.
   final bool selected;
+
+  /// Giọng đã đổi, cần tạo lại âm thanh.
+  final bool isStale;
   final VoidCallback? onTap;
 
   @override
@@ -68,6 +73,7 @@ class DialogueBubble extends StatelessWidget {
               ),
               Text(l10n.dialogueTurnNumber(number), style: detail),
               Text(duration, style: detail),
+              if (isStale) StaleMark(l10n.audioStatusStale),
             ],
           ),
           Text(text, style: theme.textTheme.bodyMedium),
