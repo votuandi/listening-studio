@@ -10,8 +10,8 @@ import 'split.dart';
 /// Bản đọc của [text], đúng như những gì đưa vào TTS. Bản hiển thị vẫn là
 /// [text]. Câu cách nhau một dấu cách, đoạn cách nhau một dòng trống.
 ///
-/// Khi tạo âm thanh thì gọi cho từng câu của [splitSentences]. Tag trong bài
-/// (US-27) phải được tách ra trước khi gọi.
+/// Không hiểu tag: câu của bài phải đi qua `readSentence`, nơi tách tag rồi mới
+/// gọi hàm này.
 String explain(String text) => [
   for (final paragraph in splitParagraphs(text))
     [

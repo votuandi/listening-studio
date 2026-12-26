@@ -4,6 +4,7 @@
 /// timeline khớp tệp âm thanh đến từng mẫu dù bài dài bao nhiêu.
 library;
 
+export 'src/join.dart';
 export 'src/pcm.dart';
 export 'src/resample.dart';
 export 'src/timeline.dart';

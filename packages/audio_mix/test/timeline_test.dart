@@ -53,6 +53,63 @@ void main() {
     expect(silences, [0, 0, 36000]);
   });
 
+  group('[pause N]', () {
+    const pauses = Pauses(edge: Duration(milliseconds: 1500));
+
+    /// Mỗi phần tử là (lượt, số mẫu, khoảng nghỉ của tag trước câu).
+    (Timeline, List<int>) tagged(List<(int, int, int)> clips, {int end = 0}) {
+      final builder = TimelineBuilder(sampleRate: 24000, pauses: pauses);
+      final silences = [
+        for (final (turn, length, pause) in clips)
+          builder.add(
+            segmentId: turn,
+            text: 'Câu.',
+            sampleCount: length,
+            tagPause: pause,
+          ),
+      ];
+      return (builder.build(tagPause: end), silences);
+    }
+
+    test('thay cho nghỉ câu, nghỉ lượt, nghỉ đầu và cuối bài, không cộng thêm, '
+        'kể cả khi ngắn hơn', () {
+      final (timeline, silences) = tagged([
+        (1, 100, 72000), (1, 100, 48000), (2, 100, 2400), (2, 100, 0), //
+      ], end: 24000);
+      expect(silences, [72000, 48000, 2400, 9600]);
+      expect(timeline.trailingSilence, 24000);
+      expect(timeline.sampleCount, 400 + 72000 + 48000 + 2400 + 9600 + 24000);
+    });
+
+    test('câu không có tiếng ở giữa thì khoảng nghỉ dồn cho câu sau', () {
+      final (timeline, silences) = tagged([
+        (1, 100, 0), (1, 0, 2400), (2, 100, 4800), (2, 0, 1200), //
+      ], end: 600);
+      expect(silences, [36000, 0, 7200, 0]);
+      expect(timeline.trailingSilence, 1800);
+    });
+
+    test('ghép lại và đọc lại từ JSON vẫn giữ khoảng nghỉ của tag', () {
+      final (timeline, _) = tagged([
+        (1, 100, 0), (1, 100, 48000), (2, 0, 100), (2, 100, 0), //
+      ], end: 24000);
+      final read = Timeline.fromJson(jsonDecode(jsonEncode(timeline)));
+      expect(read.toJson(), timeline.toJson());
+      const none = Pauses(sentence: Duration.zero, turn: Duration.zero);
+      final mixed = read.withPauses(none);
+      expect(spans(mixed), [
+        (0, 100), (48100, 48200), (48200, 48200), (48300, 48400), //
+      ]);
+      expect(mixed.sampleCount, 48400 + 24000);
+      expect(mixed.withPauses(pauses).toJson(), timeline.toJson());
+    });
+
+    test('bài không có tag ghi ra đúng dạng cũ', () {
+      final (timeline, _) = mix([(1, 100), (2, 100)]);
+      expect(jsonEncode(timeline), isNot(contains('agPause')));
+    });
+  });
+
   test('nghỉ đầu và cuối bài: chỉ hai đầu, kể cả khi có câu không tiếng', () {
     const pauses = Pauses(edge: Duration(milliseconds: 1500));
     final (timeline, silences) = mix([

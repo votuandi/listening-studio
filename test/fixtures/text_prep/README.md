@@ -9,3 +9,10 @@
 - `note` nếu cần.
 
 Câu do agent viết theo các dạng đề IELTS, Cambridge và THPT, không chép từ đề thật. Test đọc tệp này gắn tag `vectors`.
+
+`tags.json` là vector cho tag inline (US-27), mỗi mục gồm:
+
+- `input` và `display`: chữ gốc và chữ trong transcript.
+- `sentences` nếu có: từng câu với `text` (chữ gốc), `parts` là các cặp [khoảng lặng trước, tính bằng mili giây; bản đọc], và `pauseAfter`.
+- `problems` nếu có: đoạn sai cú pháp và tên `TagProblem`. Không ghi nghĩa là không có lỗi nào.
+- `options` và `accent` nếu khác mặc định.

@@ -1,5 +1,6 @@
 /// Khoảng lặng khi ghép. Giữa hai lượt chỉ có [turn], không cộng thêm
-/// [sentence]; sau câu cuối bài chỉ có [edge].
+/// [sentence]; sau câu cuối bài chỉ có [edge]. Chỗ giáo viên đặt `[pause N]` thì
+/// nghỉ đúng N giây, thay cho cả ba khoảng này.
 class Pauses {
   const Pauses({
     this.sentence = const Duration(milliseconds: 400),
@@ -26,6 +27,7 @@ class TimelineSentence {
     required this.startSample,
     required this.endSample,
     required this.unknownWords,
+    this.tagPause = 0,
   });
 
   final int sampleRate;
@@ -36,7 +38,7 @@ class TimelineSentence {
   /// Null với đoạn văn.
   final int? characterId;
 
-  /// Chữ gốc, không phải bản đọc.
+  /// Chữ cho transcript: chữ gốc với tag ở dạng dễ đọc, không phải bản đọc.
   final String text;
   final int startSample;
 
@@ -46,6 +48,10 @@ class TimelineSentence {
 
   /// Từ đọc đoán hoặc bị bỏ, giáo viên cần nghe lại. Không ghi vào log.
   final List<String> unknownWords;
+
+  /// Số mẫu của các `[pause N]` ngay trước câu, 0 khi không có. Khoảng nghỉ giữa
+  /// câu thì nằm trong chính câu đó.
+  final int tagPause;
 
   /// Có tiếng, tức là nghe được và nhảy tới được.
   bool get isAudible => endSample > startSample;
@@ -67,6 +73,7 @@ class Timeline {
     required this.sampleRate,
     required this.sampleCount,
     required this.sentences,
+    this.endTagPause = 0,
   });
 
   /// Ném [FormatException] khi [json] không phải do [toJson] tạo.
@@ -83,6 +90,8 @@ class Timeline {
         sentences: [
           for (final sentence in sentences) _sentence(sentence, sampleRate),
         ],
+        // Bản tạo trước khi có tag không có khoá này.
+        endTagPause: _optional(json['endTagPause']),
       );
     }
     throw const FormatException('timeline');
@@ -97,6 +106,9 @@ class Timeline {
 
   /// Mọi câu của bài, đúng thứ tự.
   final List<TimelineSentence> sentences;
+
+  /// Số mẫu của các `[pause N]` sau câu cuối cùng.
+  final int endTagPause;
 
   Duration get duration => _toDuration(sampleCount, sampleRate);
 
@@ -114,9 +126,10 @@ class Timeline {
         text: sentence.text,
         sampleCount: sentence.endSample - sentence.startSample,
         unknownWords: sentence.unknownWords,
+        tagPause: sentence.tagPause,
       );
     }
-    return builder.build();
+    return builder.build(tagPause: endTagPause);
   }
 
   /// Chỗ trong [other], bản ghép lại của chính bài này, ứng với [position]: cùng
@@ -170,6 +183,7 @@ class Timeline {
     'version': _version,
     'sampleRate': sampleRate,
     'sampleCount': sampleCount,
+    if (endTagPause > 0) 'endTagPause': endTagPause,
     'sentences': [
       for (final sentence in sentences)
         {
@@ -179,8 +193,15 @@ class Timeline {
           'startSample': sentence.startSample,
           'endSample': sentence.endSample,
           'unknownWords': sentence.unknownWords,
+          if (sentence.tagPause > 0) 'tagPause': sentence.tagPause,
         },
     ],
+  };
+
+  static int _optional(Object? value) => switch (value) {
+    null => 0,
+    final int value => value,
+    _ => throw const FormatException('timeline'),
   };
 
   static TimelineSentence _sentence(Object? json, int sampleRate) {
@@ -200,6 +221,7 @@ class Timeline {
         startSample: startSample,
         endSample: endSample,
         unknownWords: [...unknownWords.whereType<String>()],
+        tagPause: _optional(json['tagPause']),
       );
     }
     throw const FormatException('timeline');
@@ -218,24 +240,35 @@ class TimelineBuilder {
   /// Lượt của câu gần nhất có tiếng.
   int? _heardSegment;
 
+  /// `[pause N]` chưa ghi, vì sau nó chưa có câu nào có tiếng.
+  int _tagPause = 0;
+
   /// Thêm câu kế tiếp dài [sampleCount] mẫu. Trả về số mẫu im lặng phải ghi
-  /// ngay trước nó. Câu dài 0 mẫu không tạo khoảng lặng. Hết câu thì phải ghi
-  /// thêm [Timeline.trailingSilence].
+  /// ngay trước nó. Câu dài 0 mẫu không tạo khoảng lặng. [tagPause] là số mẫu của
+  /// các `[pause N]` trước câu. Hết câu thì phải ghi thêm
+  /// [Timeline.trailingSilence].
   int add({
     required int segmentId,
     int? characterId,
     required String text,
     required int sampleCount,
     List<String> unknownWords = const [],
+    int tagPause = 0,
   }) {
+    _tagPause += tagPause;
     final silence = sampleCount == 0
         ? 0
+        : _tagPause > 0
+        ? _tagPause
         : _samples(switch (_heardSegment) {
             null => pauses.edge,
             final heard when heard == segmentId => pauses.sentence,
             _ => pauses.turn,
           });
-    if (sampleCount > 0) _heardSegment = segmentId;
+    if (sampleCount > 0) {
+      _heardSegment = segmentId;
+      _tagPause = 0;
+    }
     final start = _length + silence;
     _length = start + sampleCount;
     _sentences.add(
@@ -247,16 +280,28 @@ class TimelineBuilder {
         startSample: start,
         endSample: _length,
         unknownWords: unknownWords,
+        tagPause: tagPause,
       ),
     );
     return silence;
   }
 
-  Timeline build() => Timeline(
-    sampleRate: sampleRate,
-    sampleCount: _length + (_heardSegment == null ? 0 : _samples(pauses.edge)),
-    sentences: [..._sentences],
-  );
+  /// [tagPause] là số mẫu của các `[pause N]` sau câu cuối cùng.
+  Timeline build({int tagPause = 0}) {
+    final pause = _tagPause + tagPause;
+    return Timeline(
+      sampleRate: sampleRate,
+      sampleCount:
+          _length +
+          (_heardSegment == null
+              ? 0
+              : pause > 0
+              ? pause
+              : _samples(pauses.edge)),
+      sentences: [..._sentences],
+      endTagPause: tagPause,
+    );
+  }
 
   int _samples(Duration duration) =>
       (duration.inMicroseconds * sampleRate / Duration.microsecondsPerSecond)

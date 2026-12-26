@@ -1,3 +1,5 @@
+import 'tags.dart';
+
 /// Tách [text] thành các đoạn cách nhau bởi dòng trống. Khoảng trắng ngăn cách
 /// nằm ở cuối đoạn trước, nên ghép các đoạn lại ra đúng [text].
 List<String> splitParagraphs(String text) {
@@ -19,8 +21,16 @@ const maxSentenceLength = 400;
 
 /// Tách một đoạn thành các câu, giữ nguyên chữ và bỏ khoảng trắng hai đầu câu.
 /// Dấu câu và ký hiệu đứng riêng nằm chung với câu bên cạnh. Không câu nào dài
-/// quá [maxSentenceLength].
-List<String> splitSentences(String paragraph) {
+/// quá [maxSentenceLength]. Tag không bao giờ bị cắt đôi; `[pause N]` giữa hai
+/// câu nằm ở đầu câu sau, đứng một mình trong đoạn thì thành một phần tử riêng.
+List<String> splitSentences(String source) {
+  final tags = [
+    for (final tag in parseTags(source))
+      if (tag.end - tag.start <= maxTagLength) tag,
+  ];
+  // Dấu câu trong tag không được cắt câu, nên tìm chỗ cắt trên bản che tag có
+  // cùng độ dài.
+  final paragraph = _maskTags(source, tags);
   final ends = <int>[];
   var start = 0;
   var hasWord = false;
@@ -56,19 +66,46 @@ List<String> splitSentences(String paragraph) {
   final sentences = <String>[];
   start = 0;
   for (final end in ends) {
-    final sentence = paragraph.substring(start, end).trim();
-    if (sentence.isNotEmpty) {
+    final sentence = source.substring(start, end).trim();
+    if (sentence.length > maxSentenceLength) {
       sentences.addAll(splitLong(sentence, maxSentenceLength));
+    } else if (sentence.isNotEmpty) {
+      sentences.add(sentence);
     }
     start = end;
   }
   return sentences;
 }
 
+/// `[pause N]` thành khoảng trắng; tag khác thành một từ viết hoa hay thường
+/// như chữ đầu tiên hiện ra.
+String _maskTags(String text, List<InlineTag> tags) {
+  if (tags.isEmpty) return text;
+  final out = StringBuffer();
+  var end = 0;
+  for (final tag in tags) {
+    out.write(text.substring(end, tag.start));
+    end = tag.end;
+    final length = tag.end - tag.start;
+    if (tag.kind == TagKind.pause && tag.problem == null) {
+      out.write(' ' * length);
+      continue;
+    }
+    final first = tag.display.isEmpty ? 'X' : tag.display[0];
+    out.write((_word.hasMatch(first) || _isDigit(first) ? first : 'X'));
+    out.write('x' * (length - 1));
+  }
+  out.write(text.substring(end));
+  return '$out';
+}
+
 /// Cắt [text] thành các phần dài tối đa [max] mã UTF-16, ưu tiên cắt sau dấu
 /// câu, rồi tới khoảng trắng. Chỉ một từ dài hơn [max] mới bị cắt giữa chừng.
+/// Tag nguyên vẹn không bị cắt đôi.
 List<String> splitLong(String text, int max) {
   final parts = <String>[];
+  if (text.length <= max) return [if (text.isNotEmpty) text];
+  final tags = parseTags(text);
   var rest = text;
   while (rest.length > max) {
     // Khoảng trắng nằm ngay sau phần dài đúng [max] vẫn là chỗ cắt được.
@@ -82,6 +119,13 @@ List<String> splitLong(String text, int max) {
         cut--;
       }
       if (cut == 1) cut = max;
+    }
+    final offset = text.length - rest.length;
+    for (final tag in tags) {
+      if (tag.start >= offset + cut) break;
+      if (tag.end > offset + cut && tag.end - tag.start <= maxTagLength) {
+        cut = (tag.start > offset ? tag.start : tag.end) - offset;
+      }
     }
     parts.add(rest.substring(0, cut).trimRight());
     rest = rest.substring(cut).trimLeft();

@@ -6,6 +6,7 @@ library;
 
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
+import 'fold.dart';
 import 'letter_sounds.dart';
 import 'split.dart';
 import 'vietnamese_names.dart';
@@ -204,7 +205,9 @@ class G2p {
   }
 
   static List<String>? _name(String lower) =>
-      vietnameseNames[_fold(lower.replaceFirst(_possessive, ''))]?.split(' ');
+      vietnameseNames[foldMarks(lower.replaceFirst(_possessive, ''))]?.split(
+        ' ',
+      );
 
   String _nameSounds(String lower, Accent accent) {
     final phones = _name(lower)!;
@@ -216,7 +219,7 @@ class G2p {
 
   /// Đọc đoán một từ lạ theo mặt chữ; `null` khi không có chữ cái Latinh nào.
   String? _guess(String lower, Accent accent) {
-    final plain = _fold(lower);
+    final plain = foldMarks(lower);
     if (!_latin.hasMatch(plain)) return null;
     // Một từ dài vô lý thường là chuỗi gõ bừa.
     if (!_vowelLetter.hasMatch(plain)) {
@@ -385,26 +388,11 @@ List<String> splitPhonemes(String phonemes, int max) => [
 
 final _anySound = RegExp(r'\p{L}', unicode: true);
 final _notAscii = RegExp(r'[^\x00-\x7F]');
-final _marks = RegExp(r'\p{M}+', unicode: true);
 
 String _compose(String text) =>
     _notAscii.hasMatch(text) ? unorm.nfc(text) : text;
 
 String _lower(String text) => text.toLowerCase().replaceAll('’', "'");
-
-/// Bỏ dấu: "nguyễn" thành "nguyen".
-String _fold(String lower) => _notAscii.hasMatch(lower)
-    ? unorm
-          .nfd(lower)
-          .replaceAll(_marks, '')
-          .replaceAllMapped(
-            RegExp('[đðøłıæœß]'),
-            (m) => const {
-              'đ': 'd', 'ð': 'd', 'ø': 'o', 'ł': 'l', 'ı': 'i', 'æ': 'ae', //
-              'œ': 'oe', 'ß': 'ss',
-            }[m[0]]!,
-          )
-    : lower;
 
 const _stops = {',', '.', '!', '?', ';', ':'};
 const _openers = {'“', '‘', '(', '[', '{', '«'};
