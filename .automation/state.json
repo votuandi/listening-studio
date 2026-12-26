@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "repository": "votuandi/listening-studio",
-  "generation": 322,
+  "generation": 323,
   "active": {
     "run_id": "6d87adb2-6b99-449f-a15a-9141ec506f6f",
     "task": {
@@ -14,7 +14,7 @@
     },
     "base_sha": "ed972f4b789ec617e111c765ab55dba1d9f420c6",
     "branch": "agent/us-20-1542ec2fbb",
-    "phase": "review",
+    "phase": "ci",
     "pr_number": 27,
     "head_sha": "bf28407688a065edb8fd1eaa9fe67407749e6f07",
     "evidence_version": 2,
@@ -25,11 +25,11 @@
     "session_ref": "",
     "lease": {
       "owner": "5ae00dff-289f-4509-8159-7b874b96bb8b",
-      "expires_at": 1798276165.2786381
+      "expires_at": 1798276172.8914056
     },
-    "updated_at": 1798274365.2786348,
+    "updated_at": 1798274372.8914032,
     "unresolved_failures": [],
-    "next_action": "Review độc lập PR 27 và chờ CI.",
+    "next_action": null,
     "plan": {
       "policy_version": 2,
       "changed_files": [
@@ -415,6 +415,12 @@
           "runtime": true
         }
       ]
+    },
+    "review": {
+      "head_sha": "bf28407688a065edb8fd1eaa9fe67407749e6f07",
+      "status": "passed",
+      "kind": "independent",
+      "blocking_findings": []
     }
   },
   "history": [
