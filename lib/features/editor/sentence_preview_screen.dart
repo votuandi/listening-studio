@@ -7,6 +7,7 @@ import '../../domain/lesson_settings.dart';
 import '../../domain/passage.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_toast.dart';
+import '../../ui/tag_text.dart';
 import '../voices/voice_preview.dart';
 import '../voices/voice_tile.dart';
 import 'project_voices.dart';
@@ -47,16 +48,15 @@ class _SentencePreviewScreenState extends ConsumerState<SentencePreviewScreen>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final reader = ref
-        .watch(projectVoicesProvider(widget.projectId))
-        .value
-        ?.readers
-        .firstOrNull;
+    final voices = ref.watch(projectVoicesProvider(widget.projectId)).value;
+    final reader = voices?.readers.firstOrNull;
+    final tags = voices?.tuning.settings.tags ?? const TagOptions();
     PreviewText previewOf(_Row row) => (
       id: row.number,
       text: row.sentence,
       voiceId: reader?.spoken?.id,
       speed: reader?.speed ?? normalSpeed,
+      tags: tags,
     );
     watchTextPreview(_rows.map(previewOf));
     return PopScope(
@@ -116,7 +116,13 @@ class _SentencePreviewScreenState extends ConsumerState<SentencePreviewScreen>
                               ),
                             ),
                           ),
-                          Expanded(child: _Sentence(row.sentence)),
+                          Expanded(
+                            child: _Sentence(
+                              row.sentence,
+                              tags: tags,
+                              accent: reader?.spoken?.accent ?? Accent.us,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -140,29 +146,54 @@ class _SentencePreviewScreenState extends ConsumerState<SentencePreviewScreen>
 }
 
 class _Sentence extends StatelessWidget {
-  const _Sentence(this.sentence);
+  const _Sentence(this.sentence, {required this.tags, required this.accent});
 
   final String sentence;
+  final TagOptions tags;
+  final Accent accent;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final text = Text(sentence, style: theme.textTheme.bodyLarge);
+    final l10n = AppLocalizations.of(context);
+    final text = Text.rich(
+      tagTextSpan(context, sentence),
+      style: theme.textTheme.bodyLarge,
+    );
+    final problem = parseTags(sentence)
+        .where((tag) => tag.problem != null)
+        .firstOrNull;
     // Chỉ câu đang hiện mới được chuẩn hoá, nên bài dài vẫn mở ngay.
-    final spoken = explain(sentence);
-    if (_letters(spoken) == _letters(sentence)) return text;
+    final note = problem == null
+        ? _spoken(l10n)
+        : tagProblemMessage(l10n, problem);
+    if (note == null) return text;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         text,
         Text(
-          AppLocalizations.of(context).sentencePreviewSpoken(spoken),
+          note,
           style: theme.textTheme.bodySmall!.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+            color: problem == null
+                ? theme.colorScheme.onSurfaceVariant
+                : theme.colorScheme.error,
           ),
         ),
       ],
     );
+  }
+
+  /// Null khi câu đọc đúng như viết.
+  String? _spoken(AppLocalizations l10n) {
+    final spoken = readSentence(
+      sentence,
+      options: tags,
+      accent: accent,
+    ).spokenText;
+    return _letters(spoken) == _letters(sentence)
+        ? null
+        : l10n.sentencePreviewSpoken(spoken);
   }
 
   /// Đổi kiểu dấu nháy hay gạch ngang không làm khác cách đọc.

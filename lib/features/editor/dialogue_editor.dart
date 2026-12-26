@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:text_prep/text_prep.dart' show countTagProblems, parseTags;
 
 import '../../app/theme/app_dimensions.dart';
 import '../../app/theme/app_theme_extensions.dart';
@@ -41,6 +42,7 @@ import 'dialogue_controller.dart';
 import 'editor_parts.dart';
 import 'lesson_settings_sheet.dart';
 import 'project_voices.dart';
+import 'tag_editing.dart';
 import 'title_field.dart';
 
 const _undoDuration = Duration(seconds: 5);
@@ -71,7 +73,7 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
   late final SegmentRepository _segments;
   late final Autosave<TurnDraft> _draftSave;
   late final AppLifecycleListener _lifecycle;
-  late final _line = TextEditingController(text: widget.draft.text);
+  late final _line = TagTextController(text: widget.draft.text);
   final _lineFocus = FocusNode();
   final _scroll = ScrollController();
   double _viewport = 0;
@@ -80,6 +82,9 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
   /// xong. Null khi chưa đọc xong.
   List<Segment>? _turns;
   int _wordCount = 0;
+
+  /// Số tag sai của từng lượt theo id, chỉ gồm lượt có tag sai.
+  Map<int, int> _tagProblems = const {};
 
   /// Độ dài của từng lượt theo id.
   Map<int, TextSize> _sizes = const {};
@@ -136,7 +141,8 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
   @override
   void showPreviewMessage(String message) => showAppToast(context, message);
 
-  bool _hasAudio = false;
+  /// Lượt nào phải đọc lại.
+  bool Function(Segment turn) _mustRead = (_) => false;
   late LessonTuning _tuning = LessonTuning(widget.project.settings);
 
   /// Giọng đang đọc cho từng nhân vật.
@@ -147,6 +153,7 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
     text: turn.content,
     voiceId: _voices[turn.characterId]?.id,
     speed: _tuning.speedOf(turn.characterId),
+    tags: _tuning.settings.tags,
   );
 
   /// Nghe đúng chữ đang có, kể cả chữ vừa gõ chưa kịp tự lưu.
@@ -261,6 +268,11 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
     _turns = [...turns];
     _sizes = {for (final turn in turns) turn.id: measureText(turn.content)};
     _wordCount = _sizes.values.fold(0, (sum, size) => sum + size.words);
+    _tagProblems = {
+      for (final turn in turns)
+        if (countTagProblems(turn.content) case final count when count > 0)
+          turn.id: count,
+    };
     // Lượt đang sửa mất theo nhân vật vừa xoá.
     if (_edit case final edit? when !turns.any((t) => t.id == edit.turnId)) {
       _closeEdit();
@@ -373,6 +385,64 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
     );
   }
 
+  Future<void> _create() async {
+    // Chữ vừa gõ có thể chưa kịp vào [_turns].
+    if (_edit case final edit? when countTagProblems(edit.content) > 0) {
+      showTagProblem(edit.line, edit.focus);
+      return;
+    }
+    await createAudio(
+      context,
+      ref,
+      _projectId,
+      save: () async {
+        await _settings;
+        return _flush();
+      },
+    );
+  }
+
+  /// Mở lượt có tag sai để sửa, con trỏ nằm ngay ở tag đó. Bấm tiếp thì sang tag
+  /// sai kế tiếp.
+  Future<void> _showTagProblem() async {
+    final turns = _turns!;
+    final from = turns.indexWhere((t) => t.id == _edit?.turnId);
+    if (_edit case final edit? when edit.focus.hasFocus) {
+      final caret = edit.line.selection.extentOffset;
+      final hasMore = parseTags(edit.line.text)
+          .any((tag) => tag.problem != null && tag.end > caret);
+      if (hasMore) {
+        showTagProblem(edit.line, edit.focus);
+        return;
+      }
+    }
+    final index = [
+      for (var i = 1; i <= turns.length; i++) (from + i) % turns.length,
+    ].where((i) => _tagProblems.containsKey(turns[i].id)).firstOrNull;
+    if (index == null) return;
+    await _startEdit(turns[index].id);
+    final edit = _edit;
+    if (!mounted || edit == null || edit.turnId != turns[index].id) return;
+    // Ô nhập của lượt này còn chưa vẽ.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _edit == edit) showTagProblem(edit.line, edit.focus);
+    });
+    _revealEdit(index);
+  }
+
+  /// Lượt ở xa chưa được vẽ, nên nhảy tới chỗ ước lượng rồi mới cuộn chính xác.
+  void _revealEdit(int index, [int tries = 5]) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_scroll.hasClients || tries == 0) return;
+        if (_editKey.currentContext case final turn?) {
+          unawaited(Scrollable.ensureVisible(turn, alignment: 0.5));
+          return;
+        }
+        final position = _scroll.position;
+        _scroll.jumpTo(position.maxScrollExtent * index / _turns!.length);
+        _revealEdit(index, tries - 1);
+      });
+
   /// Lưu xong mới đóng phần sửa. Trả về false khi chưa lưu được.
   Future<bool> _finishEdit() async {
     final edit = _edit;
@@ -427,7 +497,7 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
     final lost = _viewport - metrics.viewportDimension;
     _viewport = metrics.viewportDimension;
     if (lost <= 0) return false;
-    if (_edit != null) {
+    if (_edit case final edit?) {
       if (_editKey.currentContext case final turn?) {
         unawaited(
           Scrollable.ensureVisible(
@@ -435,6 +505,9 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
             alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
           ),
         );
+      } else {
+        // Bàn phím cao đẩy lượt đang sửa ra khỏi phần được vẽ.
+        _revealEdit(_turns!.indexWhere((turn) => turn.id == edit.turnId));
       }
     } else if (_lineFocus.hasFocus && metrics.extentAfter <= lost + 1) {
       _scrollToEnd();
@@ -448,8 +521,11 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
     final theme = Theme.of(context);
     ref.watch(assignMissingVoicesProvider(_projectId));
     _voices = ref.watch(spokenVoicesProvider(_projectId)).value ?? const {};
-    _hasAudio = ref.watch(projectAudioProvider(_projectId)).value != null;
     _tuning = ref.watch(lessonTuningProvider(_projectId)) ?? _tuning;
+    _mustRead = rereadCheck(
+      ref.watch(projectAudioProvider(_projectId)).value,
+      _tuning,
+    );
     watchTextPreview([...?_turns?.map(_previewOf)]);
     final characters = ref.watch(projectCharactersProvider(_projectId));
     final hasError =
@@ -620,15 +696,9 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
           CreateAudioButton(
             isEmpty: turns.isEmpty,
             wordCount: _wordCount,
-            onCreate: () => createAudio(
-              context,
-              ref,
-              _projectId,
-              save: () async {
-                await _settings;
-                return _flush();
-              },
-            ),
+            tagProblems: _tagProblems.values.fold(0, (sum, n) => sum + n),
+            onShowTagProblem: _showTagProblem,
+            onCreate: _create,
             variant: AppButtonVariant.secondary,
             size: AppButtonSize.small,
           ),
@@ -642,41 +712,40 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
   TextSize _sizeOf(Segment turn) =>
       _sizes[turn.id] ?? measureText(turn.content);
 
-  Widget _list(
-    List<Character> cast,
-    List<Segment> turns,
-  ) => SliverReorderableList(
-    itemCount: turns.length,
-    onReorderItem: _move,
-    proxyDecorator: (child, _, _) =>
-        Material(type: MaterialType.transparency, child: child),
-    itemBuilder: (_, i) {
-      final turn = turns[i];
-      final speaker = cast.where((c) => c.id == turn.characterId).firstOrNull;
-      // Vừa xoá nhân vật: danh sách nhân vật tới trước danh sách lượt.
-      if (speaker == null) return SizedBox.shrink(key: ValueKey(turn.id));
-      final editing = _edit?.turnId == turn.id;
-      return _Turn(
-        key: ValueKey((turn.id, _failures)),
-        turn: turn,
-        index: i,
-        speaker: speaker,
-        alignRight: isOnRight(speaker, cast),
-        isStale:
-            _hasAudio && turn.needsReading(_tuning.speedOf(turn.characterId)),
-        duration: estimateLine(
-          _sizeOf(turn),
-          _tuning.speedOf(turn.characterId),
-          _tuning.settings,
-        ),
-        bubbleKey: editing ? _editKey : null,
-        preview: _previewOf(turn),
-        onPlay: () => _play(turn),
-        onEdit: () => _startEdit(turn.id),
-        onDelete: () => _delete(turn),
+  Widget _list(List<Character> cast, List<Segment> turns) =>
+      SliverReorderableList(
+        itemCount: turns.length,
+        onReorderItem: _move,
+        proxyDecorator: (child, _, _) =>
+            Material(type: MaterialType.transparency, child: child),
+        itemBuilder: (_, i) {
+          final turn = turns[i];
+          final speaker = cast
+              .where((c) => c.id == turn.characterId)
+              .firstOrNull;
+          // Vừa xoá nhân vật: danh sách nhân vật tới trước danh sách lượt.
+          if (speaker == null) return SizedBox.shrink(key: ValueKey(turn.id));
+          final editing = _edit?.turnId == turn.id;
+          return _Turn(
+            key: ValueKey((turn.id, _failures)),
+            turn: turn,
+            index: i,
+            speaker: speaker,
+            alignRight: isOnRight(speaker, cast),
+            isStale: _mustRead(turn),
+            duration: estimateLine(
+              _sizeOf(turn),
+              _tuning.speedOf(turn.characterId),
+              _tuning.settings,
+            ),
+            bubbleKey: editing ? _editKey : null,
+            preview: _previewOf(turn),
+            onPlay: () => _play(turn),
+            onEdit: () => _startEdit(turn.id),
+            onDelete: () => _delete(turn),
+          );
+        },
       );
-    },
-  );
 
   Widget _composer(
     AppLocalizations l10n,
@@ -728,7 +797,7 @@ class _TurnEdit {
   _TurnEdit(Segment turn, Future<bool> Function(String content) save)
     : turnId = turn.id,
       _original = turn.content,
-      line = TextEditingController(text: turn.content),
+      line = TagTextController(text: turn.content),
       save = Autosave(saved: turn.content, save: save) {
     line.addListener(() => this.save.change(content));
   }

@@ -281,7 +281,7 @@ void main() {
       for (final t in tester.widgetList<Text>(
         find.descendant(of: find.byType(ListView), matching: find.byType(Text)),
       ))
-        t.data,
+        t.data ?? t.textSpan!.toPlainText(),
     ];
     expect(rows, [
       'Đoạn 1',

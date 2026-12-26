@@ -72,7 +72,7 @@ class _TtsScreenState extends ConsumerState<TtsScreen> {
     String result;
     try {
       audio = await _engine.synthesize(
-        spokenSample(_text.text),
+        spokenSample(_text.text).spokenText,
         voiceId: _voiceId,
         priority: TtsPriority.preview,
       );

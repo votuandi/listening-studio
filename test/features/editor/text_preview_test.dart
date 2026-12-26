@@ -428,8 +428,6 @@ void main() {
     await addDialogue(tester, ['...', 'Hello.']);
     await open(tester);
     await tap(tester, play(1));
-    engine.fail(const TtsNothingToReadException());
-    await settle(tester);
     expect(find.text('Chưa có chữ nào để đọc'), findsOneWidget);
     expect(play(1), findsOneWidget);
 

@@ -24,6 +24,8 @@ import 'lesson_settings_sheet.dart';
 import 'narrator_card.dart';
 import 'project_voices.dart';
 import 'sentence_preview_screen.dart';
+import 'tag_bar.dart';
+import 'tag_editing.dart';
 import 'text_history.dart';
 import 'title_field.dart';
 
@@ -50,7 +52,7 @@ class PassageEditor extends ConsumerStatefulWidget {
 }
 
 class _PassageEditorState extends ConsumerState<PassageEditor> {
-  late final _body = TextEditingController(text: widget.text);
+  late final _body = TagTextController(text: widget.text);
   final _bodyFocus = FocusNode();
   late final _history = TextHistory(_body.value);
   late final Autosave<String> _autosave;
@@ -97,12 +99,7 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
 
   void _restore(TextEditingValue value) {
     _body.value = value;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _bodyFocus.context
-          ?.findAncestorStateOfType<EditableTextState>()
-          ?.bringIntoView(_body.selection.extent);
-    });
+    revealCaret(_body, _bodyFocus);
   }
 
   void _undo() => _restore(_history.undo());
@@ -335,6 +332,12 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.xs,
         children: [
+          TagBar(
+            controller: _body,
+            focusNode: _bodyFocus,
+            beforeInsert: _history.startStep,
+            afterInsert: _history.startStep,
+          ),
           Row(
             children: [
               Expanded(
@@ -370,6 +373,8 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
           CreateAudioButton(
             isEmpty: _passage.isEmpty,
             wordCount: _passage.wordCount,
+            tagProblems: _passage.tagProblems,
+            onShowTagProblem: () => showTagProblem(_body, _bodyFocus),
             onCreate: () => createAudio(
               context,
               ref,

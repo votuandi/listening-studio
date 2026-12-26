@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,7 +14,6 @@ import '../../core/tts/tts_engine.dart';
 import '../../core/tts/tts_providers.dart';
 import '../../core/tts/tts_voices.dart';
 import '../../domain/lesson_settings.dart';
-import '../../domain/reading_time.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/tts_error_message.dart';
 
@@ -26,9 +26,16 @@ typedef VoicePreviewState = ({
   List<String> unknownWords,
 });
 
-/// Một lượt thoại hoặc một câu của bài để nghe thử. Khác chữ, giọng hay tốc độ
-/// là một bản khác, nên nút của bản mới không nhận tình trạng của bản cũ.
-typedef PreviewText = ({int id, String text, String? voiceId, int speed});
+/// Một lượt thoại hoặc một câu của bài để nghe thử. Khác chữ, giọng, tốc độ
+/// hay cách đọc tag là một bản khác, nên nút của bản mới không nhận tình trạng
+/// của bản cũ.
+typedef PreviewText = ({
+  int id,
+  String text,
+  String? voiceId,
+  int speed,
+  TagOptions tags,
+});
 
 /// Tạo hoặc lấy âm thanh của một câu cho tác vụ `jobId`.
 typedef _LoadClip = Future<PcmAudio> Function(String jobId);
@@ -60,40 +67,80 @@ class VoicePreview extends Notifier<VoicePreviewState?> {
     return null;
   }
 
-  /// Đọc [text] bằng [voiceId] ở tốc độ [speed] phần trăm, hoặc dừng nếu chính giọng đó đang đọc. Giọng
-  /// khác đang đọc thì dừng ngay. Ném [TtsException] khi không tạo được câu,
-  /// [Exception] khác khi không phát được.
-  Future<void> toggle(String voiceId, String text, {int speed = normalSpeed}) =>
-      _toggle(voiceId, [
-        (jobId) async => _engine.synthesize(
-          spokenSample(text),
-          voiceId: voiceId,
-          speed: speed / normalSpeed,
-          jobId: jobId,
-          priority: TtsPriority.preview,
-        ),
-      ]);
+  /// Đọc [text] bằng [voiceId] ở tốc độ [speed] phần trăm, hoặc dừng nếu chính
+  /// giọng đó đang đọc. Giọng khác đang đọc thì dừng ngay. Ném [TtsException]
+  /// khi không tạo được câu, [Exception] khác khi không phát được.
+  Future<void> toggle(
+    String voiceId,
+    String text, {
+    int speed = normalSpeed,
+    TagOptions tags = const TagOptions(),
+  }) => _toggle(voiceId, [
+    (jobId) async => readParts(
+      spokenSample(
+        text,
+        options: tags,
+        accent: findTtsVoice(voiceId)?.accent ?? Accent.us,
+      ),
+      (spoken) => _engine.synthesize(
+        spoken,
+        voiceId: voiceId,
+        speed: speed / normalSpeed,
+        jobId: jobId,
+        priority: TtsPriority.preview,
+      ),
+    ),
+  ]);
 
   /// Như [toggle], nhưng đọc trọn [target] của bài, từng câu một, dùng chung
-  /// cache với lúc tạo cả bài.
-  Future<void> toggleText(PreviewText target, TtsVoice voice) {
-    final sentences = readableSentences(target.text);
+  /// cache với lúc tạo cả bài. `[pause N]` ở đầu và cuối đoạn chữ thì bỏ qua:
+  /// không ai muốn chờ im lặng khi nghe thử. Chữ có tag sai thì ném
+  /// [TtsTagException], không đọc cú pháp.
+  Future<void> toggleText(PreviewText target, TtsVoice voice) async {
+    checkTags(target.text);
+    final sentences = <(Duration, ScriptSentence)>[];
+    var pause = Duration.zero;
+    for (final text in splitSentences(target.text)) {
+      final sentence = readSentence(
+        text,
+        options: target.tags,
+        accent: voice.accent,
+      );
+      if (sentence.parts.isNotEmpty) {
+        pause += sentence.parts.first.before;
+        sentences.add((sentences.isEmpty ? Duration.zero : pause, sentence));
+        pause = Duration.zero;
+      }
+      pause += sentence.pauseAfter;
+    }
+    if (sentences.isEmpty) throw const TtsNothingToReadException();
     final keys = [
-      for (final sentence in sentences)
-        ?_sentences.keyOf(explain(sentence), voice: voice, speed: target.speed),
+      for (final (_, sentence) in sentences)
+        ..._sentences.keysOf(sentence, voice: voice, speed: target.speed),
     ];
     return _toggle(target, hold: () => _sentences.hold(keys), [
-      // Không có câu nào thì đưa cả đoạn chữ cho engine để nhận đúng lỗi của nó.
-      for (final sentence in sentences.isEmpty ? [target.text] : sentences)
-        (jobId) => _sentences.load(
-          sentence,
-          voice: voice,
-          speed: target.speed,
-          jobId: jobId,
-          priority: TtsPriority.preview,
+      for (final (pause, sentence) in sentences)
+        (jobId) async => _silenceBefore(
+          pause,
+          await _sentences.load(
+            sentence,
+            voice: voice,
+            speed: target.speed,
+            jobId: jobId,
+            priority: TtsPriority.preview,
+          ),
         ),
     ]);
   }
+
+  static PcmAudio _silenceBefore(Duration pause, PcmAudio audio) =>
+      pause == Duration.zero
+      ? audio
+      : PcmAudio(
+          Float32List(samplesOf(pause) + audio.samples.length)
+            ..setAll(samplesOf(pause), audio.samples),
+          unknownWords: audio.unknownWords,
+        );
 
   /// [hold] giữ các câu trong cache cho tới khi nghe xong hoặc bị dừng.
   Future<void> _toggle(
@@ -226,7 +273,10 @@ mixin VoicePreviewing<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     String voiceId,
     String text, {
     int speed = normalSpeed,
-  }) => _report((preview) => preview.toggle(voiceId, text, speed: speed));
+    TagOptions tags = const TagOptions(),
+  }) => _report(
+    (preview) => preview.toggle(voiceId, text, speed: speed, tags: tags),
+  );
 
   Future<void> _report(
     Future<void> Function(VoicePreview preview) toggle,

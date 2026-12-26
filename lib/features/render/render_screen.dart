@@ -256,14 +256,16 @@ class _RenderScreenState extends ConsumerState<RenderScreen>
             label: l10n.voicePackMissingAction,
             onPressed: () => unawaited(context.push(AppRoutes.voicePacks)),
           ),
-        AppButton(
-          label: l10n.actionRetry,
-          variant: error is RenderNoVoiceException
-              ? AppButtonVariant.outline
-              : AppButtonVariant.primary,
-          onPressed: () =>
-              ref.read(renderQueueProvider.notifier).start(projectId),
-        ),
+        // Tag sai thì thử lại vẫn sai, phải sửa bài trước.
+        if (error is! RenderTagException)
+          AppButton(
+            label: l10n.actionRetry,
+            variant: error is RenderNoVoiceException
+                ? AppButtonVariant.outline
+                : AppButtonVariant.primary,
+            onPressed: () =>
+                ref.read(renderQueueProvider.notifier).start(projectId),
+          ),
         AppButton(
           label: l10n.renderBackToEditor,
           variant: AppButtonVariant.outline,
@@ -620,6 +622,7 @@ class _Failure extends StatelessWidget {
                 isDialogue
                     ? l10n.renderFailedTurnSentence(number, turn)
                     : l10n.renderFailedPassageSentence(number, turn),
+              RenderTagException(:final count) => l10n.renderFailedTags(count),
               RenderNothingToReadException() => l10n.ttsNothingToRead,
               RenderNoVoiceException() => l10n.renderFailedNoVoice,
               RenderNotEnoughSpaceException() => l10n.renderFailedSpace,
