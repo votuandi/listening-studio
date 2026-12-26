@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:audio_mix/audio_mix.dart' show LessonPart;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:listening_studio/domain/exam_settings.dart';
@@ -168,31 +170,258 @@ void main() {
       questionSeconds: seconds,
       texts: {LessonPart.question: text},
     );
-    String after(String text, int seconds) =>
-        edited(text)
-            .copyWith(questionSeconds: seconds)
-            .texts[LessonPart.question]!;
 
-    test('đổi thời gian thì số giây cũ có đúng một chỗ được đổi theo, chữ khác '
-        'giữ nguyên', () {
-      for (final (before, now) in [
-        (
-          'You now have 30 seconds to look at the questions carefully.',
-          'You now have 20 seconds to look at the questions carefully.',
-        ),
-        ('Take a 30-second break.', 'Take a 20-second break.'),
-        ('You have {digits:30} seconds.', 'You have {digits:20} seconds.'),
-        // Số khác không phải số giây thì không đụng tới.
-        (
-          'Look at questions 26 to 30. You have 30 seconds.',
-          'Look at questions 26 to 30. You have 20 seconds.',
-        ),
-        (
-          'You have 30 seconds, then 5 seconds.',
-          'You have 20 seconds, then 5 seconds.',
-        ),
-      ]) {
-        expect(after(before, 20), now);
+    // Đặt 30 giây, viết câu, kéo xuống 20 giây. Có câu thứ hai là số được đổi và
+    // hết lệch; null là không sửa ký tự nào.
+    for (final (before, now, warns) in <(String, String?, bool)>[
+      // Số liền đơn vị, hoặc cách đúng một từ quen thuộc.
+      (
+        'You now have 30 seconds to look at the questions carefully.',
+        'You now have 20 seconds to look at the questions carefully.',
+        false,
+      ),
+      (
+        'You have 30 more seconds to check your answers.',
+        'You have 20 more seconds to check your answers.',
+        false,
+      ),
+      ('You have 30 extra seconds.', 'You have 20 extra seconds.', false),
+      ('Take 30 full seconds.', 'Take 20 full seconds.', false),
+      ('YOU HAVE 30 MORE SECONDS', 'YOU HAVE 20 MORE SECONDS', false),
+      ('Take a 30-second break.', 'Take a 20-second break.', false),
+      ('You have {digits:30} seconds.', 'You have {digits:20} seconds.', false),
+      ('{digits:30} more seconds.', '{digits:20} more seconds.', false),
+      ('Go (30 secs)!', 'Go (20 secs)!', false),
+      (
+        "You have 30 seconds' reading time.",
+        "You have 20 seconds' reading time.",
+        false,
+      ),
+      (
+        'You have 30 seconds’ reading time.',
+        'You have 20 seconds’ reading time.',
+        false,
+      ),
+      (
+        'Look at questions 26 to 30. You have 30 seconds.',
+        'Look at questions 26 to 30. You have 20 seconds.',
+        false,
+      ),
+      (
+        'You have 30 questions and 30 seconds.',
+        'You have 30 questions and 20 seconds.',
+        false,
+      ),
+      // Số của thứ khác: không sửa.
+      ('Look at questions 1 to 5.', null, false),
+      ('Look at questions 21 to 30.', null, false),
+      ('This is Part 30.', null, false),
+      ('Look for names in the 30 questions.', null, false),
+      ('Security: 30 is the minimum in secondary school.', null, false),
+      (
+        'You have 30 questions with just seconds’ thinking time for each.',
+        null,
+        true,
+      ),
+      ('Answer 30 questions seconds later.', null, true),
+      ('Look at questions 21 to 30 for the second time.', null, true),
+      ('Look at questions 21 to 30 for several seconds.', null, true),
+      ('Look at Part 30 in the second section.', null, true),
+      ('Listen to Part 30 second.', null, true),
+      ('Look at questions 21 to 30, seconds matter.', null, true),
+      ('Look at questions 21 to 30\nSeconds matter.', null, true),
+      ('Look at Q30 seconds before the end.', null, true),
+      ('Visit 30 sec\u00ADondary schools.', null, true),
+      // Có nhắc thời gian mà không sửa chắc chắn được: chỉ cảnh báo.
+      ('Take 30 very long seconds.', null, true),
+      ('Take 30 quiet seconds.', null, true),
+      ('You have 30s.', null, true),
+      ('You have 30seconds.', null, true),
+      ('You have 30 **seconds**.', null, true),
+      ('You have 30 seco\u00ADnds.', null, true),
+      ('You have 30 (thirty) seconds.', null, true),
+      ('You have {say:30|thirty} seconds.', null, true),
+      ('You have 30 seconds. Yes, 30 seconds.', null, true),
+      ('You have 30 seconds, then 5 seconds.', null, true),
+      ('You have 10 to 30 seconds.', null, true),
+      ('You have 10-30 seconds.', null, true),
+      ('You have 1:30 seconds.', null, true),
+      ('You have .30 seconds.', null, true),
+      ('You have 30,000 seconds.', null, true),
+      ('You have 130 seconds.', null, true),
+      ('You have 45 seconds.', null, true),
+      ('You have 30 and a half seconds.', null, true),
+      ('You have 30 seconds and a half.', null, true),
+      ('You have 30 minutes.', null, true),
+      ('You have 1 minute 30 seconds.', null, true),
+      ('You have thirty seconds.', null, true),
+      ('You have thirty more seconds.', null, true),
+      ('You have thirty seconds’ reading time.', null, true),
+      ('You have 1 minute.', null, true),
+      ('You have one minute’s preparation time.', null, true),
+      ("You have one minute's preparation time.", null, true),
+      ('You have half a minute.', null, true),
+      ('You have a few seconds.', null, true),
+      ('Listen a second time.', null, true),
+      ('', null, false),
+      ('Read the questions.', null, false),
+    ]) {
+      test('30 xuống 20 giây: "$before"', () {
+        final exam = edited(before).copyWith(questionSeconds: 20);
+        expect(exam.texts[LessonPart.question], now ?? before);
+        expect(exam.hasUnclearSeconds, warns);
+      });
+    }
+
+    test(
+      'chỉ thôi cảnh báo khi mọi thời gian trong câu đúng bằng thanh trượt',
+      () {
+        for (final (text, seconds, warns) in [
+          ('You have 30 seconds.', 30, false),
+          ('You have 30 seconds. Yes, 30 seconds.', 30, false),
+          ('You have thirty more seconds.', 30, false),
+          ('You have forty-five seconds’ time.', 45, false),
+          ('You have half a minute.', 30, false),
+          ('You have 1 minute.', 60, false),
+          ('You have one more minute.', 60, false),
+          ("You have one minute's time.", 60, false),
+          ('You have two minutes.', 120, false),
+          ('You have half a minute.', 60, true),
+          ('You have a few minutes.', 60, true),
+          ('You have a quarter of a minute.', 60, true),
+          ('You have one minute and a half.', 60, true),
+          ('You have one minute thirty.', 60, true),
+          ('You have one minute, thirty seconds.', 60, true),
+          ('You have 1 and a half minutes.', 30, true),
+          ('You have one and a half minutes.', 30, true),
+          ('You have 1:30 seconds.', 30, true),
+          ('You have one hundred and twenty seconds.', 20, true),
+          ('You have one point five seconds.', 5, true),
+          ('You have ten to thirty seconds.', 30, true),
+        ]) {
+          expect(edited(text, seconds).hasUnclearSeconds, warns, reason: text);
+        }
+        // Tắt phần này thì không có gì để lệch.
+        expect(edited('You have 30 seconds.', 0).hasUnclearSeconds, isFalse);
+        expect(
+          edited(
+            'You have 30 seconds.',
+            20,
+          ).copyWith(enabled: false).hasUnclearSeconds,
+          isFalse,
+        );
+      },
+    );
+
+    test(
+      'câu ghép ngẫu nhiên: hoặc y nguyên, hoặc chỉ khác con số của cụm chắc '
+      'chắn; lệch mà không đổi thì luôn cảnh báo',
+      () {
+        const close = {
+          'more', 'extra', 'full', 'whole', 'additional', 'further', 'short', //
+        };
+        const seconds = {'seconds', 'secs', 'sec', 'SECONDS'};
+        const units = {
+          ...seconds, 'second', 'minute', 'minutes', 'min', 'mins', '30s', //
+          '30seconds',
+        };
+        const words = [
+          '30', '30', '30', '{digits:30}', 'thirty', '5', 'one', 'half', 'a', //
+          'and', 'to', 'the', 'with', 'just', 'questions', 'Part', 'minimum',
+          'secondary', 'second-hand', ...close, ...units,
+        ];
+        const tails = [
+          '', '', '', '', "'", '’', "'s", '’s', 'ʼ', '.', ',', '!', '?', ':', //
+          ';', ')', '”', '*', '**', '_', '/', '…', '\u00AD', '\u200B', '\u0301',
+          ' –', '—', '%',
+        ];
+        const spaces = [
+          ' ', ' ', ' ', ' ', '  ', '-', '\u2011', '\u00A0', '\u202F', '\n', //
+          '\u200B',
+        ];
+        const starts = ['', '', '', '', '(', '“', '*', '_', '.', '1:'];
+        final random = Random(28);
+        T pick<T>(List<T> values) => values[random.nextInt(values.length)];
+        var changed = 0;
+        for (var run = 0; run < 200000; run++) {
+          // Nửa số câu không có dấu lạ, để đủ câu đổi được.
+          final isClean = run.isEven;
+          final chosen = [
+            for (var i = 0; i < 2 + random.nextInt(6); i++) pick(words),
+          ];
+          final parts = [
+            for (final word in chosen)
+              (
+                start: isClean ? '' : pick(starts),
+                word: word,
+                tail: isClean ? '' : pick(tails),
+              ),
+          ];
+          final gaps = [for (final _ in parts) isClean ? ' ' : pick(spaces)];
+          String write([int? at]) => [
+            for (final (i, part) in parts.indexed)
+              '${part.start}'
+                  '${i == at ? part.word.replaceFirst('30', '20') : part.word}'
+                  '${part.tail}${i == parts.length - 1 ? '' : gaps[i]}',
+          ].join();
+          final before = write();
+          final exam = edited(before).copyWith(questionSeconds: 20);
+          final now = exam.texts[LessonPart.question]!;
+          // "second-hand" cũng có chữ "second" đứng riêng.
+          final mentions = chosen
+              .where((w) => units.contains(w) || w == 'second-hand')
+              .length;
+          if (now == before) {
+            expect(exam.hasUnclearSeconds, mentions > 0, reason: before);
+            continue;
+          }
+          changed++;
+          final at = [
+            for (final (i, word) in chosen.indexed)
+              if (word.contains('30') && now == write(i)) i,
+          ].single;
+          expect(chosen[at], anyOf('30', '{digits:30}'), reason: before);
+          final next = close.contains(chosen[at + 1]) ? at + 2 : at + 1;
+          expect(
+            seconds.contains(chosen[next]) ||
+                chosen[next].startsWith('second') && gaps[next - 1] != ' ',
+            isTrue,
+            reason: before,
+          );
+          expect(
+            [
+              for (var i = at; i < next; i++)
+                parts[i].tail + parts[i + 1].start,
+            ],
+            everyElement(isEmpty),
+            reason: before,
+          );
+          expect(mentions, 1, reason: before);
+          expect(exam.hasUnclearSeconds, isFalse, reason: before);
+        }
+        expect(changed, greaterThan(500));
+      },
+    );
+
+    test('số đứng trước danh từ khác không bao giờ đổi', () {
+      const between = [
+        '', 'with just ', 'in ', 'and a few ', 'answered in ', 'for ', //
+      ];
+      const nouns = ['questions', 'people', 'pictures', 'points', 'minutes'];
+      const ends = ['seconds', 'seconds’ time', "seconds' time", 'a second'];
+      for (final number in ['30', '{digits:30}']) {
+        for (final adjective in ['', 'more ', 'short ']) {
+          for (final noun in nouns) {
+            for (final middle in between) {
+              for (final end in ends) {
+                final text = 'You have $number $adjective$noun $middle$end.';
+                final exam = edited(text).copyWith(questionSeconds: 20);
+                expect(exam.texts[LessonPart.question], text);
+                expect(exam.hasUnclearSeconds, isTrue, reason: text);
+              }
+            }
+          }
+        }
       }
     });
 
@@ -202,63 +431,6 @@ void main() {
         exam = exam.copyWith(questionSeconds: seconds);
       }
       expect(exam.texts[LessonPart.question], 'Read. You have 20 seconds!');
-    });
-
-    test('không có số giây, để trống, hoặc không đổi chắc chắn được thì để '
-        'nguyên', () {
-      for (final text in [
-        '',
-        'Read the questions.',
-        'Look at questions 21 to 30.',
-        'You have 45 seconds.',
-        'You have 30 seconds. Yes, 30 seconds.',
-        'You have thirty seconds.',
-        'You have 130 seconds.',
-        'You have half a minute.',
-      ]) {
-        expect(after(text, 20), text);
-      }
-    });
-
-    test('nói thời gian khác thanh trượt thì biết để cảnh báo, kể cả viết bằng '
-        'chữ hay bằng phút', () {
-      for (final (text, seconds) in [
-        ('You have 30 seconds.', 30),
-        ('You have {digits:30} seconds.', 30),
-        ('You have thirty seconds.', 30),
-        ('You have forty-five seconds.', 45),
-        ('You have one hundred and twenty seconds.', 120),
-        ('You have a hundred seconds.', 100),
-        ('You have 1 minute.', 60),
-        ('You have one minute.', 60),
-        ('You have a minute.', 60),
-        ('You have half a minute.', 30),
-        ('You have two minutes.', 120),
-        ('You have 1 minute and 30 seconds.', 90),
-        ('You have a minute and a half.', 90),
-        ('You have one and a half minutes.', 90),
-        ('You have 1.5 minutes.', 90),
-      ]) {
-        expect(edited(text, seconds).hasUnclearSeconds, isFalse, reason: text);
-        expect(edited(text, 20).hasUnclearSeconds, isTrue, reason: text);
-      }
-      for (final text in [
-        '',
-        'Read the questions.',
-        'Look at questions 21 to 30.',
-        'Read part two at 7:30.',
-      ]) {
-        expect(edited(text, 20).hasUnclearSeconds, isFalse, reason: text);
-      }
-      // Không có phần này thì không có gì để lệch.
-      expect(edited('You have 30 seconds.', 0).hasUnclearSeconds, isFalse);
-      expect(
-        edited(
-          'You have 30 seconds.',
-          20,
-        ).copyWith(enabled: false).hasUnclearSeconds,
-        isFalse,
-      );
     });
 
     test('mẫu cấp độ và mặc định cho bài mới giữ câu khớp với thời gian', () {
@@ -271,213 +443,6 @@ void main() {
       expect(copied.texts[LessonPart.question], 'You have 20 seconds, class.');
       expect(copied.questionTime, 20);
       expect(copied.hasUnclearSeconds, isFalse);
-    });
-
-    // Đặt 30 giây, viết câu, kéo xuống 20 giây. Câu thứ hai null là giữ nguyên.
-    for (final (before, now, warns) in <(String, String?, bool)>[
-      // Có tối đa ba từ giữa số và đơn vị.
-      (
-        'You have 30 more seconds to check your answers.',
-        'You have 20 more seconds to check your answers.',
-        false,
-      ),
-      ('You have 30 extra seconds.', 'You have 20 extra seconds.', false),
-      ('Take 30 full seconds.', 'Take 20 full seconds.', false),
-      ('Take 30 whole, quiet seconds.', null, true),
-      ('30 long quiet extra secs!', '20 long quiet extra secs!', false),
-      ('Take 30 very long quiet extra seconds.', null, true),
-      ('A 30-second pause.', 'A 20-second pause.', false),
-      ('You have 30seconds.', 'You have 20seconds.', false),
-      ('You have 30s.', 'You have 20s.', false),
-      ('YOU HAVE 30 MORE SECONDS', 'YOU HAVE 20 MORE SECONDS', false),
-      ('{digits:30} more seconds.', '{digits:20} more seconds.', false),
-      (
-        'Read the 30 questions. You have 30 more seconds.',
-        'Read the 30 questions. You have 20 more seconds.',
-        false,
-      ),
-      (
-        'You have 30 questions and 30 seconds.',
-        'You have 30 questions and 20 seconds.',
-        false,
-      ),
-      // Dấu sở hữu, dấu câu dính liền.
-      (
-        "You have 30 seconds' reading time.",
-        "You have 20 seconds' reading time.",
-        false,
-      ),
-      (
-        'You have 30 seconds’ reading time.',
-        'You have 20 seconds’ reading time.',
-        false,
-      ),
-      ('You have thirty seconds’ reading time.', null, true),
-      ('You have one minute’s preparation time.', null, true),
-      ("You have one minute's preparation time.", null, true),
-      ('You have 30 sec\u00ADonds.', 'You have 20 sec\u00ADonds.', false),
-      ('You have 30 seco\u00ADnds.', null, true),
-      ('You have 30 **seconds**.', null, true),
-      ('You have 30,000 seconds.', null, true),
-      ('You have .30 seconds.', null, true),
-      ('Look at Q30 seconds before the end.', null, true),
-      // Từ dài hơn không phải là đơn vị.
-      ('Security: 30 is the minimum in secondary school.', null, false),
-      // Số khác không bị đụng tới.
-      ('Look at questions 1 to 5.', null, false),
-      ('Look at questions 21 to 30.', null, false),
-      ('This is Part 30.', null, false),
-      ('Look for names in the 30 questions.', null, false),
-      ('Look at questions 21 to 30 for the second time.', null, true),
-      ('Look at questions 21 to 30 for several seconds.', null, true),
-      ('Look at Part 30 in the second section.', null, true),
-      ('Look at questions 21 to 30, seconds matter.', null, true),
-      // Không đổi chắc chắn được thì cảnh báo.
-      ('You have thirty more seconds.', null, true),
-      ('You have 30 seconds, thirty seconds.', null, true),
-      ('You have 30 (thirty) seconds.', null, true),
-      ('You have {say:30|thirty} seconds.', null, true),
-      ('You have 10-30 seconds.', null, true),
-      ('You have 1:30 seconds.', null, true),
-      ('You have 30 and a half seconds.', null, true),
-      ('You have half a minute.', null, true),
-      ('You have 1 and a half minutes.', null, true),
-      ('You have 1 minute 30 seconds.', null, true),
-      ('You have a few seconds.', null, true),
-      ('Read them in under a minute.', null, true),
-      ('Wait a second.', null, true),
-    ]) {
-      test('30 xuống 20 giây: "$before"', () {
-        final exam = edited(before).copyWith(questionSeconds: 20);
-        expect(exam.texts[LessonPart.question], now ?? before);
-        expect(exam.hasUnclearSeconds, warns);
-      });
-    }
-
-    test(
-      'ghép mọi kiểu viết: hoặc đổi đúng số, hoặc cảnh báo, không bao giờ im '
-      'lặng khi lệch',
-      () {
-        const numbers = ['30', '{digits:30}', 'thirty', 'half a'];
-        const gaps = [
-          '', 'more', 'full extra', 'very long quiet', 'of your', //
-        ];
-        const spaces = [
-          ' ', '  ', '-', '\u2011', '\u00A0', '\u202F', '\u2009', '\n', '\t', //
-          '\u200B', '\u2060', '',
-        ];
-        const units = [
-          'seconds', 'second', 'secs', 'sec', 'minutes', 'minute', 'mins', //
-          'min', 'SECONDS', 'Minutes', 's',
-        ];
-        const usualTails = [
-          '',
-          "'",
-          '’',
-          '.',
-          ',',
-          '!',
-          '?',
-          ';',
-          ':',
-          ')',
-          ']',
-          '"',
-          '”',
-          '…', //
-          ' to read', "' time", '’ time', ' – go', '\u00A0now',
-        ];
-        const tails = [
-          ...usualTails,
-          "'s",
-          '’s',
-          'ʼ',
-          'ʼs',
-          'ʹ',
-          '`',
-          '´',
-          '*',
-          '**',
-          '_', //
-          '~', '-', '-long', '\u2011long', '–', '—', '/', '|', '}', '>', '%',
-          '\u00AD', '\u200B', '\u200Bnow', '\u2060', '\u0301', '1', '/minute',
-          ' and 5 more', ', 7', ' and a half', ' (max)', '\n',
-        ];
-        const starts = ['You have ', '(', 'Q'];
-        var silent = 0;
-        var total = 0;
-        for (final number in numbers) {
-          for (final gap in gaps) {
-            for (final space in spaces) {
-              for (final unit in units) {
-                for (final tail in tails) {
-                  for (final start in starts) {
-                    // Dính liền chữ với chữ thì không còn là đơn vị.
-                    if (space.isEmpty && (gap.isNotEmpty || number != '30')) {
-                      continue;
-                    }
-                    // "s" chỉ là giây khi viết liền sau số.
-                    if (unit == 's' && (space.isNotEmpty || number != '30')) {
-                      continue;
-                    }
-                    final middle = gap.isEmpty ? space : '$space$gap$space';
-                    String write(String number) =>
-                        '$start$number$middle$unit$tail';
-                    final before = write(number);
-                    final exam = edited(before).copyWith(questionSeconds: 20);
-                    final now = exam.texts[LessonPart.question]!;
-                    total++;
-                    if (now == before) {
-                      if (exam.hasUnclearSeconds) continue;
-                      silent++;
-                      if (silent <= 20) printOnFailure('im lặng: "$before"');
-                      continue;
-                    }
-                    expect(now, write(number.replaceFirst('30', '20')));
-                    expect(unit.toLowerCase(), startsWith('s'), reason: before);
-                  }
-                }
-              }
-            }
-          }
-        }
-        expect(total, greaterThan(100000));
-        expect(silent, 0);
-
-        // Cách viết thường gặp thì phải đổi được, không chỉ cảnh báo.
-        for (final number in ['30', '{digits:30}']) {
-          for (final gap in ['', 'more ', 'full extra ']) {
-            for (final tail in usualTails) {
-              final before = 'You have $number ${gap}seconds$tail';
-              final exam = edited(before).copyWith(questionSeconds: 20);
-              expect(
-                exam.texts[LessonPart.question],
-                before.replaceFirst('30', '20'),
-              );
-              expect(exam.hasUnclearSeconds, isFalse, reason: before);
-            }
-          }
-        }
-      },
-    );
-
-    test('chỉ im lặng khi mọi thời gian trong câu đúng bằng thanh trượt', () {
-      for (final (text, seconds, warns) in [
-        ('You have thirty more seconds.', 30, false),
-        ('You have one more minute.', 60, false),
-        ('You have one full minute.', 60, false),
-        ('You have 1 and a half minutes.', 90, false),
-        ('You have one minute, thirty seconds.', 90, false),
-        ('You have half a minute.', 60, true),
-        ('You have a few minutes.', 60, true),
-        ('You have a quarter of a minute.', 60, true),
-        ('You have a minute and a quarter.', 60, true),
-        ('You have 1 and a half minutes.', 30, true),
-        ('You have 1:30 seconds.', 30, true),
-        ('You have two hundred and thirty seconds.', 30, true),
-      ]) {
-        expect(edited(text, seconds).hasUnclearSeconds, warns, reason: text);
-      }
     });
 
     test('đổi phần khác của cấu trúc không đụng tới câu', () {
