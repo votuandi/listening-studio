@@ -47,6 +47,10 @@ void main() {
       await tap(find.text('Xem trước dạng câu'));
       await waitFor(tester, find.text('Đoạn 2'));
       expect(find.text('I get up at 6 a.m. every day.'), findsOneWidget);
+      expect(
+        find.text('Đọc là: I get up at six a.m. every day.'),
+        findsOneWidget,
+      );
       expect(find.text('6'), findsOneWidget);
       await tap(find.byType(BackButton));
 

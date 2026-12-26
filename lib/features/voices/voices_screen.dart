@@ -126,6 +126,15 @@ class _VoiceListState extends ConsumerState<_VoiceList> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    ref.listen(voicePreviewProvider, (_, preview) {
+      if (preview case (
+        voiceId: _,
+        isPlaying: true,
+        unknownWords: [_, ...] && final words,
+      )) {
+        showAppToast(context, l10n.ttsUnknownWords(words.join(', ')));
+      }
+    });
     final filter = ref.watch(voiceFilterProvider);
     final favoriteIds = ref.watch(favoriteVoiceIdsProvider);
     return Column(
@@ -202,7 +211,8 @@ class _VoiceListState extends ConsumerState<_VoiceList> {
           isFavorite: isFavorite,
           playback: switch (preview) {
             null => VoicePlayback.idle,
-            (voiceId: _, isPlaying: false) => VoicePlayback.preparing,
+            (voiceId: _, isPlaying: false, unknownWords: _) =>
+              VoicePlayback.preparing,
             _ => VoicePlayback.playing,
           },
           onFavorite: () {

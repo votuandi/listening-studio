@@ -1,7 +1,13 @@
-/// Chuẩn bị văn bản cho TTS: chuẩn hoá, tách câu, tag và từ điển phát âm.
+/// Chuẩn bị văn bản cho TTS: tách đoạn, tách câu, chuẩn hoá và đổi thành âm vị.
 ///
-/// Thuần Dart, không import Flutter. Hiện mới tách đoạn và tách câu; US-16
-/// thêm chuẩn hoá.
+/// Thuần Dart, không import Flutter. Chữ hiển thị là kết quả của
+/// [splitSentences]; chữ đưa vào TTS là [explain] của từng câu, rồi qua [G2p].
 library;
 
-export 'src/split.dart';
+import 'src/g2p.dart';
+import 'src/normalize.dart';
+import 'src/split.dart';
+
+export 'src/g2p.dart';
+export 'src/normalize.dart';
+export 'src/split.dart' hide letterLabels, splitLong;

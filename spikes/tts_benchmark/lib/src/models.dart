@@ -2,10 +2,11 @@
 library;
 
 import 'package:sherpa_onnx/sherpa_onnx.dart';
+import 'package:text_prep/text_prep.dart' show Accent;
+
+export 'package:text_prep/text_prep.dart' show Accent;
 
 enum ModelFamily { kokoro, kitten }
-
-enum Accent { us, uk }
 
 class TtsModelSpec {
   const TtsModelSpec({

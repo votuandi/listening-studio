@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../core/models/voice_pack_status.dart';
 import '../features/dev/components_screen.dart';
 import '../features/dev/database_screen.dart';
+import '../features/dev/text_prep_screen.dart';
 import '../features/dev/tts_screen.dart';
 import '../features/editor/editor_screen.dart';
 import '../features/library/library_screen.dart';
@@ -36,10 +37,11 @@ abstract final class AppRoutes {
       '/projects/$projectId${isNew ? '?$_newProject' : ''}';
   static const _newProject = 'new';
 
-  /// Ba trang dưới chỉ có ở flavor dev.
+  /// Bốn trang dưới chỉ có ở flavor dev.
   static const devComponents = '/dev/components';
   static const devDatabase = '/dev/db';
   static const devTts = '/dev/tts';
+  static const devTextPrep = '/dev/textprep';
 }
 
 /// Giới thiệu hiện khi máy chưa có gói giọng và giáo viên chưa bấm "Để sau";
@@ -132,6 +134,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         GoRoute(
           path: AppRoutes.devTts,
           builder: (context, state) => const TtsScreen(),
+        ),
+        GoRoute(
+          path: AppRoutes.devTextPrep,
+          builder: (context, state) => const TextPrepScreen(),
         ),
       ],
     ],

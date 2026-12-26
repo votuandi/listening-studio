@@ -29,8 +29,6 @@ const _visibleArguments = {
 
 /// Tệp có chữ có dấu nhưng không hiển thị cho người dùng.
 const _letterTables = {
-  // Bảng phát âm có từ mượn như "café".
-  'lib/core/tts/g2p.dart',
   // Bảng chữ cái dùng để tìm và sắp xếp.
   'lib/domain/vietnamese_text.dart',
 };

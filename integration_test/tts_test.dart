@@ -11,6 +11,7 @@ import 'package:listening_studio/core/tts/tts_engine.dart';
 import 'package:listening_studio/core/tts/tts_providers.dart';
 import 'package:listening_studio/domain/voice_pack.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:text_prep/text_prep.dart';
 
 import 'common/app.dart';
 import 'common/model_packs.dart';
@@ -79,14 +80,27 @@ void main() {
 
         for (final (input, error) in [
           ('?!', isA<TtsNothingToReadException>()),
-          ('Room 9', isA<TtsUnreadableWordsException>()),
-          (List.filled(200, 'water').join(' '), isA<TtsTextTooLongException>()),
+          ('你好', isA<TtsUnreadableWordsException>()),
         ]) {
           await expectLater(
             engine.synthesize(input, voiceId: voice),
             throwsA(error),
           );
         }
+
+        // Từ lạ: câu vẫn đọc trọn và báo từ. Câu dài nhất của bài, đọc ra quá
+        // giới hạn âm vị, không làm sập model.
+        final strange = await engine.synthesize(
+          'Hello, my name is Zorblax.',
+          voiceId: voice,
+        );
+        expect(strange.unknownWords, ['Zorblax']);
+        expect(strange.durationMs, greaterThan(1000));
+        final long = splitSentences('W, ' * 200).first;
+        expect(long.length, inInclusiveRange(390, maxSentenceLength));
+        final spelled = await engine.synthesize(explain(long), voiceId: voice);
+        expect(spelled.unknownWords, isEmpty);
+        expect(spelled.durationMs, greaterThan(20000));
 
         // Huỷ giữa bài: câu đang đọc trả về đủ, câu sau không chạy.
         final first = engine.synthesize('Good.', voiceId: voice, jobId: 'job');
@@ -103,6 +117,46 @@ void main() {
       timeout: const Timeout(Duration(minutes: 5)),
     );
   }
+
+  testWidgets(
+    'trang /dev/textprep: xem bản chuẩn hoá và nghe thử bằng model thật',
+    (tester) async {
+      final store = await openStore();
+      await installPack(store, VoicePack.standard);
+      await openApp(
+        tester,
+        ttsBackends: installedPackBackends(() async => store),
+      );
+      await tester.tap(find.text('Cài đặt'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Thử chuẩn hoá văn bản'));
+      await tester.tap(find.text('Thử chuẩn hoá văn bản'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byType(TextField),
+        'The tickets cost £12.50 and the show starts at 7:30pm.',
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'The tickets cost twelve pounds fifty and the show starts at seven '
+          'thirty p.m.',
+        ),
+        findsOneWidget,
+      );
+      final player = ProviderScope.containerOf(
+        tester.element(find.byType(TextField)),
+      ).read(pcmPlayerProvider);
+      await tester.tap(find.byTooltip('Nghe câu 1'));
+      final end = DateTime.now().add(const Duration(seconds: 60));
+      while (player.position < const Duration(seconds: 2)) {
+        if (DateTime.now().isAfter(end)) fail('không phát: ${player.position}');
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+    },
+    skip: !hasModelPacks,
+    timeout: const Timeout(Duration(minutes: 5)),
+  );
 
   testWidgets(
     'trang /dev/tts đọc và phát được bằng model thật',

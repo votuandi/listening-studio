@@ -31,8 +31,10 @@ class _FakeEngine implements TtsEngine {
       >[];
   final cancelled = <String>{};
 
-  void finish([int? index]) =>
-      requests[index ?? requests.length - 1].done.complete(fakeAudio('x' * 9));
+  void finish([int? index, List<String> unknownWords = const []]) =>
+      requests[index ?? requests.length - 1].done.complete(
+        PcmAudio(fakeAudio('x' * 9).samples, unknownWords: unknownWords),
+      );
   void fail(TtsException error) => requests.last.done.completeError(error);
 
   @override
@@ -251,20 +253,43 @@ void main() {
     expect(find.byIcon(Icons.stop), findsNothing);
   });
 
-  testWidgets('sửa Câu thử thì đọc câu mới, giờ được đổi thành chữ', (
+  testWidgets('câu có từ lạ: vẫn phát và báo từ cần nghe lại', (tester) async {
+    useTallScreen(tester);
+    await open(tester);
+    await press(tester, find.byTooltip('Nghe Emma'));
+    engine.finish(null, ['Zorblax', '你好']);
+    await settle(tester);
+    expect(player().isPlaying, isTrue);
+    expect(find.text('Từ lạ, hãy nghe lại: Zorblax, 你好'), findsOneWidget);
+  });
+
+  testWidgets('Câu thử dài hơn 400 ký tự: báo quá dài, không gọi engine', (
+    tester,
+  ) async {
+    useTallScreen(tester);
+    await open(tester);
+    await tester.enterText(find.byType(TextField), 'water ' * 80);
+    await press(tester, find.byTooltip('Nghe Emma'));
+    expect(engine.requests, isEmpty);
+    expect(find.text('Câu quá dài, hãy tách thành nhiều câu'), findsOneWidget);
+    expect(find.byTooltip('Nghe Emma'), findsOneWidget);
+  });
+
+  testWidgets('sửa Câu thử thì đọc câu mới, giờ và tiền được đổi thành chữ', (
     tester,
   ) async {
     useTallScreen(tester);
     await open(tester);
     expect(find.widgetWithText(TextField, _sample), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'The train leaves at 7:45.');
+    const text = 'The 7:45 train costs £12.50.';
+    await tester.enterText(find.byType(TextField), text);
     await press(tester, find.byTooltip('Nghe Emma'));
     expect(
       engine.requests.single.text,
-      'The train leaves at seven forty-five.',
+      'The seven forty-five train costs twelve pounds fifty.',
     );
     // Ô nhập giữ nguyên chữ giáo viên gõ.
-    expect(find.text('The train leaves at 7:45.'), findsOneWidget);
+    expect(find.text(text), findsOneWidget);
   });
 
   testWidgets('đang phát mà bấm giọng khác thì dừng ngay giọng cũ', (

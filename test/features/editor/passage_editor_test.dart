@@ -285,6 +285,7 @@ void main() {
       '1', 'My name is Tom.', //
       '2', 'I live near York.',
       '3', 'I get up at 6 a.m. every day.',
+      'Đọc là: I get up at six a.m. every day.',
       'Đoạn 2',
       '4', 'We have twelve cows.',
       '5', 'Is it far?',

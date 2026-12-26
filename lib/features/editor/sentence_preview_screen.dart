@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:text_prep/text_prep.dart';
 
 import '../../app/theme/app_dimensions.dart';
 import '../../domain/passage.dart';
 import '../../l10n/generated/app_localizations.dart';
 
-/// Các câu đã tách, đánh số liên tục cả bài và nhóm theo đoạn.
+/// Các câu đã tách, đánh số liên tục cả bài và nhóm theo đoạn. Câu có số, giờ,
+/// viết tắt thì kèm cách đọc.
 class SentencePreviewScreen extends StatelessWidget {
   SentencePreviewScreen(Passage passage, {super.key})
     : _rows = _toRows(passage);
@@ -72,9 +74,7 @@ class SentencePreviewScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Expanded(
-                    child: Text(row.sentence, style: theme.textTheme.bodyLarge),
-                  ),
+                  Expanded(child: _Sentence(row.sentence)),
                 ],
               ),
             ),
@@ -83,6 +83,37 @@ class SentencePreviewScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+class _Sentence extends StatelessWidget {
+  const _Sentence(this.sentence);
+
+  final String sentence;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final text = Text(sentence, style: theme.textTheme.bodyLarge);
+    // Chỉ câu đang hiện mới được chuẩn hoá, nên bài dài vẫn mở ngay.
+    final spoken = explain(sentence);
+    if (_letters(spoken) == _letters(sentence)) return text;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        text,
+        Text(
+          AppLocalizations.of(context).sentencePreviewSpoken(spoken),
+          style: theme.textTheme.bodySmall!.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Đổi kiểu dấu nháy hay gạch ngang không làm khác cách đọc.
+  static String _letters(String text) => text.replaceAll(_notLetters, '');
+  static final _notLetters = RegExp(r'[^\p{L}\p{N}\p{S}]', unicode: true);
 }
 
 /// Tiêu đề đoạn khi [paragraph] khác null, còn lại là một câu.

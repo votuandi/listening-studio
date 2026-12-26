@@ -44,7 +44,7 @@ void main() {
 
     await tester.enterText(
       find.byType(TextField),
-      'home\thoʊm\thəʊm\nbath\n\nnguyen\nhomes\thoʊm\thəʊmz',
+      'home\thoʊm\thəʊm\nbath\n\nxqzv\nhomes\thoʊm\thəʊmz',
     );
     await tester.tap(find.text('Kiểm phát âm'));
     await tester.pump();
@@ -57,7 +57,7 @@ void main() {
     expect(find.textContaining('không đọc được'), findsOneWidget);
     expect(find.textContaining('sai, đọc hˈOmz, đúng là hoʊm'), findsOneWidget);
     double top(String word) => tester.getTopLeft(find.text(word)).dy;
-    expect(top('nguyen'), lessThan(top('homes')));
+    expect(top('xqzv'), lessThan(top('homes')));
     expect(top('homes'), lessThan(top('bath')));
     expect(top('bath'), lessThan(top('home')));
   });

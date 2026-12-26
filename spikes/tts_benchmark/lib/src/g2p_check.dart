@@ -2,7 +2,6 @@
 library;
 
 import 'g2p.dart';
-import 'models.dart';
 
 /// AC3 của US-02: sai tối đa 2% cho mỗi giọng.
 const maxErrorRate = 0.02;

@@ -15,6 +15,9 @@ dependencies:
   path_provider: ^2.1.7
   share_plus: ^13.3.1
   sherpa_onnx: ^2.0.4
+  # G2P của app; thử nghiệm không giữ bản riêng.
+  text_prep:
+    path: ../../packages/text_prep
 
 dev_dependencies:
   flutter_test:

@@ -12,6 +12,14 @@ void main() {
     expect(passage.estimatedDuration, const Duration(seconds: 34));
   });
 
+  test('đếm lại bài 5.000 từ mỗi lần gõ không làm khựng giao diện', () {
+    final text = 'Mr. Smith left at 7 a.m. on Monday, "Bye!" ' * 556;
+    Passage(text);
+    final watch = Stopwatch()..start();
+    expect(Passage(text).sentenceCount, greaterThan(500));
+    expect(watch.elapsedMilliseconds, lessThan(200));
+  });
+
   test('chỉ có khoảng trắng là trống', () {
     expect(Passage('').isEmpty, isTrue);
     expect(Passage(' \n\n\t').isEmpty, isTrue);

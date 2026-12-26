@@ -3,13 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/audio/pcm_player.dart';
 import '../../core/models/voice_pack_status.dart';
-import '../../core/tts/clock_times.dart';
+import '../../core/tts/spoken_sample.dart';
 import '../../core/tts/tts_backend.dart';
 import '../../core/tts/tts_engine.dart';
 import '../../core/tts/tts_providers.dart';
 
-/// Giọng đang nghe thử. [isPlaying] là `false` trong lúc model đang tạo câu.
-typedef VoicePreviewState = ({String voiceId, bool isPlaying});
+/// Giọng đang nghe thử. [isPlaying] là `false` trong lúc model đang tạo câu;
+/// [unknownWords] có khi bắt đầu phát.
+typedef VoicePreviewState = ({
+  String voiceId,
+  bool isPlaying,
+  List<String> unknownWords,
+});
 
 /// Nghe thử từng giọng, mỗi lúc chỉ một giọng. `null` khi im lặng.
 class VoicePreview extends Notifier<VoicePreviewState?> {
@@ -45,18 +50,22 @@ class VoicePreview extends Notifier<VoicePreviewState?> {
     if (stopping) return stopped;
 
     final turn = _turn = ++_lastTurn;
-    state = (voiceId: voiceId, isPlaying: false);
+    state = (voiceId: voiceId, isPlaying: false, unknownWords: const []);
     try {
       await stopped;
       if (!_isCurrent(turn)) return;
       final audio = await _engine.synthesize(
-        spokenClockTimes(text),
+        spokenSample(text),
         voiceId: voiceId,
         jobId: _job(turn),
         priority: TtsPriority.preview,
       );
       if (!_isCurrent(turn)) return;
-      state = (voiceId: voiceId, isPlaying: true);
+      state = (
+        voiceId: voiceId,
+        isPlaying: true,
+        unknownWords: audio.unknownWords,
+      );
       await _player.play(audio);
     } on Exception {
       // Lỗi của lần bấm đã bị thay thế là do chính app ngắt nó.

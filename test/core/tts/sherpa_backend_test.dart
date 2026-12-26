@@ -5,7 +5,6 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:listening_studio/core/device/device_storage.dart';
 import 'package:listening_studio/core/models/model_store.dart';
-import 'package:listening_studio/core/tts/g2p.dart';
 import 'package:listening_studio/core/tts/sherpa_backend.dart';
 import 'package:listening_studio/core/tts/tts_backend.dart';
 import 'package:listening_studio/core/tts/tts_config.dart';
@@ -13,6 +12,7 @@ import 'package:listening_studio/core/tts/tts_engine.dart';
 import 'package:listening_studio/core/tts/tts_providers.dart';
 import 'package:listening_studio/core/tts/tts_voices.dart';
 import 'package:listening_studio/domain/voice_pack.dart';
+import 'package:text_prep/text_prep.dart';
 
 import '../../support/model_fixtures.dart';
 
@@ -27,7 +27,7 @@ void main() {
   final heart = findTtsVoice('af_heart')!;
   final kitten = findTtsVoice('expr-voice-2-f')!;
   String say(String text, TtsVoice voice) =>
-      String.fromCharCodes(phonemesFor(g2p, text, voice));
+      phonemesFor(g2p, text, voice).parts.map(String.fromCharCodes).join('|');
 
   test('từ điển đóng gói đúng bản CMUdict đã duyệt license', () {
     // Cùng SHA256 với spikes/tts_benchmark/tool/fetch_g2p.py.
@@ -45,28 +45,45 @@ void main() {
     expect(say(text, kitten), 'həlˈoʊ, mˈaɪ nˈeɪm ɪz ˈænə.');
   });
 
-  test('từ không đọc được thì báo, không bỏ qua', () {
+  test('câu có từ lạ vẫn đọc được và báo đúng từ lạ', () {
+    final spoken = phonemesFor(g2p, 'Hello, Zorblax.', emma);
+    expect(spoken.unknownWords, ['Zorblax']);
+    expect(String.fromCharCodes(spoken.parts.single).split(' '), hasLength(2));
+    expect(phonemesFor(g2p, 'Hello, Tuan.', emma).unknownWords, isEmpty);
+  });
+
+  test('cả câu không đọc được thì báo lỗi, không đưa câu rỗng vào model', () {
     expect(
-      () => say('Room 9, Nguyễn.', emma),
+      () => say('你好。', emma),
       throwsA(
         isA<TtsUnreadableWordsException>().having((e) => e.words, 'words', [
-          '9',
-          'Nguyễn',
+          '你好',
         ]),
       ),
     );
   });
 
-  test('chặn câu quá dài trước khi gọi model', () {
-    final longest = List.filled(100, 'water').join(' ');
-    for (final voice in [emma, heart, kitten]) {
-      expect(
-        () => say(longest, voice),
-        throwsA(isA<TtsTextTooLongException>()),
-        reason: voice.id,
-      );
+  test('câu dài được cắt dưới giới hạn của model, không mất từ', () {
+    // Câu dài nhất của bài mà đọc ra nhiều âm vị nhất: toàn chữ W.
+    for (final text in [
+      List.filled(100, 'water').join(' '),
+      explain(List.filled(200, 'W').join(' ')),
+      explain(List.filled(40, r'$999,999').join(' ')),
+    ]) {
+      for (final voice in [emma, heart, kitten]) {
+        final (:parts, :unknownWords) = phonemesFor(g2p, text, voice);
+        expect(unknownWords, isEmpty);
+        expect(parts.length, greaterThan(1));
+        for (final part in parts) {
+          expect(part.length, inInclusiveRange(1, ttsMaxPhonemes));
+        }
+        final whole = [for (final part in parts) String.fromCharCodes(part)];
+        expect(
+          whole.join(' ').split(' ').length,
+          text.split(RegExp('[ -]')).length,
+        );
+      }
     }
-    expect(phonemesFor(g2p, 'Cold water.', emma), hasLength(lessThan(500)));
     expect(ttsMaxPhonemes, lessThan(505), reason: 'Kitten dừng app từ đây');
   });
 
