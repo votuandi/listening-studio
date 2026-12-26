@@ -13,6 +13,7 @@ workspace:
 dependencies:
   archive: ^4.8.0
   background_downloader: ^9.8.1
+  characters: ^1.4.1
   connectivity_plus: ^7.3.2
   crypto: ^3.0.8
   device_info_plus: ^13.3.0

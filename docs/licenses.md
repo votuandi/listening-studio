@@ -131,7 +131,7 @@ App chính, theo `pubspec.lock` ở gốc repo:
 | `file_picker` và các gói theo nền tảng (`android_file_picker` 2.4.1, `file_picker_darwin` 2.7.1) | 13.6.3 | MIT |
 | `cross_file` (kéo theo bởi `file_picker`) | 0.3.5+5 | BSD-3-Clause |
 | `unorm_dart` (qua `packages/text_prep`) | 0.3.4 | MIT |
-| `crypto`, `path`, `http` | 3.0.8, 1.9.1, 1.7.0 | BSD-3-Clause |
+| `crypto`, `path`, `http`, `characters` | 3.0.8, 1.9.1, 1.7.0, 1.4.1 | BSD-3-Clause |
 | `sherpa_onnx` và các gói native theo nền tảng (kèm ONNX Runtime và các thư viện ở mục Runtime) | 2.0.4 | Apache-2.0 |
 | `drift_dev`, `build_runner` (chỉ dùng khi build và test) | 2.36.0, 2.17.2 | MIT, BSD-3-Clause |
 | `analyzer` (chỉ dùng khi test) | 14.8.0 | BSD-3-Clause |

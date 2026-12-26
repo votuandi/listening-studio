@@ -7,13 +7,12 @@ import '../../domain/project.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_button.dart';
 import '../../ui/empty_state.dart';
+import 'dialogue_editor.dart';
 import 'passage_editor.dart';
-import 'title_field.dart';
 
 typedef _Draft = ({Project project, String text});
 
-/// Màn soạn bài: khung soạn đoạn văn, hoặc (mới có tiêu đề, chờ US-18) hội
-/// thoại.
+/// Màn soạn bài: khung soạn đoạn văn hoặc hội thoại.
 class EditorScreen extends ConsumerStatefulWidget {
   const EditorScreen({required this.projectId, this.isNew = false, super.key});
 
@@ -78,7 +77,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
             text: text,
             isNew: widget.isNew,
           ),
-          ProjectType.dialogue => _DialogueEditor(project, isNew: widget.isNew),
+          ProjectType.dialogue => DialogueEditor(project, isNew: widget.isNew),
         },
       };
     },
@@ -93,33 +92,4 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
       ),
     ),
   );
-}
-
-class _DialogueEditor extends StatelessWidget {
-  const _DialogueEditor(this.project, {required this.isNew});
-
-  final Project project;
-  final bool isNew;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.editorDialogueTitle)),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.screen),
-        children: [
-          TitleField(project, isNew: isNew, autofocus: isNew),
-          const SizedBox(height: AppSpacing.lg),
-          Text(
-            l10n.editorContentUnavailable,
-            style: theme.textTheme.bodyMedium!.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

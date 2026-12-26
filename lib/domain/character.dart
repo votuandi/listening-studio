@@ -1,3 +1,55 @@
+import 'package:characters/characters.dart';
+
+import 'vietnamese_text.dart';
+
+/// Mỗi hội thoại có từ 2 đến 4 nhân vật.
+const minCharacters = 2;
+const maxCharacters = 4;
+const maxCharacterNameLength = 30;
+
+enum CharacterProblem {
+  emptyName,
+  nameTooLong,
+
+  /// Trùng với nhân vật khác của bài, không phân biệt hoa thường.
+  duplicateName,
+
+  /// Bài đã đủ [maxCharacters] nhân vật.
+  tooMany,
+
+  /// Xoá thì bài còn ít hơn [minCharacters] nhân vật.
+  tooFew,
+}
+
+/// Việc bị từ chối vì trái quy tắc nhân vật. Không chứa tên nhân vật để có lỡ
+/// ghi log cũng không lộ nội dung bài.
+class CharacterException implements Exception {
+  const CharacterException(this.problem);
+
+  final CharacterProblem problem;
+
+  @override
+  String toString() => 'CharacterException(${problem.name})';
+}
+
+/// Tên như sẽ được lưu: bỏ khoảng trắng hai đầu, gộp khoảng trắng liền nhau.
+String cleanCharacterName(String name) =>
+    name.trim().replaceAll(RegExp(r'\s+'), ' ');
+
+/// Lỗi của [name] khi các nhân vật khác trong bài tên là [others]; null khi
+/// dùng được. Đếm theo ký tự người dùng thấy, không theo mã Unicode.
+CharacterProblem? checkCharacterName(String name, Iterable<String> others) {
+  final clean = cleanCharacterName(name);
+  if (clean.isEmpty) return CharacterProblem.emptyName;
+  if (clean.characters.length > maxCharacterNameLength) {
+    return CharacterProblem.nameTooLong;
+  }
+  String key(String name) => foldVietnamese(cleanCharacterName(name));
+  return others.map(key).contains(key(clean))
+      ? CharacterProblem.duplicateName
+      : null;
+}
+
 /// Một nhân vật trong hội thoại.
 class Character {
   const Character({
@@ -6,6 +58,7 @@ class Character {
     required this.name,
     required this.voiceId,
     required this.order,
+    required this.colorIndex,
   });
 
   final int id;
@@ -16,6 +69,10 @@ class Character {
   final String? voiceId;
   final int order;
 
+  /// Vị trí trong `CharacterColors`. Giữ nguyên khi nhân vật khác bị xoá, nên
+  /// chip, bong bóng thoại và trình phát đều lấy màu từ đây, không theo [order].
+  final int colorIndex;
+
   /// [voiceId] là hàm để phân biệt "giữ nguyên" với "bỏ giọng" (`() => null`).
   Character copyWith({String? name, String? Function()? voiceId, int? order}) =>
       Character(
@@ -24,9 +81,10 @@ class Character {
         name: name ?? this.name,
         voiceId: voiceId == null ? this.voiceId : voiceId(),
         order: order ?? this.order,
+        colorIndex: colorIndex,
       );
 
-  Object get _fields => (id, projectId, name, voiceId, order);
+  Object get _fields => (id, projectId, name, voiceId, order, colorIndex);
 
   @override
   bool operator ==(Object other) =>

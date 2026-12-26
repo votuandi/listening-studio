@@ -50,6 +50,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get actionClose => 'Đóng';
 
   @override
+  String get actionSave => 'Lưu';
+
+  @override
   String get actionRetry => 'Thử lại';
 
   @override
@@ -825,7 +828,77 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get editorContentUnavailable =>
-      'Bản này mới đặt được tiêu đề, chưa soạn được nội dung.';
+      'Bản này mới đặt được tiêu đề và nhân vật, chưa soạn được lời thoại.';
+
+  @override
+  String get characterAdd => 'Nhân vật';
+
+  @override
+  String get characterAddTooltip => 'Thêm nhân vật';
+
+  @override
+  String get characterRename => 'Đổi tên';
+
+  @override
+  String get characterDelete => 'Xoá';
+
+  @override
+  String characterDeleteMinimum(int min) {
+    return 'Hội thoại cần ít nhất $min nhân vật';
+  }
+
+  @override
+  String get characterRenameTitle => 'Đổi tên nhân vật';
+
+  @override
+  String get characterNameLabel => 'Tên nhân vật';
+
+  @override
+  String characterNameLength(int count, int max) {
+    return '$count/$max ký tự';
+  }
+
+  @override
+  String get characterNameEmpty => 'Tên không được để trống';
+
+  @override
+  String characterNameTooLong(int max) {
+    return 'Tên dài tối đa $max ký tự';
+  }
+
+  @override
+  String get characterNameDuplicate => 'Đã có nhân vật tên này';
+
+  @override
+  String characterDeleteTitle(String name) {
+    return 'Xoá nhân vật $name?';
+  }
+
+  @override
+  String characterDeleteTurns(String name, int count) {
+    return '$name đang có $count lượt thoại. Chuyển các lượt này cho:';
+  }
+
+  @override
+  String characterDeleteTurnsToo(int count) {
+    return 'Xoá luôn $count lượt';
+  }
+
+  @override
+  String characterDeleteNoTurns(String name) {
+    return '$name chưa có lượt thoại nào.';
+  }
+
+  @override
+  String get characterNotSaved => 'Chưa lưu được thay đổi, hãy thử lại';
+
+  @override
+  String dialogueTurnNumber(int number) {
+    return '#$number';
+  }
+
+  @override
+  String get devDialogue => 'Nhân vật và lượt thoại';
 
   @override
   String get editorBodyLabel => 'Nội dung đoạn văn';

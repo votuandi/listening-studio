@@ -87,7 +87,7 @@ Mục tiêu: giáo viên tạo được bài nghe dạng đoạn văn bằng cá
   - Danh sách, tìm, lọc theo loại, sắp xếp, tạo bài và màn soạn tối thiểu (chỉ sửa tiêu đề) đã có. Còn nợ máy thật (`before_release`): cuộn 200 bài trên máy Android và iOS thật.
   - Nhãn audio luôn là "Chưa tạo audio" vì chưa có pipeline; US-23 điền `ProjectSummary.audioStatus`, lúc đó thẻ mới có nút nghe. Menu ⋮ trên thẻ chờ US-38.
   - Bảng ＋ chưa có hai nút "bắt đầu từ file" và mô tả chưa nhắc tới import như mockup B01, L02; thêm lại cùng US-19. US-13 và US-14 không có AC nào đòi nút này.
-  - US-18 thay `_DialogueEditor` trong `lib/features/editor/editor_screen.dart`, bỏ chuỗi `editorContentUnavailable` và cho `libraryEmptyDownloadingMessage` nhắc cả hội thoại.
+  - US-18 hoàn thiện `DialogueEditor` (`lib/features/editor/dialogue_editor.dart`), bỏ chuỗi `editorContentUnavailable` và cho `libraryEmptyDownloadingMessage` nhắc cả hội thoại.
   - Thời lượng trên thẻ và ở màn soạn tính 150 từ/phút ở tốc độ 1×, chưa trừ tag (US-27). Bài chưa có tuỳ chỉnh tốc độ; US-26 thêm tốc độ vào `estimateDuration`, dùng chung hai chỗ.
   - Sửa nhân vật hay lượt thoại nay đổi `projects.updated_at` ngay trong repository.
 - [ ] [US-12](stories/US-12.md) Editor đoạn văn (5 SP, Must)
@@ -120,12 +120,13 @@ Mục tiêu: giáo viên tạo được bài nghe dạng đoạn văn bằng cá
 - [ ] [US-16](stories/US-16.md) Text normalizer và tách câu (5 SP, Must)
   - `packages/text_prep` có tách câu, chuẩn hoá (`explain`), G2P và 251 vector (310 câu). Trang `/dev/textprep`, ô Câu thử, `/dev/tts` và Xem trước dạng câu đều dùng chung. Test chạy bằng `dart test packages/text_prep`, không phải `flutter test test/text_prep` như journey ghi.
   - Còn nợ (`before_release`): người nghe thử bản đọc trên máy thật Android và iOS, nhất là tên Việt và giọng Anh-Anh. Bảng tên Việt, bảng ngoại lệ và câu trong vector do agent viết, chưa có người kiểm.
-  - AC4 đo trên máy phát triển: 5.000 từ dày số và giờ mất khoảng 110–120 ms (bản biên dịch sẵn, tính cả tách câu). Chưa đo trên điện thoại, nơi có thể chậm hơn vài lần (`before_release`). Màn hình chỉ gọi `explain` cho câu đang hiện; US-23 phải chạy nó ngoài main isolate.
+  - AC4 đo trên máy phát triển: 5.000 từ dày số và giờ mất khoảng 124–152 ms (bản biên dịch sẵn, tính cả tách câu). Chưa đo trên điện thoại, nơi có thể chậm hơn vài lần (`before_release`). Màn hình chỉ gọi `explain` cho câu đang hiện; US-23 phải chạy nó ngoài main isolate.
   - Từ lạ: chữ Latinh được đọc đoán theo mặt chữ; chữ Hán, emoji thì bỏ. Cả hai đều nằm trong `PcmAudio.unknownWords`. US-23 và US-24 phải lưu danh sách này cùng audio và báo cho giáo viên, kể cả khi câu lấy từ cache.
   - Câu quá 400 ký tự được cắt ở dấu câu ngay trong `splitSentences`. Backend cắt tiếp theo số âm vị (tối đa 500) rồi nối âm thanh, nên câu nào cũng đọc được.
   - Cách đọc đã chọn khi tài liệu không nói: số có "and" kiểu Anh; ngày `5/6/2024` hiểu là ngày trước tháng; số điện thoại và mã đọc từng số, 0 là "oh"; số bốn chữ số từ 1100 đến 2099 đọc như năm; 13:00 là "thirteen hundred".
   - Giờ viết bằng dấu chấm (`7.30`) đoán theo chữ xung quanh: đi sau at, until, from, to…, trong khoảng, hay trước "train", "bus". `It is 7.30 now` vẫn đọc như số thập phân; giáo viên viết `7:30` thì luôn đúng. Mã từ ba nhóm số nối gạch đọc từng chữ số; hai nhóm (`12-34`) vẫn là khoảng.
   - Chưa làm: `£30-40k` đọc thành "thirty pounds to forty K"; khoảng chữ cái `A–C` đọc như chỗ ngắt; viết tắt thứ, tháng không có dấu chấm và đứng một mình (`in Aug`, `I met Mon`) giữ nguyên.
+  - Góp ý từ review, chưa làm: "from 5.50 to 6.50 in IELTS" và "pages 3.10 to 3.20" bị đọc như giờ; lời thoại nháy đơn kéo qua nhiều câu ("'Call me. My room is 5'.") đọc thành "five feet"; "Pages 10-12-14", "30-40-50 rule" đọc từng chữ số; "Call 1800 123 456" đọc như số thường; "Monday–Friday..." ra hai dấu chấm.
   - Việc cho US-24: khoá cache gồm `g2pVersion`. Việc cho US-27: tag chưa được tách, nên `[pause 2]` hiện vẫn bị đọc thành chữ và đứng riêng một dòng thì thành một câu; tách tag trước khi gọi `explain`.
   - Giới hạn: từ đồng tự (lead, live, record, wind) vẫn chỉ có một cách đọc; giáo viên sửa bằng từ điển của US-29. Tên Việt trùng từ tiếng Anh (Son, Van, My, Ha) chỉ đọc kiểu Việt khi đứng cạnh tên Việt khác.
 
@@ -134,7 +135,14 @@ Mục tiêu: giáo viên tạo được bài nghe dạng đoạn văn bằng cá
 Mục tiêu: giáo viên soạn được hội thoại 2–4 nhân vật, bằng tay hoặc import từ Excel/CSV, có preview và cảnh báo lỗi trước khi import.
 
 - [ ] [US-17](stories/US-17.md) Quản lý nhân vật hội thoại (2–4) (3 SP, Must)
+  - Dải chip, thêm, đổi tên, xoá (chuyển hoặc xoá lượt trong một transaction) và bong bóng thoại chỉ đọc đã có. Còn nợ (`before_release`): đi hết journey trên máy Android thật và iPhone.
+  - Chạm hay bấm giữ chip đều mở bảng có Đổi tên và Xoá. Còn 2 nhân vật thì mục Xoá bị tắt kèm lý do. Nút + đứng đầu dải như mockup E02, có chữ "Nhân vật" như story.
+  - Màu lưu ở cột `characters.color_index` (schema v4), không tính theo thứ tự, nên xoá người khác không làm đổi màu. Nhân vật mới lấy màu còn trống và tên theo màu đó (A, B, C, D). Migration thêm A và B cho hội thoại cũ chưa có nhân vật nào.
+  - Màu đầu tiên là tím theo `design/tokens.json` và mockup; journey của story ghi "xanh".
+  - Giới hạn 2–4 nhân vật và quy tắc tên nằm trong `CharacterRepository`, báo `CharacterException`. US-19 import phải xử lý lỗi này, và cần cách thay cả nhóm nhân vật khi import đè.
+  - Trình phát (US-25) lấy màu bằng `CharacterColors.of(context).colors[character.colorIndex]` hoặc dùng `CharacterAvatar`; phần trình phát của AC5 kiểm khi có màn đó.
 - [ ] [US-18](stories/US-18.md) Editor hội thoại (5 SP, Must)
+  - Từ US-17: `DialogueEditor` đã hiện lượt thoại bằng `DialogueBubble` (chỉ đọc); còn thanh soạn, sửa, kéo thả, vuốt xoá, thời lượng từng lượt, thanh thông tin.
 - [ ] [US-19](stories/US-19.md) Import hội thoại từ .xlsx/.csv (5 SP, Must)
 - [ ] [US-20](stories/US-20.md) Tải file Excel mẫu (1 SP, Should)
 
@@ -143,6 +151,7 @@ Mục tiêu: giáo viên soạn được hội thoại 2–4 nhân vật, bằng
 Mục tiêu: có bản demo end-to-end. Giáo viên soạn bài, gán giọng, bấm Tạo âm thanh rồi nghe được bài hoàn chỉnh ngay trong app.
 
 - [ ] [US-21](stories/US-21.md) Gán giọng cho nhân vật và đoạn văn (3 SP, Must)
+  - Từ US-17: nhân vật tạo tự động hoặc thêm bằng nút + chưa có giọng (`voice_id` null); US-21 gán giọng cho cả các nhân vật đã có.
   - Từ review US-09: journey của US-07 nêu 28 giọng, journey của US-21 nêu Lily và Lewis, nhưng gói Chuẩn chỉ có 10 giọng (US-01) và không có hai giọng này. Khi làm US-21 thì dùng giọng có thật trong `ttsVoices`.
   - Từ US-10: lấy giọng đang đọc qua `spokenVoicesProvider` (hoặc `equivalentVoices` cho giọng của đoạn văn), không đọc thẳng `characters.voice_id`. Màn gán giọng hiện giọng đang dùng, và giọng đã gán nếu khác.
 - [ ] [US-22](stories/US-22.md) Nghe thử từng câu / lượt thoại (3 SP, Must)

@@ -13,6 +13,7 @@ class AppTextField extends StatelessWidget {
     this.helper,
     this.error,
     this.enabled = true,
+    this.autofocus = false,
     this.maxLines = 1,
     this.textInputAction,
     this.inputFormatters,
@@ -31,6 +32,7 @@ class AppTextField extends StatelessWidget {
   /// Khác `null` thì ô chuyển sang trạng thái lỗi và thay [helper].
   final String? error;
   final bool enabled;
+  final bool autofocus;
   final int? maxLines;
   final TextInputAction? textInputAction;
   final List<TextInputFormatter>? inputFormatters;
@@ -51,6 +53,7 @@ class AppTextField extends StatelessWidget {
             controller: controller,
             focusNode: focusNode,
             enabled: enabled,
+            autofocus: autofocus,
             maxLines: maxLines,
             textInputAction: textInputAction,
             inputFormatters: inputFormatters,

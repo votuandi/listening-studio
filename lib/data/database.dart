@@ -25,7 +25,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -46,6 +46,31 @@ final OnUpgrade _upgrade = stepByStep(
   // v3: giọng yêu thích.
   from2To3: (m, schema) async {
     await m.createTable(schema.favoriteVoices);
+  },
+  // v4: màu cố định của nhân vật; hội thoại chưa có nhân vật nào thì có A và B
+  // như bài mới tạo.
+  from3To4: (m, schema) async {
+    await m.alterTable(
+      TableMigration(
+        schema.characters,
+        newColumns: [schema.characters.colorIndex],
+        columnTransformer: {
+          schema.characters.colorIndex: const CustomExpression<int>(
+            '(SELECT COUNT(*) FROM characters AS c '
+            'WHERE c.project_id = characters.project_id '
+            'AND (c."order", c.id) < (characters."order", characters.id)) % 4',
+          ),
+        },
+      ),
+    );
+    await m.database.customStatement(
+      'INSERT INTO characters (project_id, name, "order", color_index) '
+      'SELECT p.id, d.name, d.i, d.i FROM projects AS p, '
+      "(SELECT 'A' AS name, 0 AS i UNION ALL SELECT 'B', 1) AS d "
+      "WHERE p.type = 'dialogue' "
+      'AND p.id NOT IN (SELECT project_id FROM characters) '
+      'ORDER BY p.id, d.i',
+    );
   },
 );
 

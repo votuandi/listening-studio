@@ -77,26 +77,66 @@ class AppColors extends ThemeExtension<AppColors> {
   }
 }
 
-/// Bốn màu nhân vật theo thứ tự xuất hiện (0–3), cố định trong cả bài.
+/// [text] là màu tên nhân vật trên nền thẻ, đậm hơn [background] để đủ tương
+/// phản.
+typedef CharacterColor = ({Color background, Color foreground, Color text});
+
+/// Bốn màu nhân vật (0–3), chọn theo `Character.colorIndex` nên cố định trong
+/// cả bài.
 class CharacterColors extends ThemeExtension<CharacterColors> {
   const CharacterColors(this.colors);
 
-  final List<({Color background, Color foreground})> colors;
+  final List<CharacterColor> colors;
 
   static const light = CharacterColors([
-    (background: Color(0xFF6D3FE0), foreground: Color(0xFFFFFFFF)),
-    (background: Color(0xFFFF8A3D), foreground: Color(0xFF3A1600)),
-    (background: Color(0xFF34C774), foreground: Color(0xFF06331A)),
-    (background: Color(0xFF2A1F4D), foreground: Color(0xFFFFFFFF)),
+    (
+      background: Color(0xFF6D3FE0),
+      foreground: Color(0xFFFFFFFF),
+      text: Color(0xFF6D3FE0),
+    ),
+    (
+      background: Color(0xFFFF8A3D),
+      foreground: Color(0xFF3A1600),
+      text: Color(0xFFB4480A),
+    ),
+    (
+      background: Color(0xFF34C774),
+      foreground: Color(0xFF06331A),
+      text: Color(0xFF157A3F),
+    ),
+    (
+      background: Color(0xFF2A1F4D),
+      foreground: Color(0xFFFFFFFF),
+      text: Color(0xFF2A1F4D),
+    ),
   ]);
 
   /// Màu mực chìm vào nền tối nên nhân vật thứ tư đảo thành mực sáng.
   static const dark = CharacterColors([
-    (background: Color(0xFFB79CFF), foreground: Color(0xFF24105E)),
-    (background: Color(0xFFFF8A3D), foreground: Color(0xFF3A1600)),
-    (background: Color(0xFF34C774), foreground: Color(0xFF06331A)),
-    (background: Color(0xFFF1ECFF), foreground: Color(0xFF2A1F4D)),
+    (
+      background: Color(0xFFB79CFF),
+      foreground: Color(0xFF24105E),
+      text: Color(0xFFB79CFF),
+    ),
+    (
+      background: Color(0xFFFF8A3D),
+      foreground: Color(0xFF3A1600),
+      text: Color(0xFFFFB98A),
+    ),
+    (
+      background: Color(0xFF34C774),
+      foreground: Color(0xFF06331A),
+      text: Color(0xFF7FE3AC),
+    ),
+    (
+      background: Color(0xFFF1ECFF),
+      foreground: Color(0xFF2A1F4D),
+      text: Color(0xFFF1ECFF),
+    ),
   ]);
+
+  static CharacterColors of(BuildContext context) =>
+      Theme.of(context).extension<CharacterColors>()!;
 
   @override
   CharacterColors copyWith() => this;
@@ -109,6 +149,7 @@ class CharacterColors extends ThemeExtension<CharacterColors> {
         (
           background: Color.lerp(c.background, other.colors[i].background, t)!,
           foreground: Color.lerp(c.foreground, other.colors[i].foreground, t)!,
+          text: Color.lerp(c.text, other.colors[i].text, t)!,
         ),
     ]);
   }

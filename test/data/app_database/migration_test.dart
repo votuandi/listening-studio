@@ -9,6 +9,7 @@ import 'generated/schema.dart';
 import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
 import 'generated/schema_v3.dart' as v3;
+import 'generated/schema_v4.dart' as v4;
 
 void main() {
   final verifier = SchemaVerifier(GeneratedHelper());
@@ -93,6 +94,54 @@ void main() {
         {'voice_id': 'bm_george'},
       ],
     });
+  });
+
+  test('nâng v3 lên v4 giữ nguyên dữ liệu, chia màu theo thứ tự nhân vật, '
+      'thêm A và B cho hội thoại trống', () async {
+    final schema = await verifier.schemaAt(3);
+    final oldDb = v3.DatabaseAtV3(schema.newConnection());
+    for (final statement in const [
+      "INSERT INTO projects VALUES (1, 'Hotel', 'dialogue', 'uk', '{}', 1, 1)",
+      "INSERT INTO projects VALUES (2, 'Farm', 'passage', 'uk', '{}', 1, 1)",
+      "INSERT INTO projects VALUES (3, 'Empty', 'dialogue', 'uk', '{}', 1, 1)",
+      // Thứ tự không trùng với id.
+      "INSERT INTO characters VALUES (4, 1, 'Guest', 'bf_emma', 7)",
+      "INSERT INTO characters VALUES (5, 1, 'Clerk', NULL, 2)",
+      "INSERT INTO characters VALUES (6, 1, 'Manager', NULL, 7)",
+      "INSERT INTO segments VALUES (7, 1, 4, 'Hello.', 0, 0)",
+      "INSERT INTO segments VALUES (8, 2, NULL, 'One.', 0, 0)",
+    ]) {
+      await oldDb.customStatement(statement);
+    }
+    final before = await _dump(oldDb);
+    await oldDb.close();
+
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, 4);
+    await db.close();
+
+    final newDb = v4.DatabaseAtV4(schema.newConnection());
+    addTearDown(newDb.close);
+    final after = await _dump(newDb);
+    const colors = {4: 1, 5: 0, 6: 2};
+    expect(after, {
+      ...before,
+      'characters': [
+        for (final row in before['characters']!)
+          {...row, 'color_index': colors[row['id']]},
+        for (final (i, name) in ['A', 'B'].indexed)
+          {
+            'id': 7 + i,
+            'project_id': 3,
+            'name': name,
+            'voice_id': null,
+            'order': i,
+            'color_index': i,
+          },
+      ],
+    });
+    final broken = await newDb.customSelect('PRAGMA foreign_key_check').get();
+    expect(broken, isEmpty);
   });
 }
 
