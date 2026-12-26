@@ -136,6 +136,12 @@ void main() {
         tester,
         find.text('Đã thêm vào từ điển · 3 câu cần tạo lại'),
       );
+      // Thông báo nằm đè lên nút Tạo âm thanh cho tới khi tự tắt.
+      await waitUntil(
+        tester,
+        () => find.byType(SnackBar).evaluate().isEmpty,
+        () => 'thông báo không tắt',
+      );
       await create();
       expect(synthesized, 8, reason: 'chỉ đọc lại ba câu có Nguyen');
 
@@ -165,7 +171,7 @@ void main() {
         tester,
         segmentRepositoryProvider,
       ).getByProject(project.id);
-      expect([for (final s in segments) s.needsReading], [false]);
+      expect([for (final s in segments) s.dictionaryStale], [false]);
       await closeApp(tester);
     },
     skip: !hasModelPacks,

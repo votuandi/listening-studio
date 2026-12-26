@@ -197,5 +197,32 @@ void main() {
       expect(engine.requests.last.voiceId, startsWith('b'));
       expect(textOf(tester, line), 'Hue {spell:Nguyen}');
     });
+
+    testWidgets('nghe thử và "Đọc là" ở màn xem trước theo từ điển, chữ hiện '
+        'ra vẫn là chữ gốc', (tester) async {
+      final id = await runDb(tester, () async {
+        await dictionary.save((
+          word: 'Nguyen',
+          reading: 'Win',
+          matchCase: false,
+        ));
+        final project = await SegmentRepository(db).createPassage(
+          title: 'Farm',
+          accent: ProjectAccent.us,
+          text: 'Hello Nguyen. Bye.',
+        );
+        return project.id;
+      });
+      await open(tester, id);
+      await tester.tap(find.byTooltip('Lựa chọn khác'));
+      await settle(tester);
+      await tester.tap(find.text('Xem trước dạng câu'));
+      await settle(tester);
+      expect(find.text('Hello Nguyen.'), findsOneWidget);
+      expect(find.textContaining('Hello Win.'), findsOneWidget);
+      await tester.tap(find.byTooltip('Nghe câu 1'));
+      await settle(tester);
+      expect(engine.requests.last.text, 'Hello Win.');
+    });
   });
 }
