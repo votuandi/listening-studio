@@ -196,8 +196,13 @@ Mục tiêu: có bản demo end-to-end. Giáo viên soạn bài, gán giọng, b
   - Lên Google Play phải khai lý do dùng foreground service loại `mediaProcessing` và `dataSync` trong Play Console (US-41).
   - Chưa có cân bằng âm lượng giữa các giọng (US-30), nên bước thứ ba của mockup R01 ghi "Ghép các câu và lưu bài". Phụ đề bỏ tốc độ cho tới US-26.
 - [ ] [US-24](stories/US-24.md) Cache audio theo câu (3 SP, Must)
-  - Từ US-22, đã có: khoá `audioCacheKey` (chữ sau `TextPrep`, giọng, tốc độ, model, phiên bản, `g2pVersion`), `AudioCacheStore.read`/`write` (`lib/core/audio/audio_cache.dart`), cột `audio_cache.unknown_words` (schema v7) và test cho khoá, có/không có trong cache, tệp mất hoặc hỏng, ghi dở.
-  - Còn lại: giới hạn dung lượng, dọn LRU (cần thêm cột thời điểm dùng gần nhất), không xoá tệp đang được dùng, và dọn tệp `*.tmp` hoặc `.wav` không có trong bảng tra do app bị tắt giữa lúc ghi.
+  - Từ US-22: khoá `audioCacheKey` (chữ sau `TextPrep`, giọng, tốc độ, model, phiên bản, `g2pVersion`), `AudioCacheStore.read`/`write` (`lib/core/audio/audio_cache.dart`), cột `audio_cache.unknown_words` (schema v7) và test cho khoá, có/không có trong cache, tệp mất hoặc hỏng, ghi dở.
+  - Đã có đủ 4 AC: giới hạn 500 MB đo theo tệp thật, dọn LRU, giữ câu đang dùng, dòng "Tạo lại N câu" ở màn tiến trình và log chỉ có số câu (`render: 24 sentences, 1 synthesized`). Còn nợ (`before_release`): đi hết journey trên máy Android thật và iPhone.
+  - Khoá có thêm `g2pVersion` so với story, vì đổi cách ra âm vị là đổi âm thanh; giữ nguyên khoá cũ nên cache đang có không mất.
+  - Thời điểm dùng gần nhất là thời điểm sửa của tệp, cập nhật ngay khi đọc tệp, nên không cần cột mới và không ghi DB cho từng câu. Độ chính xác là một giây.
+  - `AudioCacheStore` chạy mọi việc đụng tới tệp lần lượt; việc dọn chạy khi mở cache, khi ghi quá giới hạn và khi thả các câu đang giữ. Bài đang tạo và lượt đang nghe thử giữ câu của mình bằng `hold`, nên cache có thể tạm vượt giới hạn cho tới khi xong. Nút "Xoá cache" vẫn xoá hết, kể cả câu đang giữ; bài đang tạo thì đọc lại phần thiếu.
+  - Dòng "Tạo lại N câu" chỉ hiện khi bài đã từng có âm thanh. Tệp hỏng (không phải mất) chỉ biết khi đọc tới, nên khi đó N ít hơn số câu thật sự đọc lại.
+  - Đã sửa góp ý review US-23: bài xong khi trình phát bài khác che màn tiến trình, bấm "Mở" nghe rồi Back thì không mở trình phát lần nữa.
 - [ ] [US-25](stories/US-25.md) Trình phát bài nghe trong app (3 SP, Must)
   - Từ US-23: thay màn tối thiểu ở `/projects/:id/player` (`lib/features/player/`), hiện chỉ có phát, tạm dừng, thời lượng và danh sách từ lạ. Dùng lại `lessonProvider` (WAV và `Timeline`) và `LessonPlayer`; mọi mốc thời gian lấy từ `timeline.json`. Câu chỉ có dấu câu nằm trong timeline với độ dài 0. Thêm nút nghe trên thẻ ở Thư viện.
 
