@@ -266,6 +266,22 @@ Future<void> main() async {
         expect(countTagProblems(text), 0, reason: text);
       }
     });
+    test('dòng trống tách câu cả khi mỗi đoạn chỉ có [pause N], nên cả bài và '
+        'từng đoạn đã lưu báo cùng số lỗi', () {
+      for (final (text, count) in [
+        ('[pause 60]\n\n[pause 60]\n\n[pause 60] Hi.', 0),
+        ('Hi.\n\n[pause 60]\n\n[pause 60]\n \n[pause 60]', 0),
+        ('...\n\n[pause 60] [pause 50] [pause 40]\n\n[pause 60] Hi.', 1),
+        ('[pause 60]\n[pause 60]\n[pause 60] Hi.', 1),
+      ]) {
+        expect(countTagProblems(text), count, reason: text);
+        expect(
+          splitParagraphs(text).map(countTagProblems).fold(0, (a, b) => a + b),
+          count,
+          reason: text,
+        );
+      }
+    });
     test('không câu nào của bài đúng cú pháp nghỉ quá mức', () {
       final random = Random(5);
       for (var i = 0; i < 400; i++) {
@@ -281,7 +297,7 @@ Future<void> main() async {
           final tag = parseTags(fixed).firstWhere((t) => t.problem != null);
           fixed = fixed.replaceRange(tag.start, tag.end, '');
         }
-        for (final sentence in splitSentences(fixed)) {
+        for (final sentence in splitParagraphs(fixed).expand(splitSentences)) {
           final total = parseTags(sentence)
               .fold(Duration.zero, (sum, tag) => sum + tag.pause);
           expect(total, lessThanOrEqualTo(maxSentencePause), reason: fixed);
