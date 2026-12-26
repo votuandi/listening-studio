@@ -17,6 +17,10 @@ ROOT = Path(__file__).resolve().parents[2]
 ROLES = {"worker": "story-worker", "reviewer": "story-reviewer"}
 NAME_PREFIX = "ls-"
 SETTLED = {"idle", "done"}
+# Codex keeps .agents read-only inside its sandbox, and flutter test writes to its own caches.
+CODEX_WRITABLE = [ROOT / ".agents/workflow-cache", Path.home() / ".pub-cache", Path.home() / "fvm/versions",
+                  Path.home() / ".dart-tool", Path.home() / ".config/flutter"]
+DEFINITIONS = {"codex": ".codex/agents/{}.toml (developer_instructions)", "agy": ".agents/agents/{}.md"}
 
 
 def herdr(*args, check=True):
@@ -34,13 +38,20 @@ def agent_args(kind, role):
     """Native CLI arguments so the pane runs as the named subagent without approval prompts."""
     if kind == "claude":
         return ["--agent", ROLES[role], "--permission-mode", "auto"]
-    return []
+    if kind == "codex":
+        # Never asks: a command outside the sandbox fails and the agent reports it.
+        folders = [arg for path in CODEX_WRITABLE if path.is_dir() for arg in ("--add-dir", str(path))]
+        return ["--sandbox", "workspace-write", "--ask-for-approval", "never",
+                "-c", "sandbox_workspace_write.network_access=true", *folders]
+    return ["--mode", "auto"]
 
 
 def prompt_text(kind, role, brief, result_file):
     lines = []
-    if kind == "codex":
-        lines.append(f"Làm theo developer_instructions trong .codex/agents/{ROLES[role]}.toml.")
+    if kind in DEFINITIONS:
+        lines.append(f"Làm theo vai trong {DEFINITIONS[kind].format(ROLES[role])}.")
+        if role == "reviewer":
+            lines.append("Chỉ review: không sửa tệp trong repo, không commit, push hay đổi nhánh; chỉ ghi result_file.")
     lines += [brief.rstrip(), f"result_file: {result_file}"]
     return "\n".join(lines)
 
@@ -112,9 +123,9 @@ def wait(args):
             print(result_file.read_text(encoding="utf-8").rstrip())
             return 0
         if status == "blocked":
-            # An approval or question dialog: the owner answers it, not the orchestrator.
+            # An approval or question dialog: never answered here; the orchestrator reads it and decides.
             print(json.dumps({"status": "blocked_ui", "name": args.name,
-                              "next_action": f"owner answers the dialog in pane of {args.name}"}))
+                              "next_action": f"orchestrator answers the dialog in the pane of {args.name} with its own recommendation"}))
             return 2
         if status in SETTLED:
             print(json.dumps({"status": "no_result", "name": args.name,
@@ -141,7 +152,8 @@ def main(argv=None):
     p = sub.add_parser("spawn", help="split a pane, start the agent, submit the brief")
     p.add_argument("--name", required=True)
     p.add_argument("--role", choices=sorted(ROLES), required=True)
-    p.add_argument("--kind", choices=["claude", "codex"], default="claude")
+    p.add_argument("--kind", choices=["claude", "codex", "agy"], default="claude",
+                   help="reviewers: codex first, then agy, then claude")
     p.add_argument("--brief-file", required=True)
     p.add_argument("--result-file", required=True)
     p.add_argument("--direction", choices=["right", "down"])
