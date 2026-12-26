@@ -1148,5 +1148,13 @@
   "dictionaryImportNothing": "File không có từ nào dùng được",
   "@dictionaryImportNothing": {"description": "Tiêu đề hộp thoại khi mọi dòng đều hỏng"},
   "dictionaryImported": "{count, plural, =0{Đã import {words} từ} other{Đã import {words} từ · {count} câu cần tạo lại}}",
-  "@dictionaryImported": {"description": "Thông báo sau khi import", "placeholders": {"words": {"type": "int"}, "count": {"type": "int"}}}
+  "@dictionaryImported": {"description": "Thông báo sau khi import", "placeholders": {"words": {"type": "int"}, "count": {"type": "int"}}},
+  "dictionaryFull": "Từ điển đã đủ {max} từ, hãy xoá bớt trước khi thêm",
+  "@dictionaryFull": {"description": "Lỗi khi thêm từ", "placeholders": {"max": {"type": "int", "format": "decimalPattern"}}},
+  "dictionaryImportedNone": "Mọi từ trong file đã có sẵn trong từ điển",
+  "@dictionaryImportedNone": {"description": "Thông báo khi import mà không có gì để ghi"},
+  "dictionaryImportTooMany": "File có quá nhiều từ",
+  "@dictionaryImportTooMany": {"description": "Tiêu đề hộp thoại"},
+  "dictionaryImportTooManyMessage": "Từ điển chứa tối đa {max} từ, import file này thì thành {count} từ. Chưa có từ nào được thêm.",
+  "@dictionaryImportTooManyMessage": {"description": "Hộp thoại", "placeholders": {"max": {"type": "int", "format": "decimalPattern"}, "count": {"type": "int", "format": "decimalPattern"}}}
 }

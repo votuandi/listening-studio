@@ -5,7 +5,6 @@ import 'package:text_prep/text_prep.dart' show ReadingRule;
 import '../../app/theme/app_dimensions.dart';
 import '../../app/theme/app_theme_extensions.dart';
 import '../../data/providers.dart';
-import '../../domain/vietnamese_text.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_button.dart';
 import '../../ui/app_toast.dart';
@@ -60,15 +59,11 @@ class _DictionaryScreenState extends ConsumerState<DictionaryScreen>
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     listenForUnknownWords();
-    final state = ref.watch(dictionaryRulesProvider);
-    final rules = state.value;
-    final query = foldVietnamese(_search.text.trim());
-    final shown = [
-      for (final rule in rules ?? const <ReadingRule>[])
-        if (foldVietnamese(rule.word).contains(query) ||
-            foldVietnamese(rule.reading).contains(query))
-          rule,
-    ]..sort((a, b) => compareVietnamese(a.word, b.word));
+    final state = ref.watch(dictionaryIndexProvider);
+    final index = state.value;
+    final rules = index?.rules;
+    final isSearching = _search.text.trim().isNotEmpty;
+    final shown = index?.find(_search.text) ?? const <ReadingRule>[];
     return DecoratedBox(
       decoration: BoxDecoration(gradient: AppBackgrounds.of(context).orange),
       child: Scaffold(
@@ -180,7 +175,7 @@ class _DictionaryScreenState extends ConsumerState<DictionaryScreen>
                           title: l10n.dictionaryNotLoaded,
                           message: l10n.dictionaryNotLoadedMessage,
                         )
-                      : query.isEmpty
+                      : !isSearching
                       ? EmptyState(
                           icon: Icons.menu_book_outlined,
                           title: l10n.dictionaryEmptyTitle,

@@ -14,6 +14,11 @@ import 'office_file.dart';
 import 'sheet_builder.dart';
 
 const csvMimeType = 'text/csv';
+
+/// Lớn hơn bản export của từ điển đầy: [maxDictionaryEntries] dòng, mỗi dòng
+/// hai ô [maxDictionaryText] ký tự, mỗi ký tự tối đa ba byte.
+const _maxFileBytes = 4 * 1024 * 1024;
+
 const dictionaryCsvName = 'tu-dien-phat-am.csv';
 
 /// Tiêu đề ba cột và chữ "có" của cột cuối.
@@ -25,7 +30,8 @@ typedef DictionaryCsvText = ({
 });
 
 /// Các mục đọc được trong một tệp, và số thứ tự (từ 1, như Excel hiện) của các
-/// dòng bỏ qua: [broken] thiếu chữ hoặc không dùng được, [repeated] trùng từ gốc
+/// dòng bỏ qua: [broken] thiếu chữ, sai dấu nháy kép hoặc
+/// không dùng được, [repeated] trùng từ gốc
 /// với một dòng phía trên.
 typedef ImportedDictionary = ({
   List<ReadingRule> rules,
@@ -65,11 +71,12 @@ String _readText(File source) {
   if (looksLikeZip(head) || looksLikeOle(head)) {
     throw const ImportException(ImportFailure.unreadable);
   }
-  return readText(source, head);
+  return readText(source, head, maxBytes: _maxFileBytes);
 }
 
 ImportedDictionary parseDictionaryCsv(String text) {
-  final rows = csvRows(text, isHeader: isDictionaryHeader);
+  final (:body, :delimiter) = detectCsv(text, isHeader: isDictionaryHeader);
+  final rows = _strictRows(body, delimiter);
   if (rows.length > maxSheetRows) {
     throw const ImportException(ImportFailure.tooManyRows);
   }
@@ -79,6 +86,11 @@ ImportedDictionary parseDictionaryCsv(String text) {
   final byKey = <String, List<ReadingRule>>{};
   var isFirst = true;
   for (final (i, row) in rows.indexed) {
+    if (row == null) {
+      broken.add(i + 1);
+      isFirst = false;
+      continue;
+    }
     String cell(int index) =>
         tidyDictionaryText(_unguard(row.elementAtOrNull(index) ?? ''));
     if (row.every((cell) => cell.trim().isEmpty)) continue;
@@ -102,4 +114,67 @@ ImportedDictionary parseDictionaryCsv(String text) {
     throw const ImportException(ImportFailure.empty);
   }
   return (rules: rules, broken: broken, repeated: repeated);
+}
+
+/// Các dòng của bảng, null là dòng sai dấu nháy kép: nháy không đóng, hoặc còn
+/// chữ sau nháy đóng. Dòng sai chỉ mất tới chỗ xuống dòng gần nhất, để không
+/// nuốt các dòng sau. Ô trong nháy kép được phép xuống dòng.
+List<List<String>?> _strictRows(String text, String delimiter) {
+  final rows = <List<String>?>[];
+  var start = 0;
+  while (start < text.length) {
+    final row = <String>[];
+    var at = start;
+    var isBroken = false;
+    while (true) {
+      if (text.startsWith('"', at)) {
+        final close = _closingQuote(text, at);
+        if (close < 0) {
+          isBroken = true;
+          break;
+        }
+        row.add(text.substring(at + 1, close).replaceAll('""', '"'));
+        at = close + 1;
+        // Dấu cách thừa sau nháy đóng thì vô hại.
+        while (text.startsWith(' ', at)) {
+          at++;
+        }
+      } else {
+        final cell = at;
+        while (at < text.length &&
+            !text.startsWith(delimiter, at) &&
+            !_isNewline(text, at)) {
+          at++;
+        }
+        row.add(text.substring(cell, at));
+      }
+      if (at >= text.length || _isNewline(text, at)) break;
+      if (!text.startsWith(delimiter, at)) {
+        isBroken = true;
+        break;
+      }
+      at += delimiter.length;
+    }
+    if (isBroken) {
+      at = start;
+      while (at < text.length && !_isNewline(text, at)) {
+        at++;
+      }
+    }
+    rows.add(isBroken ? null : row);
+    start = text.startsWith('\r\n', at) ? at + 2 : at + 1;
+  }
+  return rows;
+}
+
+bool _isNewline(String text, int at) =>
+    text.startsWith('\n', at) || text.startsWith('\r', at);
+
+/// Nháy đóng của ô mở ở [open], -1 khi không có; `""` là một dấu nháy trong ô.
+int _closingQuote(String text, int open) {
+  var close = text.indexOf('"', open + 1);
+  while (close >= 0 && text.startsWith('"', close + 1)) {
+    close = text.indexOf('"', close + 2);
+  }
+  return close;
 }

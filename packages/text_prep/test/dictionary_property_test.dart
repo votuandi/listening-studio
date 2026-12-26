@@ -4,6 +4,7 @@ library;
 import 'dart:math';
 
 import 'package:test/test.dart';
+import 'package:text_prep/src/dictionary.dart' show DictionaryPass;
 import 'package:text_prep/text_prep.dart';
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
@@ -76,5 +77,40 @@ void main() {
       }
     }
     expect(changed, greaterThan(1000));
+  });
+
+  test('phần ngoài chỗ khớp giữ nguyên từng ký tự', () {
+    final random = Random(2912);
+    const quotes = ["'", '’', 'ʼ', '‘', '＇'];
+    final dictionary = ReadingDictionary([
+      (word: 'OʼBrien', reading: 'Oh Brian', matchCase: false),
+      (word: 'Hue', reading: 'Hway', matchCase: false),
+    ]);
+    for (var i = 0; i < 2000; i++) {
+      final text = StringBuffer();
+      final expected = StringBuffer();
+      String quote() => quotes[random.nextInt(quotes.length)];
+      for (var n = 1 + random.nextInt(8); n > 0; n--) {
+        final isWord = random.nextBool();
+        final (source, reading) = switch (random.nextInt(2)) {
+          0 => ('O${quote()}Brien', 'Oh Brian'),
+          _ => ('Hue', 'Hway'),
+        };
+        final other = [
+          'D${quote()}Angelo',
+          'O${quote()}Brie',
+          'Hu${quote()}e',
+          'Huế',
+          '  ',
+          '${quote()}${quote()}',
+          'Hues',
+        ][random.nextInt(7)];
+        final after = [' ', '${quote()}s ', ', ', ' – '][random.nextInt(4)];
+        text.write((isWord ? source : other) + after);
+        expected.write((isWord ? reading : other) + after);
+      }
+      final pass = DictionaryPass(dictionary, '$text');
+      expect(pass.reveal(pass.hide('$text')), '$expected', reason: '$text');
+    }
   });
 }

@@ -17,9 +17,10 @@ String? selectedWord(TextEditingValue value) {
   final selected = selection.textInside(text);
   if (selected.length > maxDictionaryText * 2) return null;
   // Hệ điều hành chọn cả "Nguyen's" và dấu câu dính liền.
-  var word = tidyDictionaryText(selected)
-      .replaceAll(_edges, '')
-      .replaceFirst(_possessive, '');
+  var word = tidyDictionaryText(selected).replaceAll(_edges, '');
+  if (foldQuotes(word).toLowerCase().endsWith("'s")) {
+    word = word.substring(0, word.length - 2);
+  }
   // Dấu chấm cuối câu, không phải của "U.S.".
   if (word.indexOf('.') == word.length - 1 && word.isNotEmpty) {
     word = word.substring(0, word.length - 1);
@@ -34,8 +35,7 @@ String? selectedWord(TextEditingValue value) {
   return touchesTag ? null : word;
 }
 
-final _edges = RegExp(r'''^[\s"'“”‘’(,.;:!?]+|[\s"'“”‘’),;:!?]+$''');
-final _possessive = RegExp("['’][sS]\$");
+final _edges = RegExp(r'''^[\s"'“”‘’ʼ＇(,.;:!?]+|[\s"'“”‘’ʼ＇),;:!?]+$''');
 
 /// Menu chọn chữ của hệ thống, thêm "Sửa cách đọc" ở đầu khi có từ đang chọn.
 Widget readingContextMenu(

@@ -3536,6 +3536,30 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'{count, plural, =0{Đã import {words} từ} other{Đã import {words} từ · {count} câu cần tạo lại}}'**
   String dictionaryImported(int words, int count);
+
+  /// Lỗi khi thêm từ
+  ///
+  /// In vi, this message translates to:
+  /// **'Từ điển đã đủ {max} từ, hãy xoá bớt trước khi thêm'**
+  String dictionaryFull(int max);
+
+  /// Thông báo khi import mà không có gì để ghi
+  ///
+  /// In vi, this message translates to:
+  /// **'Mọi từ trong file đã có sẵn trong từ điển'**
+  String get dictionaryImportedNone;
+
+  /// Tiêu đề hộp thoại
+  ///
+  /// In vi, this message translates to:
+  /// **'File có quá nhiều từ'**
+  String get dictionaryImportTooMany;
+
+  /// Hộp thoại
+  ///
+  /// In vi, this message translates to:
+  /// **'Từ điển chứa tối đa {max} từ, import file này thì thành {count} từ. Chưa có từ nào được thêm.'**
+  String dictionaryImportTooManyMessage(int max, int count);
 }
 
 class _AppLocalizationsDelegate

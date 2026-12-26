@@ -78,11 +78,11 @@ Uint8List readHead(File file) {
 Uint8List readOfficeBytes(File file) => _readUpTo(file, maxOfficeFileBytes);
 
 /// Chữ chưa chuẩn hoá của một tệp chỉ có chữ, với các byte đầu là [head].
-String readText(File file, Uint8List head) {
+String readText(File file, Uint8List head, {int maxBytes = maxTextFileBytes}) {
   if (_notTextSignatures.any(latin1.decode(head).startsWith)) {
     throw const ImportException(ImportFailure.unreadable);
   }
-  return decodeText(_readUpTo(file, maxTextFileBytes)) ??
+  return decodeText(_readUpTo(file, maxBytes)) ??
       (throw const ImportException(ImportFailure.unreadable));
 }
 

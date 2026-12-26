@@ -142,11 +142,12 @@ void main() {
     await tester.enterText(field('Đọc thành'), 'Win');
     await tester.pump();
     await tap(tester, find.text('Lưu'));
-    expect(find.byType(AlertDialog), findsNothing);
-    expect(
+    await settleUntil(
+      tester,
       find.text('Đã thêm vào từ điển · 2 câu cần tạo lại'),
-      findsOneWidget,
     );
+    await settle(tester);
+    expect(find.byType(AlertDialog), findsNothing);
     expect(await saved(tester), [_rule('Nguyen', 'Win')]);
     expect(find.text('Nguyen'), findsOneWidget);
     expect(find.text('Win'), findsOneWidget);
@@ -275,7 +276,7 @@ void main() {
     );
     expect(find.textContaining('không dùng được: 4.'), findsOneWidget);
     await tap(tester, find.text('Giữ cách đọc đang có'));
-    expect(find.text('Đã import 1 từ · 1 câu cần tạo lại'), findsOneWidget);
+    await settleUntil(tester, find.text('Đã import 1 từ · 1 câu cần tạo lại'));
     expect(
       await saved(tester),
       unorderedEquals([_rule('Hue', 'Hway'), _rule('Tet', 'Tet holiday')]),
@@ -285,15 +286,33 @@ void main() {
     await import(tester);
     await settleUntil(tester, find.text('Import 2 từ?'));
     await tap(tester, find.text('Ghi đè bằng file'));
-    expect(
-      await saved(tester),
-      unorderedEquals([_rule('hue', 'Hoo'), _rule('Tet', 'Tet holiday')]),
-    );
+    await settleUntil(tester, find.text('Hoo'));
 
     // Không trùng, không hỏng thì vào thẳng.
     pick('Lan,Lahn\n');
     await import(tester);
     await settleUntil(tester, find.text('Đã import 1 từ'));
+    expect(await saved(tester), hasLength(3));
+
+    // Nhập lại đúng những gì đang có thì không báo là đã import.
+    pick('Lan,Lahn\n');
+    await import(tester);
+    await settleUntil(
+      tester,
+      find.text('Mọi từ trong file đã có sẵn trong từ điển'),
+    );
+
+    pick('word,reading\nLan,"Lahn\nBinh,Bing\n');
+    await import(tester);
+    await settleUntil(tester, find.text('Import 1 từ?'));
+    expect(find.textContaining('không dùng được: 2.'), findsOneWidget);
+    await tap(tester, find.text('Huỷ'));
+
+    pick([for (var i = 0; i < 4998; i++) 'w$i,x\n'].join());
+    await import(tester);
+    await settleUntil(tester, find.text('File có quá nhiều từ'));
+    expect(find.textContaining('thành 5.001 từ'), findsOneWidget);
+    await tap(tester, find.text('Đóng'));
     expect(await saved(tester), hasLength(3));
 
     pick('Lan\n');

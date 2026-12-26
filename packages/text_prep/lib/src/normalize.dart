@@ -60,7 +60,7 @@ final _edgeCommas = RegExp(r'^[,\s]+|[,\s]+$');
 
 final List<_Rule> _characters = [
   (RegExp('[\u00AD\u200B-\u200D\u2060\uFEFF]'), (_) => ''),
-  (RegExp('[‘’ʼ′]'), (_) => "'"),
+  (RegExp('[‘’ʼ＇′]'), (_) => "'"),
   (RegExp('[“”„«»″]'), (_) => '"'),
   (RegExp('…'), (_) => '...'),
   (RegExp('−'), (_) => '-'),

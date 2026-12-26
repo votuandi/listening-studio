@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -101,5 +102,55 @@ void main() {
       read([0x50, 0x4B, 3, 4, 0, 0, 0, 0]),
       throwsA(isA<ImportException>()),
     );
+  });
+
+  test('nháy sai cấu trúc thì báo đúng dòng đó, không gộp dòng sau', () {
+    var read = parseDictionaryCsv('word,reading\nHue,"Hway\nNam,Nam\n');
+    expect(read.rules, [_rule('Nam', 'Nam')]);
+    expect(read.broken, [2]);
+
+    read = parseDictionaryCsv(
+      'word,reading\r\n'
+      'Hue,"Hway"x\r\n'
+      '"Ha\r\nLong" ,"Ha ""Long"" Bay"\r\n'
+      'Tet,"Tet\r\n'
+      'Lan,"Lahn"\r\n'
+      'a"b,5" pipe\r\n'
+      'Nam,"Nam',
+    );
+    expect(read.rules, [
+      _rule('Ha Long', 'Ha "Long" Bay'),
+      _rule('Lan', 'Lahn'),
+      _rule('a"b', '5" pipe'),
+    ]);
+    expect(read.broken, [2, 4, 7]);
+  });
+
+  test('từ điển đầy: export rồi import lại ra y như cũ', () async {
+    final random = Random(7);
+    const chars = 'ế"\',;=+-ngưỡ 李\u{1F600}';
+    final runes = chars.runes.toList();
+    String text(int i) {
+      final out = StringBuffer('$i"');
+      while (out.length < 97) {
+        out.writeCharCode(runes[random.nextInt(runes.length)]);
+      }
+      return tidyDictionaryText('=$out');
+    }
+
+    final rules = [
+      for (var i = 0; i < 5000; i++)
+        _rule(text(i), i.isEven ? text(i) : 'ế' * 100, matchCase: i % 3 == 0),
+    ];
+    final directory = Directory.systemTemp.createTempSync('ls_csv_');
+    addTearDown(() => directory.deleteSync(recursive: true));
+    final file = File('${directory.path}/a')
+      ..writeAsStringSync(buildDictionaryCsv(rules, _text));
+    final read = await readDictionaryFile(
+      ImportFile(path: file.path, name: 'a.csv'),
+    );
+    expect(read.rules, rules);
+    expect(read.broken, isEmpty);
+    expect(read.repeated, isEmpty);
   });
 }

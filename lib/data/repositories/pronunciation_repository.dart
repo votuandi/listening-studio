@@ -4,15 +4,20 @@ import 'package:drift/drift.dart';
 import 'package:text_prep/text_prep.dart' hide Pronunciation;
 
 import '../../domain/dictionary_check.dart';
-import '../../domain/reading_time.dart' show maxInstantLength;
 import '../database.dart';
-import 'project_repository.dart';
 
 /// Từ gốc đã có trong từ điển, là mục [existing].
 class DuplicateWordException implements Exception {
   const DuplicateWordException(this.existing);
 
   final ReadingRule existing;
+}
+
+/// Từ điển sẽ có [count] mục, quá [maxDictionaryEntries]. Chưa ghi gì.
+class DictionaryFullException implements Exception {
+  const DictionaryFullException(this.count);
+
+  final int count;
 }
 
 /// Từ điển phát âm dùng chung cho mọi bài. Mỗi thay đổi cũng đánh dấu lại các
@@ -30,7 +35,8 @@ class PronunciationRepository {
       _toRules(await _db.select(_db.pronunciations).get());
 
   /// Ghi một mục. [replacing] là từ gốc của mục đang sửa. Ném
-  /// [DuplicateWordException] khi một mục khác đã có từ này.
+  /// [DuplicateWordException] khi một mục khác đã có từ này, và
+  /// [DictionaryFullException] khi từ điển đã đầy.
   Future<int> save(ReadingRule rule, {String? replacing}) {
     final tidy = _tidy(rule);
     return _change((rules) async {
@@ -39,6 +45,7 @@ class PronunciationRepository {
           throw DuplicateWordException(other);
         }
       }
+      _checkCount(rules.length + (replacing == null ? 1 : 0));
       if (replacing != null) await _remove([replacing]);
       await _add([tidy]);
     });
@@ -47,30 +54,42 @@ class PronunciationRepository {
   Future<int> delete(String word) => _change((_) => _remove([word]));
 
   /// Đưa [incoming] vào từ điển. Mục trùng với mục đang có thì thay khi
-  /// [overwrite], còn không thì bỏ qua. Hỏng giữa chừng thì từ điển không đổi.
-  Future<int> import(
+  /// [overwrite], còn không thì bỏ qua. `written` là số mục thật sự được ghi.
+  /// Hỏng giữa chừng hay quá đầy ([DictionaryFullException]) thì từ điển không
+  /// đổi.
+  Future<({int written, int sentences})> import(
     Iterable<ReadingRule> incoming, {
     required bool overwrite,
-  }) => _change((rules) async {
-    final byKey = <String, List<ReadingRule>>{};
-    for (final rule in rules) {
-      (byKey[dictionaryKey(rule.word)] ??= []).add(rule);
-    }
-    final added = <ReadingRule>[];
-    final removed = <String>[];
-    for (final rule in incoming.map(_tidy)) {
-      final same = [
-        ...?byKey[dictionaryKey(rule.word)]?.where(
-          (other) => sameWord(other, rule),
-        ),
-      ];
-      if (same.isNotEmpty && !overwrite) continue;
-      removed.addAll([for (final other in same) other.word]);
-      added.add(rule);
-    }
-    await _remove(removed);
-    await _add(added);
-  });
+  }) async {
+    var written = 0;
+    final sentences = await _change((rules) async {
+      final byKey = <String, List<ReadingRule>>{};
+      for (final rule in rules) {
+        (byKey[dictionaryKey(rule.word)] ??= []).add(rule);
+      }
+      final added = <ReadingRule>[];
+      final removed = <String>[];
+      for (final rule in incoming.map(_tidy)) {
+        final same = [
+          ...?byKey[dictionaryKey(rule.word)]?.where(
+            (other) => sameWord(other, rule),
+          ),
+        ];
+        if (same.isNotEmpty && (!overwrite || same.contains(rule))) continue;
+        removed.addAll([for (final other in same) other.word]);
+        added.add(rule);
+      }
+      _checkCount(rules.length - removed.toSet().length + added.length);
+      await _remove(removed);
+      await _add(added);
+      written = added.length;
+    });
+    return (written: written, sentences: sentences);
+  }
+
+  static void _checkCount(int count) {
+    if (count > maxDictionaryEntries) throw DictionaryFullException(count);
+  }
 
   static ReadingRule _tidy(ReadingRule rule) => (
     word: tidyDictionaryText(rule.word),
@@ -106,15 +125,9 @@ class PronunciationRepository {
         await write(before);
         final after = await getAll();
         final lessons = await _lessons();
-        final length = lessons.fold(
-          0,
-          (sum, lesson) =>
-              lesson.segments.fold(sum, (sum, s) => sum + s.text.length),
-        );
+        if (lessons.isEmpty) return 0;
         // Có thể là chữ của mọi bài trong máy, nên so ở isolate khác.
-        final check = length <= maxInstantLength
-            ? _check(lessons, before, after)
-            : await _checkInBackground(lessons, before, after);
+        final check = await _checkInBackground(lessons, before, after);
         await _db.batch((batch) {
           for (final (ids, isStale) in [
             (check.staleSegments, true),
@@ -132,9 +145,7 @@ class PronunciationRepository {
               in check.announcements.entries) {
             batch.update(
               _db.projectAudios,
-              ProjectAudiosCompanion(
-                staleAnnouncements: Value(parts.join(',')),
-              ),
+              ProjectAudiosCompanion(staleAnnouncements: Value(parts)),
               where: (a) => a.projectId.equals(id),
             );
           }
@@ -162,31 +173,49 @@ class PronunciationRepository {
         isStale: row.dictionaryStale,
       ));
     }
+    final settings = {
+      for (final project
+          in await (_db.select(_db.projects)..where(
+                (p) => p.id.isInQuery(
+                  _db.selectOnly(_db.projectAudios)
+                    ..addColumns([_db.projectAudios.projectId]),
+                ),
+              ))
+              .get())
+        project.id: project.settingsJson,
+    };
+    final count = _db.characters.id.count();
+    final characterCounts = {
+      for (final row
+          in await (_db.selectOnly(_db.characters)
+                ..addColumns([_db.characters.projectId, count])
+                ..groupBy([_db.characters.projectId]))
+              .get())
+        row.read(_db.characters.projectId): row.read(count)!,
+    };
     return [
       for (final audio in audios)
         (
           projectId: audio.projectId,
-          rendered: audio.dictionaryJson,
+          settings: settings[audio.projectId] ?? '{}',
+          characterCount: characterCounts[audio.projectId] ?? 0,
           segments: segments[audio.projectId] ?? const [],
-          announcements: {
-            for (final MapEntry(key: part, value: text)
-                in audio.settings.exam.texts.entries)
-              part.name: text,
-          },
-          staleAnnouncements: [for (final part in audio.reread) part.name],
+          renderedSettings: audio.settingsJson,
+          renderedDictionary: audio.dictionaryJson,
+          staleAnnouncements: audio.staleAnnouncements,
         ),
     ];
   }
 }
 
-DictionaryCheck _check(
-  List<LessonReadings> lessons,
-  List<ReadingRule> before,
-  List<ReadingRule> after,
-) => checkLessons(lessons, ReadingDictionary(before), ReadingDictionary(after));
-
 Future<DictionaryCheck> _checkInBackground(
   List<LessonReadings> lessons,
   List<ReadingRule> before,
   List<ReadingRule> after,
-) => Isolate.run(() => _check(lessons, before, after));
+) => Isolate.run(
+  () => checkLessons(
+    lessons,
+    ReadingDictionary(before),
+    ReadingDictionary(after),
+  ),
+);

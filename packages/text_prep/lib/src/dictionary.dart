@@ -2,6 +2,7 @@ import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
 import 'fold.dart';
 import 'normalize.dart';
+import 'sentence.dart';
 import 'split.dart';
 import 'tags.dart';
 
@@ -115,25 +116,21 @@ class DictionaryDifference {
 
   bool get isEmpty => _changed.isEmpty;
 
-  /// Có câu nào của [text] nghe khác đi không.
+  /// Có câu nào của [text] nghe khác đi không, tức bản đọc đưa vào TTS khác
+  /// nhau. Mục "Mr. → Mister" thì không, vì vốn đã đọc như vậy.
   bool affects(String text) =>
       !isEmpty &&
       _plainPieces(text).any((piece) => _changed._find(piece).isNotEmpty) &&
-      splitSentences(text).any((s) => _plainPieces(s).any(_isDifferent));
+      splitSentences(text).any(_isDifferent);
 
-  bool _isDifferent(String piece) {
-    final a = _a._find(piece);
-    final b = _b._find(piece);
-    if (a.length != b.length) return true;
-    for (final (i, x) in a.indexed) {
-      final y = b[i];
-      if (x.start != y.start ||
-          x.end != y.end ||
-          x.entry.spoken != y.entry.spoken) {
-        return true;
-      }
+  bool _isDifferent(String sentence) {
+    if (!_plainPieces(sentence).any((p) => _changed._find(p).isNotEmpty)) {
+      return false;
     }
-    return false;
+    final a = readSentence(sentence, dictionary: _a).parts;
+    final b = readSentence(sentence, dictionary: _b).parts;
+    return a.length != b.length ||
+        a.indexed.any((part) => part.$2 != b[part.$1]);
   }
 }
 
@@ -161,7 +158,7 @@ class DictionaryPass {
       for (final match in _soundWords.allMatches(reading))
         if (match[0]!.toLowerCase() case final word
             when _latin.hasMatch(foldMarks(word)))
-          word.replaceAll(_curly, "'"),
+          foldQuotes(word),
   };
 
   /// [text] là một đoạn chữ thường giữa hai tag.
@@ -221,13 +218,16 @@ String tidyDictionaryText(String text) =>
 /// Dùng được làm từ gốc hay cách đọc: có chữ hoặc số, và không chứa ngoặc của
 /// tag.
 bool isDictionaryText(String text) =>
-    _soundWords.hasMatch(text) && !_brackets.hasMatch(text);
+    _soundWords.hasMatch(foldQuotes(text)) && !_brackets.hasMatch(text);
 
 /// Dạng để so hai từ gốc khi không phân biệt hoa thường.
 String dictionaryKey(String word) => _foldWord(word).toLowerCase();
 
-String _foldWord(String word) =>
-    tidyDictionaryText(word).replaceAll(_curly, "'");
+String _foldWord(String word) => foldQuotes(tidyDictionaryText(word));
+
+/// Mọi kiểu dấu nháy đơn thành `'`. Mỗi ký tự đổi thành đúng một ký tự, nên vị
+/// trí trong chữ không đổi.
+String foldQuotes(String text) => text.replaceAll(_quotes, "'");
 
 /// Hai mục tranh nhau cùng một chữ trong bài. "US" và "us" chỉ là hai mục khác
 /// nhau khi cả hai đều phân biệt hoa thường.
@@ -275,13 +275,13 @@ class _Token {
 }
 
 List<_Token> _scan(String text) {
-  final composed = _compose(text);
+  // Unicode xếp "ʼ" vào chữ cái, nên phải đổi trước khi tách từ.
+  final folded = foldQuotes(_compose(text));
   final tokens = <_Token>[];
-  for (final match in _tokenPattern.allMatches(composed)) {
-    final token = match[0]!;
+  for (final match in _tokenPattern.allMatches(folded)) {
     tokens.add(
       _Token(
-        _curly.hasMatch(token) ? "'" : token,
+        match[0]!,
         match.start,
         isAttached: tokens.isNotEmpty && tokens.last.end == match.start,
       ),
@@ -331,7 +331,7 @@ String _compose(String text) =>
 const _digitJoints = {'.', ',', ':', '/'};
 final _notAscii = RegExp(r'[^\x00-\x7F]');
 final _spaces = RegExp(r'\s+');
-final _curly = RegExp('[’‘ʼ]');
+final _quotes = RegExp('[’‘ʼ＇]');
 final _digit = RegExp(r'\p{N}', unicode: true);
 final _lowercase = RegExp(r'\p{Ll}', unicode: true);
 final _latin = RegExp(r"^[a-z'’]+$");

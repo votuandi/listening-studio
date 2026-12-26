@@ -41,6 +41,7 @@ void main() {
       expect(word('Hi Nguyen, bye', 'Nguyen,'), 'Nguyen');
       expect(word("Nguyen's car", "Nguyen's"), 'Nguyen');
       expect(word('Nguyen’s car', 'Nguyen’s '), 'Nguyen');
+      expect(word('Nguyenʼs car', 'Nguyenʼs'), 'Nguyen');
       expect(word("“O'Brien’s”", "“O'Brien’s”"), "O'Brien");
       expect(word('Go to Ha  Long.', 'Ha  Long.'), 'Ha Long');
       expect(word('Go to the U.S. now', 'U.S.'), 'U.S.');
@@ -145,10 +146,11 @@ void main() {
       expect(engine.requests.last.text, 'Win');
       await tester.tap(find.text('Lưu'));
       await settle(tester);
-      expect(
+      await settleUntil(
+        tester,
         find.text('Đã thêm vào từ điển · 2 câu cần tạo lại'),
-        findsOneWidget,
       );
+      await settle(tester);
       expect(await runDb(tester, dictionary.getAll), [
         (word: 'Nguyen', reading: 'Win', matchCase: false),
       ]);

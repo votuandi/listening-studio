@@ -8,6 +8,8 @@ import '../../core/device/share_sheet.dart';
 import '../../core/import/dictionary_csv.dart';
 import '../../core/import/import_file.dart';
 import '../../data/providers.dart';
+import '../../data/repositories/pronunciation_repository.dart';
+import '../../domain/dictionary_check.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_toast.dart';
 import '../../ui/confirm_dialog.dart';
@@ -94,14 +96,27 @@ Future<void> importDictionary(BuildContext context, WidgetRef ref) async {
       if (choice == null) return;
       overwrite = choice;
     }
-    final sentences = await repository.import(rules, overwrite: overwrite);
+    final (:written, :sentences) = await repository.import(
+      rules,
+      overwrite: overwrite,
+    );
     if (!context.mounted) return;
     showAppToast(
       context,
-      l10n.dictionaryImported(
-        overwrite ? rules.length : rules.length - conflicts,
-        sentences,
+      written == 0
+          ? l10n.dictionaryImportedNone
+          : l10n.dictionaryImported(written, sentences),
+    );
+  } on DictionaryFullException catch (error) {
+    if (!context.mounted) return;
+    await showMessageDialog(
+      context,
+      title: l10n.dictionaryImportTooMany,
+      message: l10n.dictionaryImportTooManyMessage(
+        maxDictionaryEntries,
+        error.count,
       ),
+      icon: Icons.warning_amber_rounded,
     );
   } on ImportException catch (error) {
     logImportError(ImportSource.picker, error);

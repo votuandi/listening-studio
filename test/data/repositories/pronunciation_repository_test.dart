@@ -4,6 +4,7 @@ import 'package:listening_studio/data/repositories/project_audio_repository.dart
 import 'package:listening_studio/data/repositories/project_repository.dart';
 import 'package:listening_studio/data/repositories/pronunciation_repository.dart';
 import 'package:listening_studio/data/repositories/segment_repository.dart';
+import 'package:listening_studio/domain/dictionary_check.dart';
 import 'package:listening_studio/domain/lesson_settings.dart';
 import 'package:listening_studio/domain/project.dart';
 import 'package:listening_studio/domain/project_summary.dart';
@@ -223,12 +224,22 @@ void main() {
       rule('Tet', 'Tet holiday'),
       rule('Nguyen', 'Win'),
     ];
-    expect(await dictionary.import(incoming, overwrite: false), 2);
+    expect(await dictionary.import(incoming, overwrite: false), (
+      written: 2,
+      sentences: 2,
+    ));
     expect(
       await words(),
       unorderedEquals(['Hue→Hway', 'Tet→Tet holiday', 'Nguyen→Win']),
     );
-    expect(await dictionary.import(incoming, overwrite: true), 1);
+    expect(await dictionary.import(incoming, overwrite: true), (
+      written: 1,
+      sentences: 1,
+    ));
+    expect(await dictionary.import(incoming, overwrite: true), (
+      written: 0,
+      sentences: 0,
+    ));
     expect(
       await words(),
       unorderedEquals(['HUE→Hoo', 'Tet→Tet holiday', 'Nguyen→Win']),
@@ -245,5 +256,64 @@ void main() {
     expect((await statuses()).values.toSet(), {AudioStatus.stale});
     expect(await dictionary.delete('Nguyen'), 0);
     expect((await statuses()).values.toSet(), {AudioStatus.ready});
+  });
+
+  test('đọc ra vẫn như cũ thì bài vẫn mới và đếm 0', () async {
+    final id = await addLesson('Meet Mr. Smith.');
+    await create(id);
+    expect(await dictionary.save(rule('Mr.', 'Mister')), 0);
+    expect((await statuses())[id], AudioStatus.ready);
+    await create(id);
+    expect(await dictionary.delete('Mr.'), 0);
+    expect((await statuses())[id], AudioStatus.ready);
+  });
+
+  test('chỉ đếm câu dẫn đang bật của bài hiện tại; bật lại thì vẫn biết phải '
+      'đọc mới', () async {
+    final id = await addLesson('Hello.');
+    Future<void> intro(String text, {bool enabled = true}) =>
+        projects.saveTuning(
+          id,
+          LessonTuning(
+            LessonSettings.parse(
+              '{"exam":{"enabled":$enabled,"plays":2,'
+              '"texts":{"intro":"$text"}}}',
+            ),
+          ),
+        );
+    await intro('Welcome to IELTS.');
+    await create(id);
+    await intro('Welcome to IELTS.', enabled: false);
+    expect(await dictionary.save(rule('IELTS', 'eye-elts')), 0);
+    expect((await statuses())[id], AudioStatus.needsMix);
+    await intro('Welcome to IELTS.');
+    expect((await statuses())[id], AudioStatus.stale);
+    expect(await dictionary.delete('IELTS'), 0);
+    expect((await statuses())[id], AudioStatus.ready);
+
+    await intro('Welcome to Hue.');
+    expect(await dictionary.save(rule('IELTS', 'eye-elts')), 0);
+    expect(await dictionary.save(rule('Hue', 'Hway')), 1);
+  });
+
+  test('đủ số mục thì không thêm được nữa, từ điển giữ nguyên', () async {
+    await dictionary.import([
+      for (var i = 0; i < maxDictionaryEntries - 1; i++) rule('w$i', 'x'),
+    ], overwrite: false);
+    final isFull = throwsA(isA<DictionaryFullException>());
+    await expectLater(
+      dictionary.import([
+        rule('w0', 'y'),
+        rule('a', 'x'),
+        rule('b', 'x'),
+      ], overwrite: true),
+      isFull,
+    );
+    expect(await words(), hasLength(maxDictionaryEntries - 1));
+    expect(await words(), isNot(contains('w0→y')));
+    await dictionary.save(rule('a', 'x'));
+    await expectLater(dictionary.save(rule('b', 'x')), isFull);
+    await dictionary.save(rule('b', 'x'), replacing: 'a');
+    expect(await words(), hasLength(maxDictionaryEntries));
   });
 }

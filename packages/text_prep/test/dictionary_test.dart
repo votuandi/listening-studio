@@ -164,4 +164,37 @@ Future<void> main() async {
       expect(watch.elapsedMilliseconds, lessThan(500));
     }
   });
+
+  test('mọi kiểu dấu nháy là một, và chỉ thay đúng tên', () {
+    const quotes = ["'", '’', 'ʼ', '‘', '＇'];
+    String read(String text, String word) => readSentence(
+      text,
+      dictionary: ReadingDictionary([_rule(word, 'Oh Brian')]),
+    ).parts.single.text;
+    for (final inWord in quotes) {
+      for (final q in quotes) {
+        final word = 'O${inWord}Brien';
+        expect(read('O${q}Brien went home.', word), 'Oh Brian went home.');
+        expect(read('O${q}Brien${q}s car.', word), "Oh Brian's car.");
+        expect(read('D${q}Angelo went home.', word), "D'Angelo went home.");
+        expect(read('Nguyen${q}s car.', 'Nguyen'), "Oh Brian's car.");
+      }
+      expect(dictionaryKey('O${inWord}Brien'), "o'brien");
+      expect(isDictionaryText(inWord), isFalse);
+    }
+  });
+
+  test('mục đọc ra y như bước chuẩn hoá vẫn đọc thì không đổi gì', () {
+    final difference = DictionaryDifference(
+      ReadingDictionary.empty,
+      ReadingDictionary([_rule('Mr.', 'Mister')]),
+    );
+    expect(difference.affects('Meet Mr. Smith.'), isFalse);
+    expect(difference.affects('Mr. {spell:Smith} [pause 1] ok'), isFalse);
+    final other = DictionaryDifference(
+      ReadingDictionary.empty,
+      ReadingDictionary([_rule('Mr.', 'Mista')]),
+    );
+    expect(other.affects('Hi. Meet Mr. Smith.'), isTrue);
+  });
 }

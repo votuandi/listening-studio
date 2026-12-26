@@ -2215,4 +2215,34 @@ class AppLocalizationsVi extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String dictionaryFull(int max) {
+    final intl.NumberFormat maxNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String maxString = maxNumberFormat.format(max);
+
+    return 'Từ điển đã đủ $maxString từ, hãy xoá bớt trước khi thêm';
+  }
+
+  @override
+  String get dictionaryImportedNone =>
+      'Mọi từ trong file đã có sẵn trong từ điển';
+
+  @override
+  String get dictionaryImportTooMany => 'File có quá nhiều từ';
+
+  @override
+  String dictionaryImportTooManyMessage(int max, int count) {
+    final intl.NumberFormat maxNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String maxString = maxNumberFormat.format(max);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Từ điển chứa tối đa $maxString từ, import file này thì thành $countString từ. Chưa có từ nào được thêm.';
+  }
 }

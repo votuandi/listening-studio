@@ -95,6 +95,11 @@ class _PronunciationDialogState extends ConsumerState<_PronunciationDialog>
       if (mounted) Navigator.of(context).pop((change, sentences));
     } on DuplicateWordException catch (error) {
       if (mounted) _message = _duplicate(error.existing);
+    } on DictionaryFullException {
+      if (mounted) {
+        _message = AppLocalizations.of(context)
+            .dictionaryFull(maxDictionaryEntries);
+      }
     } on Exception {
       if (mounted) _message = AppLocalizations.of(context).dictionaryNotSaved;
     } finally {
@@ -159,11 +164,10 @@ class _PronunciationDialogState extends ConsumerState<_PronunciationDialog>
     listenForUnknownWords();
     final typed = _typed;
     _existing = ref
-        .watch(dictionaryRulesProvider)
+        .watch(dictionaryIndexProvider)
         .value
-        ?.where(
-          (rule) => rule.word != widget.rule?.word && sameWord(rule, typed),
-        )
+        ?.sameAs(typed)
+        .where((rule) => rule.word != widget.rule?.word)
         .firstOrNull;
     final preview = (word: typed.word, reading: typed.reading);
     final wordError = switch (_existing) {
