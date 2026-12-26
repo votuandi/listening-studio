@@ -12,6 +12,7 @@ import '../../domain/lesson_settings.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_text_field.dart';
 import '../../ui/tag_text.dart';
+import '../../ui/warning_box.dart';
 import '../voices/voice_tile.dart';
 import 'project_voices.dart';
 import 'settings_controls.dart';
@@ -103,6 +104,8 @@ class ExamSettingsCard extends ConsumerWidget {
           // Không có thời gian hay không nghe lại thì cũng không có câu báo.
           if (exam.questionSeconds > 0)
             field(LessonPart.question, l10n.examQuestion),
+          if (exam.hasOtherSeconds)
+            WarningBox(l10n.examOtherSeconds(exam.questionSeconds)),
           if (exam.plays > 1) field(LessonPart.again, l10n.examAgain),
           if (spoken.isNotEmpty) _voice(context, ref, spoken.values),
         ],

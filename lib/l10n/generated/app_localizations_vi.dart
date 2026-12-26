@@ -1996,4 +1996,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String playerUnknownAnnouncement(String words) {
     return 'Câu dẫn: $words';
   }
+
+  @override
+  String examOtherSeconds(int seconds) {
+    return 'Câu này nói thời gian khác thanh trượt: bài sẽ im lặng $seconds giây.';
+  }
 }

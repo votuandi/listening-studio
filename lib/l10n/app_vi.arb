@@ -1042,5 +1042,7 @@
   "playerSeekValue": "{time}, lần {number}",
   "@playerSeekValue": {"description": "Trình đọc màn hình đọc vị trí trong bài phát nhiều lần", "placeholders": {"time": {"type": "String"}, "number": {"type": "int"}}},
   "playerUnknownAnnouncement": "Câu dẫn: {words}",
-  "@playerUnknownAnnouncement": {"description": "Từ lạ của câu dẫn", "placeholders": {"words": {"type": "String"}}}
+  "@playerUnknownAnnouncement": {"description": "Từ lạ của câu dẫn", "placeholders": {"words": {"type": "String"}}},
+  "examOtherSeconds": "Câu này nói thời gian khác thanh trượt: bài sẽ im lặng {seconds} giây.",
+  "@examOtherSeconds": {"description": "Cảnh báo dưới ô câu báo thời gian đọc câu hỏi, không chặn tạo bài", "placeholders": {"seconds": {"type": "int"}}}
 }

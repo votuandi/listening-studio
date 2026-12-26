@@ -393,6 +393,21 @@ void main() {
         findsOne,
       );
 
+      // Đang đọc câu báo nghe lại: nhãn, trình đọc màn hình và chỗ nhảy tới khi
+      // bấm câu đều là lần 2.
+      await moveTo(tester, 7);
+      expect(selectedPlays(tester), ['Lần 1, bắt đầu ở 0:02']);
+      await moveTo(tester, 8);
+      expect(selectedPlays(tester), ['Lần 2, bắt đầu ở 0:10']);
+      expect(
+        find.semantics.byPredicate((node) => node.value == '0:08, lần 2'),
+        findsOne,
+      );
+      await tester.tap(line(2));
+      await settle(tester);
+      expect(player.calls.last, 'seek 14000');
+      await moveTo(tester, 12);
+
       // Bấm câu thì nghe trong đúng lần đang nghe.
       await tester.tap(line(2));
       await settle(tester);

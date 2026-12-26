@@ -29,9 +29,9 @@ class VoiceRepository {
         if (project == null) return;
         // Nhân vật mới không lấy mất giọng người dẫn giáo viên đã chọn.
         const announcer = -1;
-        final exam = project.settings.exam;
+        final reserved = project.settings.exam.reservedVoiceId;
         final voices = assignVoices(
-          {...cast, if (exam.enabled) announcer: ?exam.voiceId},
+          {...cast, announcer: ?reserved},
           project.accent,
           pack,
         )..remove(announcer);

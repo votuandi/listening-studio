@@ -643,6 +643,17 @@ void main() {
       expect(await voiceOf(third.id), isNotNull);
       expect(await voiceOf(third.id), isNot(wanted));
       expect((await read()).settings.exam.voiceId, wanted);
+
+      // Không còn câu dẫn nào thì không giữ chỗ nữa.
+      await CharacterRepository(db).delete(third.id, deleteTurns: true);
+      var silent = on.copyWith(voiceId: wanted);
+      for (final part in announcedParts) {
+        silent = silent.withText(part, '');
+      }
+      await set(silent);
+      final fourth = await CharacterRepository(db).create(projectId: id);
+      await voices.assignMissing(id, VoicePack.standard);
+      expect(await voiceOf(fourth.id), wanted);
     });
 
     test(

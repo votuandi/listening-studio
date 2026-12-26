@@ -219,6 +219,7 @@ class _Controls extends ConsumerWidget {
                     const [],
                 turnStarts: timeline.turnStarts,
                 playStarts: timeline.playStarts,
+                playAt: timeline.playAt,
                 onSeek: controller.seek,
               ),
               Wrap(

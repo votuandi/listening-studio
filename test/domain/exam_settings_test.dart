@@ -161,4 +161,123 @@ void main() {
     // Có câu dẫn cũng không thay được nội dung bài.
     expect(await check('...', 'Hi.'), isA<LessonNothingToRead>());
   });
+
+  group('số giây trong câu báo đã sửa', () {
+    ExamSettings edited(String text, [int seconds = 30]) => ExamSettings(
+      enabled: true,
+      questionSeconds: seconds,
+      texts: {LessonPart.question: text},
+    );
+    String after(String text, int seconds) =>
+        edited(text)
+            .copyWith(questionSeconds: seconds)
+            .texts[LessonPart.question]!;
+
+    test('đổi thời gian thì số giây cũ có đúng một chỗ được đổi theo, chữ khác '
+        'giữ nguyên', () {
+      for (final (before, now) in [
+        (
+          'You now have 30 seconds to look at the questions carefully.',
+          'You now have 20 seconds to look at the questions carefully.',
+        ),
+        ('Take a 30-second break.', 'Take a 20-second break.'),
+        ('You have {digits:30} seconds.', 'You have {digits:20} seconds.'),
+        // Số khác không phải số giây thì không đụng tới.
+        (
+          'Look at questions 26 to 30. You have 30 seconds.',
+          'Look at questions 26 to 30. You have 20 seconds.',
+        ),
+        (
+          'You have 30 seconds, then 5 seconds.',
+          'You have 20 seconds, then 5 seconds.',
+        ),
+      ]) {
+        expect(after(before, 20), now);
+      }
+    });
+
+    test('kéo qua lại, kể cả qua 0, vẫn đúng số cuối cùng', () {
+      var exam = edited('Read. You have 30 seconds!');
+      for (final seconds in [25, 0, 5, 120, 60, 20]) {
+        exam = exam.copyWith(questionSeconds: seconds);
+      }
+      expect(exam.texts[LessonPart.question], 'Read. You have 20 seconds!');
+    });
+
+    test('không có số giây, để trống, hoặc không đổi chắc chắn được thì để '
+        'nguyên', () {
+      for (final text in [
+        '',
+        'Read the questions.',
+        'Look at questions 21 to 30.',
+        'You have 45 seconds.',
+        'You have 30 seconds. Yes, 30 seconds.',
+        'You have thirty seconds.',
+        'You have 130 seconds.',
+        'You have half a minute.',
+      ]) {
+        expect(after(text, 20), text);
+      }
+    });
+
+    test('nói thời gian khác thanh trượt thì biết để cảnh báo, kể cả viết bằng '
+        'chữ hay bằng phút', () {
+      for (final (text, seconds) in [
+        ('You have 30 seconds.', 30),
+        ('You have {digits:30} seconds.', 30),
+        ('You have thirty seconds.', 30),
+        ('You have {say:30|thirty} seconds.', 30),
+        ('You have forty-five seconds.', 45),
+        ('You have one hundred and twenty seconds.', 120),
+        ('You have a hundred seconds.', 100),
+        ('You have 1 minute.', 60),
+        ('You have one minute.', 60),
+        ('You have a minute.', 60),
+        ('You have half a minute.', 30),
+        ('You have two minutes.', 120),
+        ('You have 1 minute and 30 seconds.', 90),
+        ('You have a minute and a half.', 90),
+        ('You have one and a half minutes.', 90),
+        ('You have 1.5 minutes.', 90),
+      ]) {
+        expect(edited(text, seconds).hasOtherSeconds, isFalse, reason: text);
+        expect(edited(text, 20).hasOtherSeconds, isTrue, reason: text);
+      }
+      for (final text in [
+        '',
+        'Read the questions.',
+        'Look at questions 21 to 30.',
+        'Listen a second time.',
+        'Read the second part at 7:30.',
+      ]) {
+        expect(edited(text, 20).hasOtherSeconds, isFalse, reason: text);
+      }
+      // Không có phần này thì không có gì để lệch.
+      expect(edited('You have 30 seconds.', 0).hasOtherSeconds, isFalse);
+      expect(
+        edited(
+          'You have 30 seconds.',
+          20,
+        ).copyWith(enabled: false).hasOtherSeconds,
+        isFalse,
+      );
+    });
+
+    test('mẫu cấp độ và mặc định cho bài mới giữ câu khớp với thời gian', () {
+      final settings = LessonSettings(
+        exam: edited('You have 30 seconds, class.')
+            .copyWith(questionSeconds: 20),
+      );
+      final a2 = LessonPreset.a2.applyTo(settings);
+      final copied = LessonSettings.parse(a2.toJson()).exam;
+      expect(copied.texts[LessonPart.question], 'You have 20 seconds, class.');
+      expect(copied.questionTime, 20);
+      expect(copied.hasOtherSeconds, isFalse);
+    });
+
+    test('đổi phần khác của cấu trúc không đụng tới câu', () {
+      final exam = edited('You have 30 seconds.');
+      expect(exam.copyWith(plays: 3).texts, exam.texts);
+    });
+  });
 }

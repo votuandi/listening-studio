@@ -17,6 +17,7 @@ class WaveSeekBar extends StatefulWidget {
     required this.peaks,
     required this.turnStarts,
     required this.playStarts,
+    required this.playAt,
     required this.onSeek,
     super.key,
   });
@@ -30,6 +31,9 @@ class WaveSeekBar extends StatefulWidget {
 
   /// Chỗ bắt đầu mỗi lần phát.
   final List<Duration> playStarts;
+
+  /// Lần phát tại một vị trí, từ 1.
+  final int Function(Duration position) playAt;
   final ValueChanged<Duration> onSeek;
 
   @override
@@ -59,9 +63,6 @@ class _WaveSeekBarState extends State<WaveSeekBar> {
         ? widget.playStarts
         : const <Duration>[];
     final playMarks = [for (final start in playStarts) _fraction(start)];
-    // Từ 0; trước lần đầu thì vẫn tính là lần đầu.
-    int playAt(double value) =>
-        max(0, playStarts.lastIndexWhere((start) => start <= _at(value)));
     return ValueListenableBuilder(
       valueListenable: widget.position,
       builder: (context, position, _) {
@@ -72,7 +73,7 @@ class _WaveSeekBarState extends State<WaveSeekBar> {
               _PlayLabels(
                 playStarts,
                 fractions: playMarks,
-                current: playAt(value),
+                current: widget.playAt(_at(value)) - 1,
               ),
               const SizedBox(height: AppSpacing.xxs),
             ],
@@ -95,7 +96,7 @@ class _WaveSeekBarState extends State<WaveSeekBar> {
                     final time = minutesSeconds(_at(value));
                     return playStarts.isEmpty
                         ? time
-                        : l10n.playerSeekValue(time, playAt(value) + 1);
+                        : l10n.playerSeekValue(time, widget.playAt(_at(value)));
                   },
                   onChanged: (value) => setState(() => _dragged = value),
                   onChangeEnd: (value) {

@@ -790,5 +790,86 @@ void main() {
         semantics.dispose();
       },
     );
+
+    testWidgets(
+      'câu báo đã sửa: số giây đổi theo thanh trượt ngay trong ô; không '
+      'đổi được thì cảnh báo, vẫn tạo được',
+      (tester) async {
+        await addDialogue(tester);
+        final queue = FakeRenderQueue();
+        await open(tester, queue: queue);
+        await openSheet(tester);
+        await tap(tester, group);
+        await enter(
+          tester,
+          question,
+          'You now have 30 seconds to look at the questions carefully.',
+        );
+        await drag(tester, 4, 20);
+        expect(
+          text(tester, question),
+          'You now have 20 seconds to look at the questions carefully.',
+        );
+        final warning = find.textContaining('Câu này nói thời gian khác');
+        expect(warning, findsNothing);
+
+        // Áp mẫu cấp độ và đặt mặc định vẫn khớp.
+        await tap(tester, find.text('A2 chậm'));
+        await tap(tester, find.text('Đặt làm mặc định cho bài mới'));
+        final defaults = await runDb(
+          tester,
+          AppSettingsRepository(db).readLessonDefaults,
+        );
+        expect(defaults.exam.questionSeconds, 20);
+        expect(
+          defaults.exam.texts[LessonPart.question],
+          contains(' 20 seconds '),
+        );
+
+        await enter(tester, question, 'You have one minute.');
+        expect(warning, findsOneWidget);
+        expect(find.textContaining('im lặng 20 giây'), findsOneWidget);
+        await drag(tester, 4, 60);
+        expect(warning, findsNothing);
+        expect(text(tester, question), 'You have one minute.');
+        await drag(tester, 4, 45);
+        expect(warning, findsOneWidget);
+        await enter(tester, question, '');
+        expect(warning, findsNothing);
+        await enter(tester, question, 'You have 10 seconds.');
+        expect(warning, findsOneWidget);
+        await close(tester);
+        await tap(tester, find.text('Tạo âm thanh'));
+        expect(queue.calls, ['start']);
+      },
+    );
+
+    testWidgets(
+      'xoá trắng mọi câu dẫn thì giọng người dẫn đã chọn không còn bị '
+      'giữ',
+      (tester) async {
+        await addDialogue(tester);
+        Future<void> save(ExamSettings exam) => runDb(
+          tester,
+          () =>
+              projects.saveTuning(id, LessonTuning(LessonSettings(exam: exam))),
+        );
+        const chosen = ExamSettings(enabled: true, voiceId: 'am_michael');
+        await save(chosen);
+        await open(tester);
+        await tap(tester, find.byTooltip('Nhân vật và giọng'));
+        await tap(tester, find.byTooltip('Đổi giọng của Guest'));
+        final taken = find.text('Đang dùng cho Người dẫn');
+        expect(taken, findsOneWidget);
+        await save(
+          chosen
+              .withText(LessonPart.intro, '')
+              .withText(LessonPart.question, '')
+              .withText(LessonPart.again, ' '),
+        );
+        await settle(tester);
+        expect(taken, findsNothing);
+      },
+    );
   });
 }

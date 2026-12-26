@@ -3218,6 +3218,12 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Câu dẫn: {words}'**
   String playerUnknownAnnouncement(String words);
+
+  /// Cảnh báo dưới ô câu báo thời gian đọc câu hỏi, không chặn tạo bài
+  ///
+  /// In vi, this message translates to:
+  /// **'Câu này nói thời gian khác thanh trượt: bài sẽ im lặng {seconds} giây.'**
+  String examOtherSeconds(int seconds);
 }
 
 class _AppLocalizationsDelegate

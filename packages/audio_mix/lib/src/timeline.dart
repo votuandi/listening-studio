@@ -236,6 +236,12 @@ class Timeline {
     return null;
   }
 
+  /// Lần phát đang nghe tại [position], từ 1. Câu báo nghe lại đã thuộc lần sau.
+  int playAt(Duration position) => switch (sentenceAt(position)) {
+    null => 1,
+    final index => sentences[index].play,
+  };
+
   /// Chỗ bắt đầu nội dung của mỗi lần phát, không tính câu dẫn.
   late final List<Duration> playStarts = () {
     final starts = <int, Duration>{};

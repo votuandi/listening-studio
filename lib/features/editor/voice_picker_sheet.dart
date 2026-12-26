@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/app_dimensions.dart';
 import '../../core/tts/tts_voices.dart';
-import '../../domain/exam_settings.dart';
 import '../../domain/project.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_button.dart';
@@ -123,9 +122,8 @@ class _VoicePickerState extends ConsumerState<_VoicePicker>
                   onSelect: (voice) => setState(() => _chosen = voice),
                   takenBy: {
                     // Giọng app tự chọn cho người dẫn thì nhường được.
-                    if (data.tuning.settings.exam
-                        case ExamSettings(enabled: true, :final voiceId?)
-                        when widget.announcer == null)
+                    if (data.tuning.settings.exam.reservedVoiceId
+                        case final voiceId? when widget.announcer == null)
                       data.announcer(voiceId): l10n.announcer,
                     for (final other in data.readers)
                       if (widget.announcer != null ||
