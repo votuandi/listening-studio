@@ -50,6 +50,8 @@ class LabeledSlider extends StatelessWidget {
     required this.textColor,
     required this.format,
     required this.onChanged,
+    this.onChangeStart,
+    this.onChangeEnd,
     this.semanticFormat,
     super.key,
   });
@@ -66,6 +68,8 @@ class LabeledSlider extends StatelessWidget {
   /// Cách đọc giá trị cho trình đọc màn hình, mặc định như [format].
   final String Function(int value)? semanticFormat;
   final ValueChanged<int> onChanged;
+  final VoidCallback? onChangeStart;
+  final VoidCallback? onChangeEnd;
 
   @override
   Widget build(BuildContext context) {
@@ -104,6 +108,8 @@ class LabeledSlider extends StatelessWidget {
               semanticFormatterCallback: (value) =>
                   (semanticFormat ?? format)(snap(value)),
               onChanged: (value) => onChanged(snap(value)),
+              onChangeStart: (_) => onChangeStart?.call(),
+              onChangeEnd: (_) => onChangeEnd?.call(),
             ),
           ),
         ),

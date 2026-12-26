@@ -810,8 +810,40 @@ void main() {
           text(tester, question),
           'You now have 20 seconds to look at the questions carefully.',
         );
-        final warning = find.textContaining('Câu này nói thời gian khác');
+        final warning = find.textContaining('Kiểm lại thời gian trong câu này');
         expect(warning, findsNothing);
+
+        // Một lượt kéo đi ngang qua số khác có trong câu thì không nhầm hai số.
+        await enter(
+          tester,
+          question,
+          'You have 20 more seconds, then 45 seconds.',
+        );
+        await tester.ensureVisible(slider(4));
+        await settle(tester);
+        final gesture = await tester.startGesture(tester.getCenter(slider(4)));
+        final track = tester.getRect(slider(4));
+        for (final share in [0.45, 0.375, 0.3, 0.375, 0.6]) {
+          await gesture.moveTo(
+            Offset(
+              track.left + 24 + (track.width - 48) * share,
+              track.center.dy,
+            ),
+          );
+          await tester.pump();
+        }
+        await gesture.up();
+        await settle(tester);
+        expect(
+          text(tester, question),
+          matches(r'^You have 7\d more seconds, then 45 seconds\.$'),
+        );
+        await drag(tester, 4, 20);
+        await enter(
+          tester,
+          question,
+          'You now have 20 seconds to look at the questions carefully.',
+        );
 
         // Áp mẫu cấp độ và đặt mặc định vẫn khớp.
         await tap(tester, find.text('A2 chậm'));

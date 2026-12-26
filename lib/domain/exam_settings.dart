@@ -92,10 +92,11 @@ class ExamSettings {
   /// Giọng giáo viên đã chọn, khi còn câu dẫn để đọc: chỉ lúc đó mới giữ chỗ.
   String? get reservedVoiceId => announcements(0).isEmpty ? null : voiceId;
 
-  /// Câu báo giáo viên tự viết nói một thời gian khác [questionSeconds].
-  bool get hasOtherSeconds =>
+  /// Câu báo giáo viên tự viết có nhắc tới thời gian mà không chắc là đúng
+  /// [questionSeconds].
+  bool get hasUnclearSeconds =>
       _has(LessonPart.question) &&
-      seconds.hasOtherSeconds(
+      seconds.hasUnclearSeconds(
         texts[LessonPart.question] ?? '',
         questionSeconds,
       );

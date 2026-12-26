@@ -20,7 +20,7 @@ import 'tag_editing.dart';
 import 'voice_picker_sheet.dart';
 
 /// Nhóm "Cấu trúc bài thi": beep, câu dẫn, thời gian đọc câu hỏi, số lần phát.
-class ExamSettingsCard extends ConsumerWidget {
+class ExamSettingsCard extends ConsumerStatefulWidget {
   const ExamSettingsCard(
     this.voices, {
     required this.tuning,
@@ -37,7 +37,17 @@ class ExamSettingsCard extends ConsumerWidget {
   final bool showProblem;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ExamSettingsCard> createState() => _ExamSettingsCardState();
+}
+
+class _ExamSettingsCardState extends ConsumerState<ExamSettingsCard> {
+  /// Cấu trúc lúc bắt đầu kéo thời gian. Mỗi nấc tính lại từ đây, để số giây kéo
+  /// ngang qua không bị nhầm với số khác có sẵn trong câu.
+  ExamSettings? _beforeDrag;
+
+  @override
+  Widget build(BuildContext context) {
+    final ExamSettingsCard(:voices, :tuning, :onChanged, :showProblem) = widget;
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -91,8 +101,11 @@ class ExamSettingsCard extends ConsumerWidget {
             color: scheme.primary,
             textColor: scheme.primary,
             format: l10n.examQuestionTimeValue,
-            onChanged: (seconds) =>
-                onChanged(exam.copyWith(questionSeconds: seconds)),
+            onChangeStart: () => _beforeDrag = exam,
+            onChanged: (seconds) => onChanged(
+              (_beforeDrag ?? exam).copyWith(questionSeconds: seconds),
+            ),
+            onChangeEnd: () => _beforeDrag = null,
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
@@ -104,17 +117,18 @@ class ExamSettingsCard extends ConsumerWidget {
           // Không có thời gian hay không nghe lại thì cũng không có câu báo.
           if (exam.questionSeconds > 0)
             field(LessonPart.question, l10n.examQuestion),
-          if (exam.hasOtherSeconds)
-            WarningBox(l10n.examOtherSeconds(exam.questionSeconds)),
+          if (exam.hasUnclearSeconds)
+            WarningBox(l10n.examUnclearSeconds(exam.questionSeconds)),
           if (exam.plays > 1) field(LessonPart.again, l10n.examAgain),
-          if (spoken.isNotEmpty) _voice(context, ref, spoken.values),
+          if (spoken.isNotEmpty) _voice(context, spoken.values),
         ],
       ],
     );
   }
 
-  Widget _voice(BuildContext context, WidgetRef ref, Iterable<String> texts) {
+  Widget _voice(BuildContext context, Iterable<String> texts) {
     final l10n = AppLocalizations.of(context);
+    final ExamSettingsCard(:voices, :tuning, :onChanged) = widget;
     final settings = tuning.settings;
     final voice = voices.announcer(settings.exam.voiceId);
     final hasPack = ref.watch(activeVoicePackProvider) != null;
