@@ -21,16 +21,13 @@ const maxSentenceLength = 400;
 
 /// Tách một đoạn thành các câu, giữ nguyên chữ và bỏ khoảng trắng hai đầu câu.
 /// Dấu câu và ký hiệu đứng riêng nằm chung với câu bên cạnh. Không câu nào dài
-/// quá [maxSentenceLength]. Tag không bao giờ bị cắt đôi; `[pause N]` giữa hai
+/// quá [maxSentenceLength], trong đó tag chỉ tính phần chữ hiện ra và
+/// `[pause N]` tính một ký tự: đổi số giây không được dời chỗ cắt. Tag không bao giờ bị cắt đôi; `[pause N]` giữa hai
 /// câu nằm ở đầu câu sau, đứng một mình trong đoạn thì thành một phần tử riêng.
 List<String> splitSentences(String source) {
-  final tags = [
-    for (final tag in parseTags(source))
-      if (tag.end - tag.start <= maxTagLength) tag,
-  ];
-  // Dấu câu trong tag không được cắt câu, nên tìm chỗ cắt trên bản che tag có
-  // cùng độ dài.
-  final paragraph = _maskTags(source, tags);
+  // Dấu câu trong tag không được cắt câu, nên tìm chỗ cắt trên bản che tag.
+  final masked = _Masked(source);
+  final paragraph = masked.text;
   final ends = <int>[];
   var start = 0;
   var hasWord = false;
@@ -66,72 +63,121 @@ List<String> splitSentences(String source) {
   final sentences = <String>[];
   start = 0;
   for (final end in ends) {
-    final sentence = source.substring(start, end).trim();
-    if (sentence.length > maxSentenceLength) {
+    final sentence = masked.source(start, end).trim();
+    if (sentence.isNotEmpty) {
       sentences.addAll(splitLong(sentence, maxSentenceLength));
-    } else if (sentence.isNotEmpty) {
-      sentences.add(sentence);
     }
     start = end;
   }
   return sentences;
 }
 
-/// `[pause N]` thành khoảng trắng; tag khác thành một từ viết hoa hay thường
-/// như chữ đầu tiên hiện ra.
-String _maskTags(String text, List<InlineTag> tags) {
-  if (tags.isEmpty) return text;
-  final out = StringBuffer();
-  var end = 0;
-  for (final tag in tags) {
-    out.write(text.substring(end, tag.start));
-    end = tag.end;
-    final length = tag.end - tag.start;
-    if (tag.kind == TagKind.pause && tag.problem == null) {
-      out.write(' ' * length);
-      continue;
+/// Văn bản đã che tag. `[pause N]` thành một khoảng trắng; tag khác thành một từ
+/// dài bằng chữ nó hiện ra, viết hoa hay thường như chữ đầu tiên. Nhờ vậy cách
+/// viết cú pháp không ảnh hưởng tới chỗ cắt. Tag quá dài thì để nguyên.
+class _Masked {
+  _Masked(this._source) {
+    final out = StringBuffer();
+    var end = 0;
+    for (final tag in parseTags(_source)) {
+      final length = tag.end - tag.start;
+      if (length > maxTagLength) continue;
+      out.write(_source.substring(end, tag.start));
+      end = tag.end;
+      final start = out.length;
+      if (tag.problem != null) {
+        out.write('X'.padRight(length, 'x'));
+      } else if (tag.kind == TagKind.pause) {
+        out.write(' ');
+      } else {
+        final first = tag.display[0];
+        out.write(
+          (_word.hasMatch(first) || _isDigit(first) ? first : 'X').padRight(
+            tag.display.length,
+            'x',
+          ),
+        );
+      }
+      tags.add((start: start, end: out.length, tag: tag));
     }
-    final first = tag.display.isEmpty ? 'X' : tag.display[0];
-    out.write((_word.hasMatch(first) || _isDigit(first) ? first : 'X'));
-    out.write('x' * (length - 1));
+    out.write(_source.substring(end));
+    text = '$out';
   }
-  out.write(text.substring(end));
-  return '$out';
+
+  final String _source;
+  late final String text;
+
+  /// Vị trí của từng tag trong [text].
+  final tags = <({int start, int end, InlineTag tag})>[];
+
+  /// Chữ gốc của [text] từ [from] tới [to], hai chỗ không nằm trong tag nào.
+  String source(int from, int to) =>
+      _source.substring(_sourceOffset(from), _sourceOffset(to));
+
+  int _sourceOffset(int offset) {
+    // Tag cuối cùng kết thúc trước hoặc ngay tại [offset].
+    var low = 0;
+    var high = tags.length;
+    while (low < high) {
+      final middle = (low + high) >> 1;
+      if (tags[middle].end <= offset) {
+        low = middle + 1;
+      } else {
+        high = middle;
+      }
+    }
+    if (low == 0) return offset;
+    final (start: _, :end, :tag) = tags[low - 1];
+    return offset - end + tag.end;
+  }
+
+  /// [cut] dời ra khỏi tag nó cắt trúng, nhưng không lùi về tới [from].
+  int outsideTags(int from, int cut) {
+    for (final (:start, :end, tag: _) in tags) {
+      if (start >= cut) break;
+      if (end > cut) return start > from ? start : end;
+    }
+    return cut;
+  }
 }
 
 /// Cắt [text] thành các phần dài tối đa [max] mã UTF-16, ưu tiên cắt sau dấu
 /// câu, rồi tới khoảng trắng. Chỉ một từ dài hơn [max] mới bị cắt giữa chừng.
-/// Tag nguyên vẹn không bị cắt đôi.
+/// Tag nguyên vẹn không bị cắt đôi và được tính theo độ dài chữ nó hiện ra.
 List<String> splitLong(String text, int max) {
+  if (text.isEmpty) return const [];
+  final masked = _Masked(text);
+  final plain = masked.text;
   final parts = <String>[];
-  if (text.length <= max) return [if (text.isNotEmpty) text];
-  final tags = parseTags(text);
-  var rest = text;
-  while (rest.length > max) {
+  // Phần đang xét bắt đầu ở [from], có chữ từ [start].
+  var from = 0;
+  var start = 0;
+  while (plain.length - start > max) {
     // Khoảng trắng nằm ngay sau phần dài đúng [max] vẫn là chỗ cắt được.
-    final window = rest.substring(0, max + 1);
+    final window = plain.substring(start, start + max + 1);
     var cut = window.lastIndexOf(_pause) + 1;
     if (cut == 0) cut = window.lastIndexOf(_space);
     if (cut <= 0) {
       cut = max;
       // Không cắt đôi một emoji, không tách dấu rời khỏi chữ.
-      while (cut > 1 && _joinsPrevious(rest, cut)) {
+      while (cut > 1 && _joinsPrevious(plain, start + cut)) {
         cut--;
       }
       if (cut == 1) cut = max;
     }
-    final offset = text.length - rest.length;
-    for (final tag in tags) {
-      if (tag.start >= offset + cut) break;
-      if (tag.end > offset + cut && tag.end - tag.start <= maxTagLength) {
-        cut = (tag.start > offset ? tag.start : tag.end) - offset;
-      }
+    final end = masked.outsideTags(start, start + cut);
+    parts.add(masked.source(from, end).trim());
+    from = start = end;
+    while (start < plain.length && _isSpace(plain.codeUnitAt(start))) {
+      start++;
     }
-    parts.add(rest.substring(0, cut).trimRight());
-    rest = rest.substring(cut).trimLeft();
   }
-  if (rest.isNotEmpty) parts.add(rest);
-  return parts;
+  final rest = masked.source(from, plain.length);
+  parts.add(from == 0 ? rest : rest.trimLeft());
+  return [
+    for (final part in parts)
+      if (part.isNotEmpty) part,
+  ];
 }
 
 /// Dấu câu có khoảng trắng theo sau, nên không cắt "1,000" hay "7:45".

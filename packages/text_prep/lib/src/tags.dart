@@ -2,7 +2,7 @@
 /// `{digits:0912 345}` và `{say:read|red}`.
 ///
 /// Quy tắc cú pháp:
-/// - Tên tag không phân biệt hoa thường; được thừa khoảng trắng quanh tên và
+/// - Tên tag gồm chữ cái ASCII, không phân biệt hoa thường; được thừa khoảng trắng quanh tên và
 ///   quanh nội dung. Tag phải đóng trên cùng một dòng và không lồng nhau.
 /// - Ngoặc không mở đầu bằng tên tag (`[note]`, `{x}`) là chữ thường.
 /// - `[pause N]`: 0.1 đến 60 giây, phần lẻ viết bằng dấu chấm hoặc dấu phẩy.
@@ -161,7 +161,7 @@ List<InlineTag> parseTags(String text) {
   final tags = <InlineTag>[];
   var from = 0;
   while (true) {
-    final open = _opener.allMatches(text, from).firstOrNull;
+    final open = _nextOpener(text, from);
     if (open == null) return tags;
     final tag = _parse(text, open);
     tags.add(tag);
@@ -240,12 +240,29 @@ bool readsDifferently(String text, TagOptions a, TagOptions b) {
 }
 
 final _bracket = RegExp(r'[\[{]');
+
+// Không dùng `caseSensitive: false`: với Unicode nó nhận cả "ſ" là "s".
+String _anyCase(String name) =>
+    [for (final letter in name.split('')) '[$letter${letter.toUpperCase()}]']
+        .join();
+
 final _opener = RegExp(
-  r'\[[^\S\r\n]*(pause)(?![\p{L}_])|'
-  r'\{[^\S\r\n]*(spell|digits|say)(?![\p{L}\p{N}_])',
-  caseSensitive: false,
+  '\\[[^\\S\\r\\n]*(${_anyCase('pause')})(?![\\p{L}_])|'
+  '\\{[^\\S\\r\\n]*(${['spell', 'digits', 'say'].map(_anyCase).join('|')})'
+  '(?![\\p{L}\\p{N}_])',
   unicode: true,
 );
+
+/// Chỉ thử biểu thức ở chỗ có ngoặc: nhanh hơn hẳn với cả bài dài.
+Match? _nextOpener(String text, int from) {
+  for (var i = from; i < text.length; i++) {
+    final code = text.codeUnitAt(i);
+    if (code != 0x5B && code != 0x7B) continue;
+    if (_opener.matchAsPrefix(text, i) case final match?) return match;
+  }
+  return null;
+}
+
 final _colon = RegExp(r'[^\S\r\n]*:');
 final _lineEnd = RegExp(r'[\r\n]');
 final _unclosedPause = RegExp(r'(?:[^\S\r\n]*\d[\d.,]*)?');

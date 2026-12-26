@@ -94,9 +94,19 @@ void main() {
         );
       }
       for (final sentence in sentences) {
-        expect(sentence.length, lessThanOrEqualTo(maxSentenceLength));
+        expect(
+          transcriptText(sentence).length,
+          lessThanOrEqualTo(maxSentenceLength),
+        );
         final read = readSentence(sentence);
         expect(read.text, sentence);
+        final outline = outlineSentence(sentence);
+        expect(
+          [for (final part in outline.parts) part.before],
+          [for (final part in read.parts) part.before],
+          reason: sentence,
+        );
+        expect(outline.pauseAfter, read.pauseAfter);
         expect(read.display, transcriptText(sentence).trim());
         for (final (j, part) in read.parts.indexed) {
           expect(part.text.trim(), isNotEmpty);
@@ -136,4 +146,111 @@ void main() {
       }
     }
   });
+
+  List<List<String>> spokenParts(String text) => [
+    for (final paragraph in splitParagraphs(text))
+      for (final sentence in splitSentences(paragraph))
+        if (readSentence(sentence) case final read when !read.isPause)
+          [read.display, for (final part in read.parts) part.text],
+  ];
+
+  test('đổi số giây hay cách viết cú pháp không đổi câu và phần đọc', () {
+    final random = Random(272);
+    const words = [
+      'cat ', 'Go ', 'yes, ', 'fine. ', 'We met Dr. Lee. ', 'a', '1,000 ', //
+      'at 7:45 ', 'tea; ', '\n', '\n\n', 'extraordinarily ', 'chợ ',
+    ];
+    final spans = <int>{};
+    for (var i = 0; i < 1500; i++) {
+      String build(String Function(String kind) tag) {
+        final shared = Random(i);
+        return [
+          for (var n = 0, length = 20 + shared.nextInt(220); n < length; n++)
+            switch (shared.nextInt(24)) {
+              0 => tag('pause'),
+              1 => tag('spell'),
+              2 => tag('digits'),
+              3 => tag('say'),
+              _ => words[shared.nextInt(words.length)],
+            },
+        ].join();
+      }
+
+      String wide(String kind) {
+        final space = ' ' * random.nextInt(30);
+        return switch (kind) {
+          'pause' => '[$space PAUSE$space ${1 + random.nextInt(59)}.125$space]',
+          'spell' => '{$space Spell$space:$space SMITH$space}',
+          'digits' => '{$space DIGITS:${space}07 9$space}',
+          _ => '{say$space:$space read$space|$space red$space}',
+        };
+      }
+
+      final short = build(
+        (kind) => const {
+          'pause': '[pause 1]',
+          'spell': '{spell:SMITH}',
+          'digits': '{digits:07 9}',
+          'say': '{say:read|red}',
+        }[kind]!,
+      );
+      final parts = spokenParts(short);
+      spans.add(parts.length);
+      expect(spokenParts(build(wide)), parts, reason: short);
+    }
+    expect(spans.length, greaterThan(20));
+  });
+
+  test(
+    'chuỗi Unicode bất kỳ không làm bộ tách, bản đọc hay transcript ném',
+    () {
+      final random = Random(273);
+      const odd = [
+        'ſ', '\u212A', 'ı', 'İ', 'ß', 'ẞ', 'ﬀ', 'Ǆ', '①', '⑩', '½', '²', '٣', //
+        '𝟘',
+        '𝓐',
+        'Ⅷ',
+        '\uD800',
+        '\uDC00',
+        '\uFEFF',
+        '\u200B',
+        '\u2028',
+        '\u0301',
+        '\u00A0', '\u0085', '\u0000', '한', 'א', '👩‍👩‍👧',
+      ];
+      const syntax = [
+        '[', ']', '{', '}', ':', '|', ' ', '1', '.', ',', 'pause', 'spell', //
+        'digits', 'say', '{spell:', '{digits:', '{say:', '[pause ', 'a|b}', '}',
+        '{ſpell:A}', '{ſay:a|b}', '{digitſ:12}', '[pauſe 3]', 'Mr.', '£', '-',
+      ];
+      for (var i = 0; i < 6000; i++) {
+        final text = [
+          for (var n = random.nextInt(30); n > 0; n--)
+            switch (random.nextInt(6)) {
+              0 => odd[random.nextInt(odd.length)],
+              1 => String.fromCharCode(random.nextInt(0x10000)),
+              _ => syntax[random.nextInt(syntax.length)],
+            },
+        ].join();
+        try {
+          for (final tag in parseTags(text)) {
+            for (final zeroAsOh in [false, true]) {
+              final options = TagOptions(
+                doubleDigits: zeroAsOh,
+                zeroAsOh: zeroAsOh,
+              );
+              if (tag.problem == null) {
+                tag.spelling(options, Accent.uk);
+                tag.digitWords(options);
+              }
+            }
+          }
+          transcriptText(text);
+          splitSentences(text).forEach(readSentence);
+        } on Object catch (error) {
+          fail('$error với ${text.codeUnits}');
+        }
+      }
+    },
+  );
 }

@@ -51,6 +51,8 @@ class ScriptSentence {
 final _readable = RegExp(r'[\p{L}\p{N}]', unicode: true);
 final _wordEnd = RegExp(r'[\p{L}\p{N}]$', unicode: true);
 final _wordStart = RegExp(r'^[\p{L}\p{N}]', unicode: true);
+final _digitEnd = RegExp(r'\p{N}$', unicode: true);
+final _digitStart = RegExp(r'^\p{N}', unicode: true);
 
 /// Đọc một câu do [splitSentences] tách ra. Câu không có tag có đúng một phần,
 /// là `explain` của câu. Tag sai cú pháp được coi là chữ thường; nơi gọi phải
@@ -62,7 +64,21 @@ ScriptSentence readSentence(
   String sentence, {
   TagOptions options = const TagOptions(),
   Accent accent = Accent.us,
-}) {
+}) => _read(sentence, options, accent, explain);
+
+/// Như [readSentence] nhưng chữ thường không được chuẩn hoá: đúng số phần và
+/// các khoảng nghỉ, nhanh hơn nhiều lần. Dùng để ước tính thời lượng.
+ScriptSentence outlineSentence(
+  String sentence, {
+  TagOptions options = const TagOptions(),
+}) => _read(sentence, options, Accent.us, (piece) => piece.trim());
+
+ScriptSentence _read(
+  String sentence,
+  TagOptions options,
+  Accent accent,
+  String Function(String piece) normalize,
+) {
   final tags = [
     for (final tag in parseTags(sentence))
       if (tag.problem == null) tag,
@@ -88,24 +104,29 @@ ScriptSentence readSentence(
     final piece = '$text';
     text.clear();
     if (!_readable.hasMatch(piece)) return;
-    final spoken = explain(piece);
+    final spoken = normalize(piece);
     if (spoken.isNotEmpty) add(spoken);
   }
 
-  void append(String piece) {
-    // Chữ của tag dính liền chữ bên cạnh thì vẫn là hai từ.
-    if (_wordEnd.hasMatch('$text') && _wordStart.hasMatch(piece)) {
+  // Bản đọc của một tag là những từ riêng: không dính vào tag bên cạnh hay vào
+  // chữ thường. Chỉ `{say:}` được nối với chữ cái dính liền nó, như "{say:…}s".
+  void append(String piece, {bool isGlued = false}) {
+    if (piece.isEmpty) return;
+    final end = isGlued ? _digitEnd : _wordEnd;
+    final start = isGlued ? _digitStart : _wordStart;
+    if (_wordEnd.hasMatch('$text') &&
+        _wordStart.hasMatch(piece) &&
+        (end.hasMatch('$text') || start.hasMatch(piece))) {
       text.write(' ');
     }
     text.write(piece);
   }
 
   var end = 0;
-  var afterDigits = false;
+  TagKind? previous;
   for (final tag in tags) {
-    final before = sentence.substring(end, tag.start);
-    afterDigits ? append(before) : text.write(before);
-    afterDigits = false;
+    final between = sentence.substring(end, tag.start);
+    append(between, isGlued: previous != TagKind.digits);
     end = tag.end;
     switch (tag.kind) {
       case TagKind.pause:
@@ -120,13 +141,12 @@ ScriptSentence readSentence(
         gap = spellGap;
       case TagKind.digits:
         append(tag.digitWords(options));
-        afterDigits = true;
       case TagKind.say:
-        text.write(tag.spoken);
+        append(tag.spoken, isGlued: previous == null || between.isNotEmpty);
     }
+    previous = tag.kind;
   }
-  final rest = sentence.substring(end);
-  afterDigits ? append(rest) : text.write(rest);
+  append(sentence.substring(end), isGlued: previous != TagKind.digits);
   flush();
   return ScriptSentence(
     text: sentence,

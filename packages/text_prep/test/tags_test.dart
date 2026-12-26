@@ -126,8 +126,81 @@ Future<void> main() async {
         final text = '${'word ' * (length ~/ 5)}${'x' * (length % 5)} $tag end';
         final parts = splitSentences(text);
         expect(parts.where((part) => part.contains(tag)), hasLength(1));
-        expect(parts.every((p) => p.length <= maxSentenceLength), isTrue);
+        expect(
+          parts.every((p) => transcriptText(p).length <= maxSentenceLength),
+          isTrue,
+        );
       }
     }
+  });
+
+  test('tên tag chỉ gồm chữ cái ASCII', () {
+    for (final text in [
+      'Hi {ſpell:A}.', '{ſay:a|b}', '{digitſ:12}', '[pauſe 3]', '{dıgits:1}', //
+    ]) {
+      expect(parseTags(text), isEmpty, reason: text);
+      expect(transcriptText(text), text);
+    }
+  });
+
+  test('đổi số giây không dời chỗ cắt của câu dài', () {
+    String text(int seconds) =>
+        'Go [pause $seconds] ${'cat ' * 95}now yes fine home.';
+    List<List<String>> parts(String text) => [
+      for (final sentence in splitSentences(text))
+        [for (final part in readSentence(sentence).parts) part.text],
+    ];
+    expect(parts(text(10)), parts(text(1)));
+    expect(parts(text(10)), hasLength(2));
+  });
+
+  group('chữ quanh hai tag liền nhau vẫn là hai từ', () {
+    const pieces = {
+      'digits': ('{digits:020}', 'oh, two, oh'),
+      'digits khác': ('{digits:9}', 'nine'),
+      'say': ('{say:cat|dog}', 'dog'),
+      'say khác': ('{say:x|red}', 'red'),
+    };
+    for (final MapEntry(key: a, value: (first, firstRead)) in pieces.entries) {
+      for (final MapEntry(key: b, value: (next, nextRead)) in pieces.entries) {
+        test('$a rồi $b', () {
+          final read = readSentence('Code $first$next.');
+          expect(read.parts.single.text, 'Code $firstRead $nextRead.');
+        });
+      }
+      test('$a cạnh spell', () {
+        expect(
+          [for (final p in readSentence('Code $first{spell:A}.').parts) p.text],
+          ['Code $firstRead', 'A.'],
+        );
+        expect(
+          [for (final p in readSentence('{spell:A}$first.').parts) p.text],
+          ['A.', '$firstRead.'],
+        );
+      });
+      test('$a cạnh dấu câu và chữ', () {
+        expect(
+          readSentence('So, $first, $first!').parts.single.text,
+          'So, $firstRead, $firstRead!',
+        );
+        expect(readSentence('($first)').parts.single.text, contains(firstRead));
+      });
+    }
+    test('digits cạnh chữ thường', () {
+      expect(
+        readSentence('Code{digits:12}now.').parts.single.text,
+        'Code one, two now.',
+      );
+    });
+    test('say là một phần của từ khi dính chữ, nhưng không dính số', () {
+      expect(
+        readSentence('Two {say:cat|dog}s.').parts.single.text,
+        'Two dogs.',
+      );
+      expect(
+        readSentence('Room 1{say:b|2}.').parts.single.text,
+        readSentence('Room 1 2.').parts.single.text,
+      );
+    });
   });
 }
