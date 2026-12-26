@@ -1,8 +1,34 @@
 {
   "schema_version": 2,
   "repository": "votuandi/listening-studio",
-  "generation": 264,
-  "active": null,
+  "generation": 265,
+  "active": {
+    "run_id": "6d7b2786-6148-433e-862c-0eace314a392",
+    "task": {
+      "id": "us-17-b06018cd14",
+      "title": "[US-17](stories/US-17.md) Quản lý nhân vật hội thoại (2–4) (3 SP, Must)",
+      "section": "Sprint 3 · Hội thoại (tuần 7–8, 14 SP)",
+      "release": "MVP",
+      "line": 136,
+      "done": false
+    },
+    "base_sha": "be189d8043015344a59a5e9bf7a78b7e32b8b49f",
+    "branch": "agent/us-17-b06018cd14",
+    "phase": "scope",
+    "pr_number": null,
+    "head_sha": null,
+    "evidence_version": 2,
+    "pending": [],
+    "definition_of_done": false,
+    "flatform": "android",
+    "mode": "auto",
+    "session_ref": "",
+    "lease": {
+      "owner": "5ae00dff-289f-4509-8159-7b874b96bb8b",
+      "expires_at": 1798260281.186246
+    },
+    "updated_at": 1798258481.186246
+  },
   "history": [
     {
       "run_id": "adfaedc6-dfcb-4348-bec5-2c4c934eac2e",
