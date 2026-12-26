@@ -5,7 +5,6 @@ import 'dart:io';
 
 import 'package:tts_benchmark/src/g2p.dart';
 import 'package:tts_benchmark/src/g2p_check.dart';
-import 'package:tts_benchmark/src/models.dart';
 
 void main(List<String> args) {
   final g2p = G2p.parse(File('assets/g2p/cmudict.dict').readAsStringSync());

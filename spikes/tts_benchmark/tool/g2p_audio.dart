@@ -9,7 +9,6 @@ import 'package:sherpa_onnx/sherpa_onnx.dart';
 import 'package:tts_benchmark/src/g2p.dart';
 import 'package:tts_benchmark/src/g2p_check.dart';
 import 'package:tts_benchmark/src/g2p_speech.dart';
-import 'package:tts_benchmark/src/models.dart';
 
 void main(List<String> args) {
   final lexicon = args.contains('--lexicon');

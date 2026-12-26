@@ -9,7 +9,6 @@ import 'package:path_provider/path_provider.dart';
 import 'g2p.dart';
 import 'g2p_check.dart';
 import 'g2p_speech.dart';
-import 'models.dart';
 
 /// Màn thử G2P của US-02: nhập danh sách từ, xem từ đọc sai, nghe từng từ.
 class G2pPage extends StatefulWidget {
