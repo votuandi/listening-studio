@@ -848,7 +848,7 @@ void main() {
 
       await enter(tester, question, 'You have one minute.');
       expect(warning, findsOneWidget);
-      expect(find.textContaining('im lặng 20 giây'), findsOneWidget);
+      expect(find.textContaining('tổng cộng 20 giây'), findsOneWidget);
       await drag(tester, 4, 60);
       expect(warning, findsNothing);
       expect(text(tester, question), 'You have one minute.');

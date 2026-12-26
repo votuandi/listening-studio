@@ -3222,7 +3222,7 @@ abstract class AppLocalizations {
   /// Cảnh báo dưới ô câu báo thời gian đọc câu hỏi, không chặn tạo bài
   ///
   /// In vi, this message translates to:
-  /// **'Kiểm lại thời gian trong câu này: bài sẽ im lặng {seconds} giây.'**
+  /// **'Kiểm lại thời gian trong câu này: sau câu, bài im lặng tổng cộng {seconds} giây.'**
   String examUnclearSeconds(int seconds);
 }
 

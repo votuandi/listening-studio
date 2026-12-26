@@ -1,8 +1,8 @@
 /// Tìm số giây trong câu dẫn tiếng Anh, để câu nói đúng thời gian im lặng thật.
 ///
-/// Sửa nhầm chữ của giáo viên là lỗi nặng, báo thừa thì không sao. Vì vậy chỉ
-/// cụm khớp [_exact] mới được đổi số hay tính là đúng; mọi chữ "second", "minute"
-/// khác mà [_countUnits] đếm được thì để giáo viên tự kiểm.
+/// Sửa nhầm chữ của giáo viên là lỗi nặng, báo thừa thì không sao. Vì vậy chỉ khi
+/// [_countUnits] đếm được đúng một thời gian và nó khớp [_exact] thì mới được đổi
+/// số hay tính là đúng; còn lại để giáo viên tự kiểm.
 library;
 
 import 'dart:math';
@@ -17,25 +17,30 @@ const _tens = [
   'ninety',
 ];
 
-/// Một thời gian viết trọn: "30 seconds", "{digits:30} more seconds",
+final _onesPattern = _ones.join('|');
+final _tensPattern = _tens.join('|');
+const _between = 'more|extra|full|whole|additional|further|short';
+const _hyphen = r'[-\u2010\u2011]';
+const _space = r'[^\S\r\n]+';
+
+/// Một thời gian viết trọn: "30 seconds", "{digits:30} more seconds", "30 s",
 /// "forty-five seconds'", "half a minute".
 final _exact = () {
-  final ones = _ones.join('|');
-  final tens = _tens.join('|');
+  final ones = _onesPattern;
+  final tens = _tensPattern;
   final number = '(?:[\\d½¼¾]|\\b(?:$ones|$tens|half|hundred|thousand)\\b)';
-  const hyphen = r'[-\u2010\u2011]';
-  const space = r'[^\S\r\n]+';
   return RegExp(
     // Đứng đầu câu, sau khoảng trắng hoặc dấu mở; không phải phần cuối của một
     // số dài hơn: "10 to 30", "one hundred and twenty".
     '(?<=^|[\\s(\\[“‘"\'])'
     '(?<!$number[\\s\\p{Pd}]*(?:(?:to|or|and|point)\\s+)?)'
     '(?:(?<open>\\{\\s*digits\\s*:\\s*)(?<tag>\\d+)\\s*\\}|(?<digits>\\d+)'
-    '|(?<tens>$tens)(?:(?:$hyphen|$space)(?<rest>$ones))?|(?<ones>$ones)'
+    '|(?<tens>$tens)(?:(?:$_hyphen|$_space)(?<rest>$ones))?|(?<ones>$ones)'
     '|(?<half>half an?))'
-    '(?:(?:$hyphen|$space)(?:more|extra|full|whole|additional|further|short))?'
-    '(?<gap>$hyphen|$space)'
+    '(?:(?:$_hyphen|$_space)(?:$_between))?'
+    '(?:(?<gap>$_hyphen|$_space)'
     '(?:(?<second>seconds?|secs?)|(?<minute>minutes?|mins?))'
+    '|(?:$_space)?(?<s>s))'
     // Hết từ, và không kể tiếp phần lẻ: "one minute and a half".
     "(?:['’]s)?(?!['’]?[\\p{L}\\p{M}\\p{N}\\p{Cf}])"
     '(?![\\s,]*(?:and\\s+)?(?:an?\\s+)?$number)',
@@ -44,14 +49,27 @@ final _exact = () {
   );
 }();
 
+/// "in the 30s", "in her 30s": thập niên hoặc tuổi.
+final _decade = RegExp(
+  r'\b(?:the|his|her|their|my|your|our|its|early|mid|late)[\s\p{Pd}]+$',
+  caseSensitive: false,
+  unicode: true,
+);
+
 /// Mọi chữ có thể là đơn vị, không nằm trong từ dài hơn như "minimum" hay
-/// "secondary". Dấu nháy dạng chữ (ʼ) không tính là chữ cái.
+/// "secondary"; "s" và "m" chỉ tính khi theo sau một số. Dấu nháy dạng chữ (ʼ)
+/// không tính là chữ cái.
 final _anyUnit = RegExp(
-  r'(?<![\p{Lu}\p{Ll}\p{Lt}\p{Lo}])(?:seconds?|secs?|minutes?|mins?|(?<=\d)s)'
+  r'(?<![\p{Lu}\p{Ll}\p{Lt}\p{Lo}])'
+  '(?:seconds?|secs?|minutes?|mins?|hours?|hrs?'
+  '|(?<=(?:[\\d½¼¾}]|\\b(?:$_onesPattern|$_tensPattern|$_between))'
+  '(?:\\p{Pd}|$_space)*)[sm])'
   r'(?![\p{Lu}\p{Ll}\p{Lt}\p{Lo}])',
   caseSensitive: false,
   unicode: true,
 );
+
+final _digits = RegExp(r'\d+');
 
 /// Ký tự ẩn, ví dụ dấu nối mềm khi dán từ Word.
 final _invisible = RegExp(r'\p{Cf}', unicode: true);
@@ -70,17 +88,20 @@ Iterable<({double seconds, int? start})> _exactTimes(String text) sync* {
             1.0 +
             _ones.indexOf(group('rest') ?? group('ones') ?? ''),
     };
-    final unit = (group('second') ?? group('minute'))!;
+    final isMinute = group('minute') != null;
+    final unit = group('minute') ?? group('second');
     // "Part 30 second" không phải 30 giây; "30-second" thì phải.
     if (amount > 1 &&
         (unit == 'second' || unit == 'minute') &&
         group('gap')!.trim().isEmpty) {
       continue;
     }
-    final isSecond = group('second') != null;
+    if (unit == null && _decade.hasMatch(text.substring(0, match.start))) {
+      continue;
+    }
     yield (
-      seconds: isSecond ? amount : amount * 60,
-      start: digits != null && isSecond
+      seconds: isMinute ? amount * 60 : amount,
+      start: digits != null && !isMinute
           ? match.start + (group('open')?.length ?? 0)
           : null,
     );
@@ -92,18 +113,20 @@ int _countUnits(String text) => max(
   _anyUnit.allMatches(text.replaceAll(_invisible, '')).length,
 );
 
+/// Thời gian duy nhất trong [text], khi chắc chắn.
+({double seconds, int? start})? _onlyTime(String text) =>
+    _countUnits(text) == 1 ? _exactTimes(text).firstOrNull : null;
+
 /// Đổi [from] giây thành [to] giây khi đó là thời gian duy nhất trong [text] và
 /// viết bằng chữ số. Không thì trả lại y nguyên.
 String replaceSeconds(String text, int from, int to) {
-  if (_countUnits(text) != 1) return text;
-  final time = _exactTimes(text).firstOrNull;
-  if (time == null || time.seconds != from) return text;
-  final start = time.start;
-  if (start == null || !text.startsWith('$from', start)) return text;
-  return text.replaceRange(start, start + '$from'.length, '$to');
+  final time = _onlyTime(text);
+  final start = time?.start;
+  if (start == null || time?.seconds != from) return text;
+  return text.replaceFirst(_digits, '$to', start);
 }
 
-/// [text] có nhắc tới thời gian mà không chắc là đúng [seconds] giây.
+/// [text] có nhắc tới thời gian mà không chắc là nói đúng một lần, đúng [seconds]
+/// giây. Hai thời gian thì luôn báo, vì học sinh có thể nghe thành tổng.
 bool hasUnclearSeconds(String text, int seconds) =>
-    _exactTimes(text).where((time) => time.seconds == seconds).length <
-    _countUnits(text);
+    _countUnits(text) > 0 && _onlyTime(text)?.seconds != seconds;
