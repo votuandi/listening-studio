@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "repository": "votuandi/listening-studio",
-  "generation": 317,
+  "generation": 318,
   "active": {
     "run_id": "6d87adb2-6b99-449f-a15a-9141ec506f6f",
     "task": {
@@ -25,9 +25,9 @@
     "session_ref": "",
     "lease": {
       "owner": "5ae00dff-289f-4509-8159-7b874b96bb8b",
-      "expires_at": 1798275260.145324
+      "expires_at": 1798275274.285508
     },
-    "updated_at": 1798273460.1453235,
+    "updated_at": 1798273474.2855077,
     "unresolved_failures": [],
     "next_action": "Hết hạn mức sử dụng trước khi viết mã. Giao lại worker US-20 với brief trong .agents/workflow-cache/us-20-1542ec2fbb/worker-brief.txt; rebase lên main sau PR 26."
   },
