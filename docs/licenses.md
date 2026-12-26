@@ -142,6 +142,7 @@ App chính, theo `pubspec.lock` ở gốc repo:
 | `crypto`, `path`, `http`, `characters` | 3.0.8, 1.9.1, 1.7.0, 1.4.1 | BSD-3-Clause |
 | `sherpa_onnx` và các gói native theo nền tảng (kèm ONNX Runtime và các thư viện ở mục Runtime) | 2.0.4 | Apache-2.0 |
 | `drift_dev`, `build_runner` (chỉ dùng khi build và test) | 2.36.0, 2.17.2 | MIT, BSD-3-Clause |
+| `fake_async` (chỉ dùng khi test) | 1.3.3 | Apache-2.0 |
 | `analyzer` (chỉ dùng khi test) | 14.8.0 | BSD-3-Clause |
 
 Gói dự kiến cho app chính. License theo pub.dev của bản mới nhất; kiểm lại theo `pubspec.lock` khi thêm gói:
