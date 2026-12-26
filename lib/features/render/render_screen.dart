@@ -36,6 +36,7 @@ class RenderScreen extends ConsumerStatefulWidget {
 
 class _RenderScreenState extends ConsumerState<RenderScreen> {
   bool _isLeaving = false;
+  bool _isClosed = false;
 
   int get _projectId => widget.projectId;
 
@@ -50,13 +51,22 @@ class _RenderScreenState extends ConsumerState<RenderScreen> {
 
   @override
   void dispose() {
-    renderScreenClosed(_projectId);
+    _close();
     super.dispose();
+  }
+
+  /// Màn đã đóng từ lúc bấm Back, dù còn sống đến khi hiệu ứng chạy hết (app ra
+  /// nền thì có thể rất lâu).
+  void _close() {
+    if (_isClosed) return;
+    _isClosed = true;
+    renderScreenClosed(_projectId);
   }
 
   /// Rời màn khi không còn gì để theo dõi.
   void _follow(RenderStatus? status) {
-    if (_isLeaving || (status != null && status is! RenderDone)) return;
+    if (_isLeaving || _isClosed || (status != null && status is! RenderDone))
+      return;
     _isLeaving = true;
     // Hộp thoại "Dừng tạo?" có thể đang mở phía trên.
     final route = ModalRoute.of(context);
@@ -102,70 +112,75 @@ class _RenderScreenState extends ConsumerState<RenderScreen> {
       renderQueueProvider.select((jobs) => jobs[_projectId]),
     );
     final project = ref.watch(projectProvider(_projectId)).value;
-    return DecoratedBox(
-      decoration: BoxDecoration(gradient: AppBackgrounds.of(context).orange),
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: AppBar(
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _close();
+      },
+      child: DecoratedBox(
+        decoration: BoxDecoration(gradient: AppBackgrounds.of(context).orange),
+        child: Scaffold(
           backgroundColor: Colors.transparent,
-          toolbarHeight: AppSize.editorToolbar,
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l10n.renderTitle),
-              if (project != null)
-                Text(
-                  l10n.renderSubtitle(
-                    project.title,
-                    project.accent.only?.label(l10n) ?? l10n.castVoicesMixed,
+          appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            toolbarHeight: AppSize.editorToolbar,
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.renderTitle),
+                if (project != null)
+                  Text(
+                    l10n.renderSubtitle(
+                      project.title,
+                      project.accent.only?.label(l10n) ?? l10n.castVoicesMixed,
+                    ),
+                    style: theme.textTheme.bodySmall!.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
-                  style: theme.textTheme.bodySmall!.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+              ],
+            ),
+          ),
+          body: SafeArea(
+            top: false,
+            child: Column(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.screen,
+                      AppSpacing.sm,
+                      AppSpacing.screen,
+                      AppSpacing.md,
+                    ),
+                    child: switch (status) {
+                      RenderRunning(:final progress) => _Progress(
+                        projectId: _projectId,
+                        progress: progress,
+                      ),
+                      RenderWaiting() => EmptyState(
+                        icon: Icons.hourglass_empty,
+                        title: l10n.renderWaitingTitle,
+                        message: l10n.renderWaitingMessage,
+                      ),
+                      RenderFailed(:final error) => _Failure(
+                        error,
+                        isDialogue: project?.type == ProjectType.dialogue,
+                      ),
+                      RenderDone() || null => const SizedBox.shrink(),
+                    },
                   ),
                 ),
-            ],
-          ),
-        ),
-        body: SafeArea(
-          top: false,
-          child: Column(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
+                Padding(
                   padding: const EdgeInsets.fromLTRB(
                     AppSpacing.screen,
-                    AppSpacing.sm,
+                    AppSpacing.xs,
                     AppSpacing.screen,
-                    AppSpacing.md,
+                    AppSpacing.lg,
                   ),
-                  child: switch (status) {
-                    RenderRunning(:final progress) => _Progress(
-                      projectId: _projectId,
-                      progress: progress,
-                    ),
-                    RenderWaiting() => EmptyState(
-                      icon: Icons.hourglass_empty,
-                      title: l10n.renderWaitingTitle,
-                      message: l10n.renderWaitingMessage,
-                    ),
-                    RenderFailed(:final error) => _Failure(
-                      error,
-                      isDialogue: project?.type == ProjectType.dialogue,
-                    ),
-                    RenderDone() || null => const SizedBox.shrink(),
-                  },
+                  child: _buttons(l10n, status),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.screen,
-                  AppSpacing.xs,
-                  AppSpacing.screen,
-                  AppSpacing.lg,
-                ),
-                child: _buttons(l10n, status),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -179,7 +194,7 @@ class _RenderScreenState extends ConsumerState<RenderScreen> {
       RenderWaiting() || RenderRunning() => [
         AppButton(
           label: l10n.renderStop,
-          icon: Icons.close,
+          icon: Icons.stop,
           variant: AppButtonVariant.dangerOutline,
           onPressed: _stop,
         ),

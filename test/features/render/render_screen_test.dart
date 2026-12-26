@@ -237,6 +237,22 @@ void main() {
     expect(find.text('Nghe bài'), findsOneWidget);
   });
 
+  testWidgets(
+    'xong đúng lúc màn đang đóng: không đóng nhầm màn khác, vẫn báo',
+    (tester) async {
+      await open(tester);
+      await tap(tester, create);
+      await put(tester, reading());
+      await tester.tap(find.byType(BackButton));
+      // App ra nền ngay nên hiệu ứng đóng màn chưa chạy hết.
+      await tester.pump(const Duration(milliseconds: 20));
+      await put(tester, const RenderDone('Hotel booking'));
+      expect(tester.takeException(), isNull);
+      expect(create, findsOneWidget);
+      expect(find.text('Đã tạo xong: Hotel booking'), findsOneWidget);
+    },
+  );
+
   testWidgets('câu lỗi: báo số câu, lượt và nội dung; thử lại được', (
     tester,
   ) async {

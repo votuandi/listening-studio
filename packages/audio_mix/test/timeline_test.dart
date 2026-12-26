@@ -105,7 +105,12 @@ void main() {
     for (final json in [
       null,
       <Object?>[],
-      {'version': 2, 'sampleRate': 24000, 'sampleCount': 0, 'sentences': <Object?>[]},
+      {
+        'version': 2,
+        'sampleRate': 24000,
+        'sampleCount': 0,
+        'sentences': <Object?>[],
+      },
       {'version': 1, 'sampleRate': 24000, 'sampleCount': 0},
       {
         'version': 1,

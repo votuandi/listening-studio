@@ -79,6 +79,13 @@ void main() {
     await waitFor(tester, voiceOf('Receptionist', 'Emma'));
     expect(voiceOf('Guest', 'George'), findsOneWidget);
     expect(voiceOf('Manager', 'Isabella'), findsOneWidget);
+    // Bài đã tạo rồi thì đổi giọng mới cần tạo lại.
+    final audios = container(tester).read(projectAudioRepositoryProvider);
+    await audios.save(
+      (await audios.readScript(1, VoicePack.standard))!,
+      directory: 'none',
+      duration: const Duration(seconds: 1),
+    );
 
     await tap(tester, change('Guest'));
     await tap(tester, find.widgetWithText(VoiceTile, 'Fable'));

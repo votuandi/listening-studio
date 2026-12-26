@@ -64,6 +64,14 @@ abstract final class AppTheme {
       );
 
   static const _textTheme = TextTheme(
+    // Con số lớn trong vòng tiến độ, mockup R01
+    displayMedium: TextStyle(
+      fontFamily: headingFont,
+      fontSize: 52,
+      height: 1,
+      fontWeight: FontWeight.w800,
+      letterSpacing: 0,
+    ),
     // display
     displaySmall: TextStyle(
       fontFamily: headingFont,
