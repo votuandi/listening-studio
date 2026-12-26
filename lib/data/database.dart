@@ -19,13 +19,14 @@ part 'database.g.dart';
     Exports,
     Pronunciations,
     FavoriteVoices,
+    TurnDrafts,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -71,6 +72,10 @@ final OnUpgrade _upgrade = stepByStep(
       'AND p.id NOT IN (SELECT project_id FROM characters) '
       'ORDER BY p.id, d.i',
     );
+  },
+  // v5: lượt thoại đang gõ dở.
+  from4To5: (m, schema) async {
+    await m.createTable(schema.turnDrafts);
   },
 );
 

@@ -48,6 +48,7 @@ void main() {
         'exports',
         'pronunciations',
         'favorite_voices',
+        'turn_drafts',
       ])
         table: '0 bản ghi',
     });
