@@ -15,13 +15,14 @@ import 'package:listening_studio/data/repositories/audio_cache_repository.dart';
 import 'package:listening_studio/data/repositories/character_repository.dart';
 import 'package:listening_studio/data/repositories/project_audio_repository.dart';
 import 'package:listening_studio/data/repositories/project_repository.dart';
+import 'package:listening_studio/data/repositories/pronunciation_repository.dart';
 import 'package:listening_studio/data/repositories/segment_repository.dart';
 import 'package:listening_studio/domain/exam_settings.dart';
 import 'package:listening_studio/domain/lesson_settings.dart';
 import 'package:listening_studio/domain/project.dart';
 import 'package:listening_studio/domain/project_summary.dart';
 import 'package:listening_studio/domain/voice_pack.dart';
-import 'package:text_prep/text_prep.dart';
+import 'package:text_prep/text_prep.dart' hide Pronunciation;
 
 import '../../support/fake_render.dart';
 import '../../support/test_database.dart';
@@ -1296,5 +1297,57 @@ void main() {
         expect(await status(), AudioStatus.ready);
       },
     );
+  });
+
+  group('từ điển phát âm (US-29)', () {
+    ReadingRule rule(String word, String reading) =>
+        (word: word, reading: reading, matchCase: false);
+
+    test('chỉ đọc lại câu có từ đó; transcript giữ chữ gốc; từ trong cách đọc '
+        'không bị báo là từ lạ', () async {
+      final dictionary = PronunciationRepository(db);
+      final id = await dialogue([
+        'Mr. Nguyen is here. Hello.',
+        'Hi {spell:Nguyen}.',
+      ]);
+      await render(id);
+      expect(await dictionary.save(rule('nguyen', 'Zwin')), 1);
+      engine.read.clear();
+      engine.unknownWords['Mister Zwin is here.'] = ['Zwin', 'here'];
+      await render(id);
+      expect(engine.read, ['Mister Zwin is here.']);
+      final (_, timeline) = await result(id);
+      expect(timeline.sentences.first.text, 'Mr. Nguyen is here.');
+      expect(timeline.sentences.first.unknownWords, ['here']);
+
+      // Xoá mục thì cách đọc cũ còn trong cache.
+      engine.read.clear();
+      await dictionary.delete('nguyen');
+      await render(id);
+      expect(engine.read, isEmpty);
+    });
+
+    test('chỉ câu dẫn đổi thì nội dung bài chép từ bản cũ', () async {
+      final id = await dialogue(['One.', 'Two.']);
+      final project = (await ProjectRepository(db).findById(id))!;
+      await ProjectRepository(db).update(
+        project.copyWith(
+          settingsJson: const LessonSettings(
+            exam: ExamSettings(
+              enabled: true,
+              texts: {LessonPart.intro: 'This is IELTS.'},
+            ),
+          ).toJson(),
+        ),
+      );
+      await render(id);
+      await PronunciationRepository(db).save(rule('IELTS', 'eye-elts'));
+      engine.read.clear();
+      cache.entries.clear();
+      await render(id);
+      expect(engine.read, ['This is eye-elts.']);
+      final (_, timeline) = await result(id);
+      expect(timeline.sentences.first.text, 'This is IELTS.');
+    });
   });
 }

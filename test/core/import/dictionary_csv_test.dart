@@ -1,0 +1,105 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:listening_studio/core/import/dictionary_csv.dart';
+import 'package:listening_studio/core/import/import_file.dart';
+import 'package:text_prep/text_prep.dart';
+
+const _text = (
+  word: 'Từ gốc',
+  reading: 'Đọc thành',
+  matchCase: 'Phân biệt hoa thường',
+  yes: 'có',
+);
+
+ReadingRule _rule(String word, String reading, {bool matchCase = false}) =>
+    (word: word, reading: reading, matchCase: matchCase);
+
+void main() {
+  test('export rồi import lại ra đúng từ điển, công thức Excel bị chặn', () {
+    final rules = [
+      _rule('Nguyễn', 'Win'),
+      _rule('US', 'U S', matchCase: true),
+      _rule('a, "b"', 'x; y'),
+      _rule('=SUM(A1)', '+1 @x'),
+      _rule('-ing', "'=x"),
+      _rule("'tis", 'tiz'),
+    ];
+    final csv = buildDictionaryCsv(rules, _text);
+    expect(csv, startsWith('\uFEFFTừ gốc,Đọc thành,Phân biệt hoa thường\r\n'));
+    expect(csv, contains('\r\nUS,U S,có\r\n'));
+    expect(csv, contains('"a, ""b""",x; y,'));
+    for (final line in csv.split('\r\n').skip(1)) {
+      expect(line, isNot(matches(r'^"?[=+@\-]')));
+      expect(line, isNot(matches(r',"?[=+@\-]')));
+    }
+    final read = parseDictionaryCsv(csv);
+    expect(read.rules, rules);
+    expect(read.broken, isEmpty);
+    expect(read.repeated, isEmpty);
+  });
+
+  test('báo đúng số dòng hỏng và dòng lặp như Excel hiện', () {
+    final read = parseDictionaryCsv(
+      'word;reading\n'
+      'Hue;Hway\n'
+      '\n'
+      'Tet;\n'
+      '"Ha\nLong";Ha Long Bay\n'
+      'HUE;Hoo\n'
+      '{x};y\n'
+      '${'a' * 101};y\n'
+      'US;U S;x\n'
+      'us;them;TRUE\n',
+    );
+    expect(read.rules, [
+      _rule('Hue', 'Hway'),
+      _rule('Ha Long', 'Ha Long Bay'),
+      _rule('US', 'U S', matchCase: true),
+      _rule('us', 'them', matchCase: true),
+    ]);
+    expect(read.broken, [4, 7, 8]);
+    expect(read.repeated, [6]);
+  });
+
+  test('không có dòng tiêu đề thì dòng đầu cũng là một mục', () {
+    expect(parseDictionaryCsv('Hue,Hway').rules, [_rule('Hue', 'Hway')]);
+    expect(
+      () => parseDictionaryCsv('Từ gốc,Đọc thành\n'),
+      throwsA(
+        isA<ImportException>().having(
+          (e) => e.failure,
+          'failure',
+          ImportFailure.empty,
+        ),
+      ),
+    );
+  });
+
+  test('đọc tệp UTF-8, UTF-16 của Excel rồi xoá bản tạm; tệp Excel thì từ '
+      'chối', () async {
+    final directory = Directory.systemTemp.createTempSync('ls_csv_');
+    addTearDown(() => directory.deleteSync(recursive: true));
+    Future<List<ReadingRule>> read(List<int> bytes) async {
+      final file = File('${directory.path}/a')..writeAsBytesSync(bytes);
+      try {
+        return (await readDictionaryFile(
+          ImportFile(path: file.path, name: 'a.csv'),
+        )).rules;
+      } finally {
+        expect(file.existsSync(), isFalse);
+      }
+    }
+
+    final expected = [_rule('Huế', 'Hway')];
+    expect(await read(utf8.encode('\uFEFFHuế,Hway\r\n')), expected);
+    final utf16 = Uint16List.fromList('\uFEFFHuế\tHway\r\n'.codeUnits);
+    expect(await read(utf16.buffer.asUint8List()), expected);
+    await expectLater(
+      read([0x50, 0x4B, 3, 4, 0, 0, 0, 0]),
+      throwsA(isA<ImportException>()),
+    );
+  });
+}

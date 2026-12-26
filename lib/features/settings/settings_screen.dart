@@ -38,12 +38,24 @@ class SettingsScreen extends ConsumerWidget {
                 side: BorderSide(color: AppColors.of(context).cardBorder),
               ),
               clipBehavior: Clip.antiAlias,
-              child: ListTile(
-                leading: const Icon(Icons.graphic_eq),
-                title: Text(l10n.packsTitle),
-                subtitle: Text(l10n.packsSubtitle),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push(AppRoutes.manageVoicePacks),
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.graphic_eq),
+                    title: Text(l10n.packsTitle),
+                    subtitle: Text(l10n.packsSubtitle),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push(AppRoutes.manageVoicePacks),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.menu_book_outlined),
+                    title: Text(l10n.dictionaryTitle),
+                    subtitle: Text(l10n.dictionarySubtitle),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push(AppRoutes.dictionary),
+                  ),
+                ],
               ),
             ),
           ),

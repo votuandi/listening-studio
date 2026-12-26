@@ -6,6 +6,7 @@ import '../../app/theme/app_theme_extensions.dart';
 import '../../domain/character.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/character_avatar.dart';
+import '../dictionary/fix_reading.dart';
 import 'tag_bar.dart';
 
 /// Thanh soạn ở đáy màn hội thoại: người nói, ô nhập và nút xác nhận. Dùng cho
@@ -21,6 +22,7 @@ class DialogueComposer extends StatelessWidget {
     required this.submitIcon,
     required this.submitLabel,
     required this.onSubmit,
+    required this.onFixReading,
     this.emptyError,
     this.autofocus = false,
     super.key,
@@ -38,6 +40,9 @@ class DialogueComposer extends StatelessWidget {
 
   /// Chỉ được gọi khi ô nhập có chữ.
   final VoidCallback onSubmit;
+
+  /// Sửa cách đọc của từ đang chọn.
+  final ValueChanged<String> onFixReading;
 
   /// Lỗi hiện dưới ô nhập khi trống; null thì để trống là bình thường.
   final String? emptyError;
@@ -134,6 +139,8 @@ class DialogueComposer extends StatelessWidget {
                 keyboardType: TextInputType.text,
                 textCapitalization: TextCapitalization.sentences,
                 textInputAction: TextInputAction.send,
+                contextMenuBuilder: (_, editable) =>
+                    readingContextMenu(editable, onFixReading: onFixReading),
                 // Có hàm này thì Flutter không tự đóng bàn phím.
                 onEditingComplete: _submit,
                 decoration: InputDecoration(

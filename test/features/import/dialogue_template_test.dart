@@ -193,7 +193,7 @@ void main() {
             .isNotEmpty,
       );
     });
-    expect(log, ['Template share failed: FileSystemException']);
+    expect(log, ['Share failed: FileSystemException']);
     expect(leftover(), isFalse);
 
     closeSheet = () async {};

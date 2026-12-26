@@ -1,9 +1,7 @@
-import 'dart:io';
 import 'dart:isolate';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as p;
 
 import '../../core/device/share_sheet.dart';
 import '../../core/import/dialogue_template.dart';
@@ -27,26 +25,16 @@ class DialogueTemplate extends Notifier<bool> {
   Future<bool> share(AppLocalizations l10n) async {
     if (state) return true;
     state = true;
-    final openShareSheet = ref.read(shareSheetProvider);
-    Directory? directory;
+    final open = ref.read(shareSheetProvider);
     try {
       final text = _text(l10n);
-      final bytes = await Isolate.run(() => buildDialogueTemplate(text));
-      directory = await Directory.systemTemp.createTemp('template');
-      final file = File(p.join(directory.path, dialogueTemplateName));
-      await file.writeAsBytes(bytes);
-      await openShareSheet(file.path, mimeType: xlsxMimeType);
-      return true;
-    } on Exception catch (error) {
-      // Thông báo của lỗi có đường dẫn trong máy nên chỉ ghi tên kiểu.
-      debugPrint('Template share failed: ${error.runtimeType}');
-      return false;
+      return await shareTemporaryFile(
+        open,
+        dialogueTemplateName,
+        await Isolate.run(() => buildDialogueTemplate(text)),
+        mimeType: xlsxMimeType,
+      );
     } finally {
-      try {
-        await directory?.delete(recursive: true);
-      } on FileSystemException {
-        // Nằm trong thư mục tạm, hệ điều hành sẽ dọn.
-      }
       if (ref.mounted) state = false;
     }
   }
