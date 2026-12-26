@@ -34,19 +34,44 @@ class RenderScreen extends ConsumerStatefulWidget {
   ConsumerState<RenderScreen> createState() => _RenderScreenState();
 }
 
-class _RenderScreenState extends ConsumerState<RenderScreen> {
+class _RenderScreenState extends ConsumerState<RenderScreen>
+    implements RenderScreenHandle {
   bool _isLeaving = false;
   bool _isClosed = false;
 
-  int get _projectId => widget.projectId;
+  /// Hộp thoại "Dừng tạo?" đang mở.
+  Route<Object?>? _dialog;
+
+  @override
+  int get projectId => widget.projectId;
+
+  @override
+  bool get isShowing {
+    if (!mounted || _isClosed) return false;
+    if (_isLeaving) return true;
+    final route = ModalRoute.of(context);
+    final top = _topRoute;
+    if (top != route && (_dialog == null || top != _dialog)) return false;
+    // Màn vừa được mở mà chưa vẽ thì mới có trong cấu hình của router.
+    final page = GoRouter.of(context).routerDelegate.currentConfiguration;
+    final settings = route?.settings;
+    return settings is Page && settings.key == page.last.pageKey;
+  }
+
+  Route<Object?>? get _topRoute {
+    Route<Object?>? top;
+    // Chỉ xem route trên cùng, không đóng gì.
+    Navigator.of(context).popUntil((route) {
+      top = route;
+      return true;
+    });
+    return top;
+  }
 
   @override
   void initState() {
     super.initState();
-    // Có thể đã xong, hoặc không có gì để xem, ngay lúc màn vừa mở.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _follow(ref.read(renderQueueProvider)[_projectId]);
-    });
+    renderScreenOpened(this);
   }
 
   @override
@@ -60,22 +85,28 @@ class _RenderScreenState extends ConsumerState<RenderScreen> {
   void _close() {
     if (_isClosed) return;
     _isClosed = true;
-    renderScreenClosed(_projectId);
+    renderScreenClosed(this);
   }
 
-  /// Rời màn khi không còn gì để theo dõi.
-  void _follow(RenderStatus? status) {
-    if (_isLeaving || _isClosed || (status != null && status is! RenderDone)) {
-      return;
+  /// Job kết thúc thì đóng hộp thoại dừng và chuyển sang màn nghe, hoặc quay
+  /// lại khi không còn gì để theo dõi. Có màn khác nằm trên thì không đụng tới
+  /// màn đó; [build] gọi lại khi giáo viên quay về.
+  void _follow() {
+    if (!mounted || _isLeaving || !isShowing) return;
+    final status = ref.read(renderQueueProvider)[projectId];
+    if (status is RenderWaiting || status is RenderRunning) return;
+    if (_dialog != null && _topRoute == _dialog) {
+      Navigator.of(context).pop(false);
     }
-    _isLeaving = true;
-    // Hộp thoại "Dừng tạo?" có thể đang mở phía trên.
-    final route = ModalRoute.of(context);
-    Navigator.of(context).popUntil((other) => other == route);
-    if (status is RenderDone) {
-      context.pushReplacement(AppRoutes.player(_projectId));
-    } else {
-      _leave();
+    switch (status) {
+      case RenderDone():
+        _isLeaving = true;
+        context.pushReplacement(AppRoutes.player(projectId));
+      case null:
+        _isLeaving = true;
+        _leave();
+      default:
+        break;
     }
   }
 
@@ -85,9 +116,9 @@ class _RenderScreenState extends ConsumerState<RenderScreen> {
   Future<void> _stop() async {
     final l10n = AppLocalizations.of(context);
     final queue = ref.read(renderQueueProvider.notifier);
-    if (ref.read(renderQueueProvider)[_projectId]
+    if (ref.read(renderQueueProvider)[projectId]
         case RenderRunning(:final progress) when progress.total > 0) {
-      final confirmed = await showConfirmDialog(
+      final answer = showConfirmDialog(
         context,
         title: l10n.renderStopTitle,
         message: l10n.renderStopMessage(progress.done, progress.total),
@@ -96,9 +127,12 @@ class _RenderScreenState extends ConsumerState<RenderScreen> {
         icon: Icons.stop_circle_outlined,
         destructive: true,
       );
+      _dialog = _topRoute;
+      final confirmed = await answer;
+      _dialog = null;
       if (!confirmed || !mounted) return;
     }
-    queue.cancel(_projectId);
+    queue.cancel(projectId);
   }
 
   @override
@@ -106,13 +140,17 @@ class _RenderScreenState extends ConsumerState<RenderScreen> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     ref.listen(
-      renderQueueProvider.select((jobs) => jobs[_projectId]),
-      (_, status) => _follow(status),
+      renderQueueProvider.select((jobs) => jobs[projectId]),
+      (_, _) => _follow(),
     );
+    // Đúng cho cả lần vẽ đầu và lúc quay lại từ màn nằm trên.
+    if (ModalRoute.isCurrentOf(context) ?? true) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _follow());
+    }
     final status = ref.watch(
-      renderQueueProvider.select((jobs) => jobs[_projectId]),
+      renderQueueProvider.select((jobs) => jobs[projectId]),
     );
-    final project = ref.watch(projectProvider(_projectId)).value;
+    final project = ref.watch(projectProvider(projectId)).value;
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) _close();
@@ -155,7 +193,7 @@ class _RenderScreenState extends ConsumerState<RenderScreen> {
                     ),
                     child: switch (status) {
                       RenderRunning(:final progress) => _Progress(
-                        projectId: _projectId,
+                        projectId: projectId,
                         progress: progress,
                       ),
                       RenderWaiting() => EmptyState(
@@ -212,7 +250,7 @@ class _RenderScreenState extends ConsumerState<RenderScreen> {
               ? AppButtonVariant.outline
               : AppButtonVariant.primary,
           onPressed: () =>
-              ref.read(renderQueueProvider.notifier).start(_projectId),
+              ref.read(renderQueueProvider.notifier).start(projectId),
         ),
         AppButton(
           label: l10n.renderBackToEditor,

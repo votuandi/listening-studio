@@ -8,7 +8,8 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_toast.dart';
 import 'create_audio.dart';
 
-/// Báo tạo xong hay hỏng khi giáo viên đang ở màn khác.
+/// Báo tạo xong hay hỏng khi giáo viên đang ở màn khác, kể cả màn nằm trên màn
+/// tiến trình.
 class RenderNotices extends ConsumerWidget {
   const RenderNotices({required this.child, super.key});
 
@@ -19,7 +20,7 @@ class RenderNotices extends ConsumerWidget {
     ref.listen(renderQueueProvider, (previous, next) {
       for (final MapEntry(key: projectId, value: status) in next.entries) {
         if (identical(previous?[projectId], status)) continue;
-        if (isRenderScreenOpen(projectId)) continue;
+        if (isRenderScreenShowing(projectId)) continue;
         final l10n = AppLocalizations.of(context);
         final GoRouter router = ref.read(routerProvider);
         switch (status) {

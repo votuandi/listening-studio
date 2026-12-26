@@ -208,6 +208,7 @@ Mục tiêu: bài nghe có cấu trúc và nhịp đọc giống đề thi thậ
 - [ ] [US-26](stories/US-26.md) Tuỳ chỉnh tốc độ và khoảng nghỉ (3 SP, Must)
   - Từ US-23: khoảng nghỉ truyền qua `LessonRenderer.pauses`; tốc độ thêm vào `RenderLine` và `SentenceAudio.loadSpoken`. Đổi một trong hai thì phải gọi `markAudioStale`.
 - [ ] [US-27](stories/US-27.md) Tag inline: pause, spell, digits (5 SP, Must)
+  - Từ review US-23: tag chưa được tách nên `[pause 2]` bị đọc thành "[pause two]", và nay đi vào cả bài nghe, `timeline.json` và danh sách câu.
   - Từ review US-21 và US-22: tag đứng riêng một dòng (`[pause 2]`) có thể thành câu nghe thử đầu tiên của người đọc (`firstSentence`), và thành một câu có nút ▶ ở "Xem trước dạng câu".
 - [ ] [US-28](stories/US-28.md) Lặp lại bài, câu dẫn, beep (3 SP, Should)
 - [ ] [US-29](stories/US-29.md) Từ điển phát âm tuỳ chỉnh (3 SP, Should)
@@ -232,6 +233,7 @@ Mục tiêu: app chạy ổn định trên máy yếu, giấy tờ license đầ
 - [ ] [US-36](stories/US-36.md) Cài đặt chung của app (2 SP, Should)
 - [ ] [US-37](stories/US-37.md) Fallback TTS hệ điều hành và phát hiện máy yếu (5 SP, Should)
 - [ ] [US-38](stories/US-38.md) Nhân bản, đổi tên, xoá project (2 SP, Should)
+  - Từ US-23: chưa màn nào gọi xoá bài. Khi thêm nút xoá, gọi `RenderQueue.cancel` rồi xoá thư mục trong `project_audio/` của bài (`ProjectAudioStore.delete`) ngay, để trả chỗ mà không chờ lần tạo sau.
 - [ ] [US-39](stories/US-39.md) Tối ưu hiệu năng và dung lượng (3 SP, Must)
   - Từ US-08: engine TTS không nhả model theo `didHaveMemoryPressure`, vì Flutter trên Android gửi tín hiệu này mỗi lần bấm Home (`TRIM_MEMORY_UI_HIDDEN`), có lúc trước cả `hidden`. Đã thử trên máy ảo: 3 lần bấm Home làm nạp lại model 3 lần. Muốn nhả khi thiếu bộ nhớ thật thì phải chuyển level của `onTrimMemory` từ native sang.
   - Từ review US-10: `lib/core/models/model_transfer.dart:280`, sau khi quá hạn, lệnh `forNoTasks` còn chờ có thể mở 4G trong khoảnh khắc trước khi `forAllTasks` được áp dụng.

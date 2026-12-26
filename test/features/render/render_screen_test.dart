@@ -15,8 +15,10 @@ import 'package:listening_studio/data/providers.dart';
 import 'package:listening_studio/data/repositories/character_repository.dart';
 import 'package:listening_studio/data/repositories/project_repository.dart';
 import 'package:listening_studio/data/repositories/segment_repository.dart';
+import 'package:listening_studio/domain/dialogue_import.dart';
 import 'package:listening_studio/domain/project.dart';
 import 'package:listening_studio/domain/voice_pack.dart';
+import 'package:listening_studio/features/import/import_preview_screen.dart';
 import 'package:listening_studio/features/player/lesson_controller.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -35,6 +37,7 @@ void main() {
   late FakeLessonPlayer player;
   late FakeVoicePackDownloads downloads;
   late int projectId;
+  late int otherId;
   late int guestId;
   Lesson? lesson;
   var asked = 0;
@@ -83,6 +86,12 @@ void main() {
         characterId: guestId,
         content: _sentence,
       );
+      final other = await segments.createPassage(
+        title: 'Farm',
+        accent: ProjectAccent.uk,
+        text: 'One.',
+      );
+      otherId = other.id;
     });
     await pumpApp(
       tester,
@@ -252,6 +261,137 @@ void main() {
       expect(find.text('Đã tạo xong: Hotel booking'), findsOneWidget);
     },
   );
+
+  /// Các màn có thể nằm trên màn tiến trình: trình phát bài khác (nút "Mở" của
+  /// thông báo), xem trước import và màn soạn (mở tệp được chia sẻ).
+  final covers = <String, void Function(BuildContext context)>{
+    'trình phát bài khác': (context) =>
+        unawaited(GoRouter.of(context).push(AppRoutes.player(otherId))),
+    'xem trước import': (context) => unawaited(
+      showImportPreview(
+        context,
+        fileName: 'Unit 6.csv',
+        sheets: const [
+          ImportSheet(
+            name: 'Unit 6',
+            rows: [
+              ImportRow(number: 1, speaker: 'Tom', line: 'Hi.', wordCount: 1),
+            ],
+            hasHeader: false,
+          ),
+        ],
+        onImport: (_) async => true,
+      ),
+    ),
+    'màn soạn': (context) =>
+        unawaited(GoRouter.of(context).push(AppRoutes.editor(otherId))),
+  };
+  final endings = <String, RenderStatus?>{
+    'xong': const RenderDone('Hotel booking'),
+    'lỗi': const RenderFailed('Hotel booking', RenderNotSavedException()),
+    'bị huỷ hoặc bài bị xoá': null,
+  };
+
+  for (final MapEntry(key: cover, value: push) in covers.entries) {
+    for (final MapEntry(key: ending, value: status) in endings.entries) {
+      testWidgets('$cover nằm trên, job $ending: không đụng tới màn đó, quay '
+          'lại mới chuyển', (tester) async {
+        await open(tester);
+        await tap(tester, create);
+        await put(tester, reading());
+        push(tester.element(stopButton));
+        await settle(tester);
+        expect(stopButton, findsNothing);
+        final screen = tester.element(find.byType(BackButton));
+
+        await put(tester, status);
+        expect(tester.takeException(), isNull);
+        expect(tester.element(find.byType(BackButton)), same(screen));
+        expect(
+          find.text('Đã tạo xong: Hotel booking'),
+          status is RenderDone ? findsOneWidget : findsNothing,
+        );
+        expect(
+          find.text('Chưa tạo được: Hotel booking'),
+          status is RenderFailed ? findsOneWidget : findsNothing,
+        );
+
+        await tap(tester, find.byType(BackButton));
+        expect(tester.takeException(), isNull);
+        expect(stopButton, findsNothing);
+        expect(
+          find.text('Nghe bài'),
+          status is RenderDone ? findsOneWidget : findsNothing,
+        );
+        expect(
+          find.text('Chưa tạo được bài nghe'),
+          status is RenderFailed ? findsOneWidget : findsNothing,
+        );
+        expect(create, status == null ? findsOneWidget : findsNothing);
+      });
+    }
+  }
+
+  for (final MapEntry(key: ending, value: status) in endings.entries) {
+    testWidgets('hộp thoại dừng đang mở, job $ending: chỉ đóng hộp thoại', (
+      tester,
+    ) async {
+      await open(tester);
+      await tap(tester, create);
+      await put(tester, reading());
+      await tap(tester, stopButton);
+      expect(find.text('Dừng tạo bài nghe?'), findsOneWidget);
+      await put(tester, status);
+      expect(tester.takeException(), isNull);
+      expect(find.text('Dừng tạo bài nghe?'), findsNothing);
+      // Đang xem đúng bài thì không cần thông báo nữa.
+      expect(find.byType(SnackBar), findsNothing);
+      expect(switch (status) {
+        RenderDone() => find.text('Nghe bài'),
+        RenderFailed() => find.text('Chưa tạo được bài nghe'),
+        _ => create,
+      }, findsOneWidget);
+      await tap(tester, find.byType(BackButton));
+      expect(
+        status == null ? find.byType(NavigationBar) : create,
+        findsOneWidget,
+      );
+    });
+  }
+
+  for (final answer in ['Dừng', 'Tiếp tục tạo']) {
+    testWidgets('màn khác nằm trên cả hộp thoại dừng, job xong: giữ nguyên, '
+        'quay lại chọn "$answer" thì sang màn nghe', (tester) async {
+      await open(tester);
+      await tap(tester, create);
+      await put(tester, reading());
+      await tap(tester, stopButton);
+      covers['xem trước import']!(tester.element(stopButton));
+      await settle(tester);
+      await put(tester, const RenderDone('Hotel booking'));
+      expect(find.byType(ImportPreviewScreen), findsOneWidget);
+      await tap(tester, find.byType(BackButton));
+      await tap(tester, find.text(answer));
+      expect(tester.takeException(), isNull);
+      expect(find.text('Dừng tạo bài nghe?'), findsNothing);
+      expect(find.text('Nghe bài'), findsOneWidget);
+    });
+  }
+
+  testWidgets('hỏng khi màn khác nằm trên: nút Xem mở được màn báo lỗi', (
+    tester,
+  ) async {
+    await open(tester);
+    await tap(tester, create);
+    await put(tester, reading());
+    covers['trình phát bài khác']!(tester.element(stopButton));
+    await settle(tester);
+    await put(tester, endings['lỗi']);
+    await tap(tester, find.text('Xem'));
+    expect(find.text('Chưa tạo được bài nghe'), findsOneWidget);
+    await tap(tester, find.byType(BackButton));
+    expect(find.text('Nghe bài'), findsOneWidget);
+  });
 
   testWidgets('câu lỗi: báo số câu, lượt và nội dung; thử lại được', (
     tester,

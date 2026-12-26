@@ -111,6 +111,7 @@ class FakeRenderQueue extends RenderQueue {
   @override
   void cancel(int projectId) {
     calls.add('cancel');
+    if (state[projectId] case RenderDone() || RenderFailed() || null) return;
     put(projectId, null);
   }
 }

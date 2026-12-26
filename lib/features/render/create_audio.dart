@@ -33,7 +33,7 @@ Future<void> createAudio(
   FocusManager.instance.primaryFocus?.unfocus();
   final isSaved = await save();
   // Bấm hai lần trong lúc chờ lưu thì lần đầu đã mở màn tiến trình.
-  if (!context.mounted || _openRenderScreens.contains(projectId)) return;
+  if (!context.mounted || isRenderScreenShowing(projectId)) return;
   if (!isSaved) return showAppToast(context, l10n.editorNotSaved);
   ref.read(renderQueueProvider.notifier).start(projectId);
   openRenderScreen(ref.read(routerProvider), projectId);
@@ -43,16 +43,35 @@ Future<void> createAudio(
   );
 }
 
-/// Các bài đang mở màn tiến trình, tính từ lúc bấm chứ không đợi màn vẽ xong.
-final _openRenderScreens = <int>{};
+/// Màn tiến trình đang mở, để biết giáo viên có đang nhìn thấy nó không.
+abstract interface class RenderScreenHandle {
+  int get projectId;
 
-bool isRenderScreenOpen(int projectId) =>
-    _openRenderScreens.contains(projectId);
+  /// Không bị màn khác che. Hộp thoại của chính màn đó thì không tính.
+  bool get isShowing;
+}
 
+final _screens = <RenderScreenHandle>{};
+
+/// Các bài vừa được mở màn tiến trình mà màn chưa kịp vẽ.
+final _opening = <int>{};
+
+bool isRenderScreenShowing(int projectId) =>
+    _opening.contains(projectId) ||
+    _screens.any((s) => s.projectId == projectId && s.isShowing);
+
+/// Không làm gì khi giáo viên đang ở màn đó. Màn bị che thì mở thêm một màn ở
+/// trên, không đóng những gì đang mở.
 void openRenderScreen(GoRouter router, int projectId) {
-  if (!_openRenderScreens.add(projectId)) return;
+  if (isRenderScreenShowing(projectId)) return;
+  _opening.add(projectId);
   unawaited(router.push(AppRoutes.render(projectId)));
 }
 
-/// Màn tiến trình gọi khi đóng.
-void renderScreenClosed(int projectId) => _openRenderScreens.remove(projectId);
+/// Màn tiến trình gọi khi mở và khi đóng.
+void renderScreenOpened(RenderScreenHandle screen) {
+  _opening.remove(screen.projectId);
+  _screens.add(screen);
+}
+
+void renderScreenClosed(RenderScreenHandle screen) => _screens.remove(screen);

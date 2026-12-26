@@ -196,6 +196,36 @@ void main() {
     });
   }
 
+  test('xoá người không có lượt mà giọng người còn lại đổi theo: cần tạo lại '
+      'đúng lượt của người đó', () async {
+    const light = VoicePack.light;
+    // Gói Nhẹ đọc Emma bằng Bella và Isabella bằng Luna. Bỏ Emma thì Isabella
+    // đọc bằng Bella.
+    for (final (i, voice) in ['bf_emma', 'bf_isabella', 'bm_george'].indexed) {
+      await characters.update(cast[i].copyWith(voiceId: () => voice));
+    }
+    await segments.setSpeaker(turns[0].id, cast[1].id);
+    await segments.setSpeaker(turns[2].id, cast[2].id);
+    Future<void> createLight() async => audios.save(
+      (await audios.readScript(id, light))!,
+      directory: 'a',
+      duration: Duration.zero,
+    );
+    await createLight();
+    final script = (await audios.readScript(id, light))!;
+    await characters.delete(cast[0].id);
+    expect(await audios.isCurrent(script), isFalse);
+    expect(await status(active: light), AudioStatus.stale);
+    expect(await marks(), [true, true, false, false]);
+
+    // Gói Chuẩn có đủ các giọng nên không ai đổi.
+    final extra = await characters.create(projectId: id, voiceId: 'bf_emma');
+    await create();
+    await characters.delete(extra.id);
+    expect(await status(), AudioStatus.ready);
+    expect(await marks(), everyElement(isFalse));
+  });
+
   test('xoá rồi hoàn tác thì cần tạo lại', () async {
     await create();
     await segments.delete(turns[1].id);
