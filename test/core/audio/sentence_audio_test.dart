@@ -21,7 +21,7 @@ final _luna = findTtsVoice('expr-voice-3-f')!;
 /// Engine thật với backend giả chạy trong isolate, cache thật trên đĩa.
 void main() {
   late AudioCacheRepository entries;
-  late AudioCacheStore cache;
+  late _TrackedCacheStore cache;
   late TtsEngine engine;
   late SentenceAudio sentences;
   late List<String> events;
@@ -39,8 +39,10 @@ void main() {
     final db = openTestDatabase();
     addTearDown(db.close);
     entries = AudioCacheRepository(db);
-    final store = _TrackedCacheStore(Directory('${root.path}/cache'), entries);
-    cache = store;
+    final store = cache = _TrackedCacheStore(
+      Directory('${root.path}/cache'),
+      entries,
+    );
     // `SentenceAudio` ghi cache mà không chờ: đợi ghi xong rồi mới đóng DB và
     // xoá thư mục.
     addTearDown(() async {
@@ -60,10 +62,14 @@ void main() {
     );
   });
 
-  /// Đợi [count] câu nằm trong cache.
+  /// Đợi [count] câu nằm trong cache và ghi xong hẳn: dòng trong bảng có trước
+  /// khi dọn cache xong, trong lúc đó câu vẫn được lấy từ bộ nhớ.
   Future<void> cached(int count) async {
     for (var i = 0; i < 200; i++) {
-      if ((await entries.getAll()).length == count) return;
+      if ((await entries.getAll()).length == count) {
+        await cache.settled();
+        return pumpEventQueue();
+      }
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }
     fail('cache không có đủ $count câu');
