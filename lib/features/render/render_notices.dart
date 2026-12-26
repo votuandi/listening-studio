@@ -30,7 +30,7 @@ class RenderNotices extends ConsumerWidget {
               l10n.renderDoneNotice(title),
               action: (
                 label: l10n.renderOpen,
-                onPressed: () => router.push(AppRoutes.player(projectId)),
+                onPressed: () => openLesson(router, projectId),
               ),
             );
           case RenderFailed(:final title?):

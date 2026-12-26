@@ -39,11 +39,17 @@ class _RenderScreenState extends ConsumerState<RenderScreen>
   bool _isLeaving = false;
   bool _isClosed = false;
 
+  /// Kết quả đã được mở nghe ở màn khác.
+  RenderStatus? _opened;
+
   /// Hộp thoại "Dừng tạo?" đang mở.
   Route<Object?>? _dialog;
 
   @override
   int get projectId => widget.projectId;
+
+  @override
+  void lessonOpened() => _opened = ref.read(renderQueueProvider)[projectId];
 
   @override
   bool get isShowing {
@@ -99,6 +105,10 @@ class _RenderScreenState extends ConsumerState<RenderScreen>
       Navigator.of(context).pop(false);
     }
     switch (status) {
+      // Vừa nghe từ thông báo rồi bấm Back về đây.
+      case RenderDone() when identical(status, _opened):
+        _isLeaving = true;
+        _leave();
       case RenderDone():
         _isLeaving = true;
         context.pushReplacement(AppRoutes.player(projectId));
@@ -279,6 +289,12 @@ class _Progress extends StatelessWidget {
       spacing: AppSpacing.md,
       children: [
         Center(child: _Ring(progress)),
+        if (progress.regenerated case final count?)
+          Text(
+            l10n.renderRegenerating(count),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleMedium,
+          ),
         Text(
           switch (progress.remaining) {
             _ when progress.stage == RenderStage.preparing =>

@@ -249,6 +249,34 @@ void main() {
     expect(read(), hasLength(2));
   });
 
+  test(
+    'nâng phiên bản: không phát bản cũ, tệp cũ còn cho tới khi thiếu chỗ thì '
+    'ra trước',
+    () async {
+      await sentences.load('One.', voice: _emma);
+      await cached(1);
+      final old = (await entries.getAll()).single.hash;
+      File('${cache.directory.path}/$old.wav')
+          .setLastModifiedSync(DateTime(2020));
+      versions[VoicePack.standard] = '2';
+      await sentences.load('One.', voice: _emma);
+      await cached(2);
+      expect(read(), ['One.', 'One.']);
+
+      final full = await cache.size();
+      final limited = AudioCacheStore(
+        cache.directory,
+        entries,
+        limit: full - 1,
+      );
+      await limited.trim();
+      final left = (await entries.getAll()).single.hash;
+      expect(left, isNot(old));
+      await sentences.load('One.', voice: _emma);
+      expect(read(), hasLength(2));
+    },
+  );
+
   test('không mở được cache thì vẫn đọc', () async {
     final service = SentenceAudio(
       engine: engine,
@@ -257,6 +285,7 @@ void main() {
     );
     expect((await service.load('One.', voice: _emma)).samples, hasLength(4));
     expect((await service.load('One.', voice: _emma)).samples, hasLength(4));
+    (await service.hold(['a']))();
   });
 }
 

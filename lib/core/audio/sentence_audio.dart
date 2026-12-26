@@ -68,14 +68,26 @@ class SentenceAudio {
     }
   }
 
+  /// Giữ các câu có khoá [keys] trong cache cho đến khi gọi hàm trả về, để việc
+  /// dọn cache không xoá câu sắp dùng.
+  Future<void Function()> hold(Iterable<String> keys) async {
+    try {
+      return await (await _openCache()).hold(keys);
+    } on Object {
+      return () {};
+    }
+  }
+
   /// Như [load], với [text] đã là bản đọc từ `explain`. Tạo cả bài thì chuẩn
-  /// hoá trước ở isolate khác rồi gọi hàm này.
+  /// hoá trước ở isolate khác rồi gọi hàm này. [onSynthesized] được gọi khi
+  /// model vừa đọc câu này cho chính lời gọi đó, không lấy từ cache.
   Future<PcmAudio> loadSpoken(
     String text, {
     required TtsVoice voice,
     double speed = 1,
     String? jobId,
     TtsPriority priority = TtsPriority.render,
+    void Function()? onSynthesized,
   }) async {
     final version = _modelVersion(voice.pack);
     final key = keyOf(text, voice: voice, speed: speed);
@@ -105,6 +117,7 @@ class SentenceAudio {
         priority: priority,
       );
       isNew = true;
+      onSynthesized?.call();
       return audio;
     }();
     _pending[key] = (audio: audio, priority: priority);

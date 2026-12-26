@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:listening_studio/core/audio/audio_cache.dart';
 import 'package:listening_studio/core/tts/tts_backend.dart';
+import 'package:listening_studio/data/database.dart';
 import 'package:listening_studio/data/repositories/audio_cache_repository.dart';
 
 import '../../support/fake_tts_backend.dart';
@@ -104,7 +105,7 @@ void main() {
 
     // Dừng sau khi đổi tên tệp, trước khi thêm vào bảng tra.
     await write('b');
-    await entries.delete('b');
+    await entries.delete(['b']);
     expect(file('b').existsSync(), isTrue);
     expect(await store.read('b'), isNull);
 
@@ -138,4 +139,181 @@ void main() {
     expect(store.directory.existsSync(), isFalse);
     expect(await entries.getAll(), isEmpty);
   });
+
+  group('giới hạn dung lượng', () {
+    /// Mỗi câu 1000 byte: 44 byte header và 478 mẫu 16-bit.
+    final sentence = fakeAudio('x' * 478);
+
+    Set<String> files() => {
+      if (store.directory.existsSync())
+        for (final file in store.directory.listSync())
+          file.uri.pathSegments.last,
+    };
+    Future<Set<String>> rows() async => {
+      for (final entry in await entries.getAll()) entry.hash,
+    };
+
+    /// Ghi các câu chưa vượt giới hạn, câu đầu được dùng lâu nhất.
+    Future<void> fill(List<String> hashes) async {
+      for (final (i, hash) in hashes.indexed) {
+        await write(hash, sentence);
+        file(hash).setLastModifiedSync(DateTime(2020, 1, 1 + i));
+      }
+    }
+
+    AudioCacheStore limited(int limit) =>
+        store = AudioCacheStore(store.directory, entries, limit: limit);
+
+    test('mặc định 500 MB', () {
+      expect(store.limit, 500 * 1000 * 1000);
+    });
+
+    test('vượt thì xoá câu dùng lâu nhất, đủ để về dưới giới hạn', () async {
+      limited(3000);
+      await fill(['a', 'b', 'c']);
+      expect(files(), {'a.wav', 'b.wav', 'c.wav'});
+      await write('d', sentence);
+      expect(files(), {'b.wav', 'c.wav', 'd.wav'});
+      expect(await rows(), {'b', 'c', 'd'});
+      expect(await store.size(), 3000);
+
+      // Một câu dài đẩy nhiều câu cũ ra.
+      await write('e', fakeAudio('x' * 978));
+      expect(files(), {'d.wav', 'e.wav'});
+      expect(await store.read('b'), isNull);
+      expect(await store.read('d'), isNotNull);
+    });
+
+    test('đọc lại một câu là vừa dùng nó', () async {
+      limited(3000);
+      await fill(['a', 'b', 'c']);
+      expect(await store.read('a'), isNotNull);
+      await write('d', sentence);
+      expect(files(), {'a.wav', 'c.wav', 'd.wav'});
+    });
+
+    test('không xoá câu đang giữ, dù vượt giới hạn; thả ra thì dọn', () async {
+      limited(2000);
+      await fill(['a', 'b']);
+      final releaseJob = await store.hold(['a', 'b', 'c', 'd']);
+      final releasePreview = await store.hold(['a']);
+      await write('c', sentence);
+      await write('d', sentence);
+      expect(files(), hasLength(4));
+
+      releaseJob();
+      await store.trim();
+      expect(files(), {'a.wav', 'd.wav'});
+      // Thả hai lần không làm mất phần nơi khác đang giữ.
+      releaseJob();
+      await write('e', sentence);
+      expect(files(), {'a.wav', 'e.wav'});
+
+      releasePreview();
+      await write('f', sentence);
+      expect(files(), {'e.wav', 'f.wav'});
+    });
+
+    test('thả câu thì tự dọn, không đợi lần ghi sau', () async {
+      limited(1000);
+      final release = await store.hold(['a', 'b']);
+      await fill(['a', 'b']);
+      release();
+      // `size` xếp sau lượt dọn.
+      expect(await store.size(), 1000);
+      expect(files(), {'b.wav'});
+    });
+
+    test('dọn tệp tạm và tệp không có trong bảng tra, bỏ dòng mất tệp; câu '
+        'còn tốt giữ nguyên', () async {
+      await fill(['a', 'b']);
+      file('b').deleteSync();
+      File('${store.directory.path}/c.wav.7.tmp').writeAsBytesSync([1, 2]);
+      file('orphan').writeAsBytesSync([1, 2, 3]);
+      await store.trim();
+      expect(files(), {'a.wav'});
+      expect(await rows(), {'a'});
+      expect(await store.size(), 1000);
+    });
+
+    test('dọn trong lúc đang ghi: không đụng câu nào đang ghi', () async {
+      final work = [
+        for (var i = 0; i < 20; i++) ...[write('$i', sentence), store.trim()],
+      ];
+      await Future.wait(work);
+      expect(await rows(), {for (var i = 0; i < 20; i++) '$i'});
+      expect(files(), {for (var i = 0; i < 20; i++) '$i.wav'});
+    });
+
+    test('ghi, dọn, xoá hết cùng lúc: tệp và bảng tra vẫn khớp', () async {
+      limited(3000);
+      await Future.wait([
+        for (var i = 0; i < 12; i++) ...[
+          write('$i', sentence),
+          if (i == 5) store.clear(),
+          if (i.isEven) store.read('${i ~/ 2}'),
+        ],
+      ]);
+      expect({for (final hash in await rows()) '$hash.wav'}, files());
+      expect(files(), {'9.wav', '10.wav', '11.wav'});
+      expect(await store.size(), 3000);
+    });
+
+    test(
+      'hệ điều hành xoá cả thư mục: vẫn ghi tiếp được, số đo đúng',
+      () async {
+        limited(2000);
+        await fill(['a', 'b']);
+        store.directory.deleteSync(recursive: true);
+        expect(await store.known(['a', 'b']), isEmpty);
+        expect(await store.size(), 0);
+        await write('c', sentence);
+        expect(files(), {'c.wav'});
+        expect(await rows(), {'c'});
+        expect(await store.size(), 1000);
+      },
+    );
+
+    test('câu mất tệp không được báo là đã có', () async {
+      await fill(['a', 'b']);
+      file('a').deleteSync();
+      expect(await store.known(['a', 'b', 'c']), {'b'});
+    });
+
+    test('dọn hỏng thì câu vừa ghi vẫn dùng được', () async {
+      limited(1000);
+      await fill(['a']);
+      store = AudioCacheStore(store.directory, _NoList(entries), limit: 1000);
+      await write('b', sentence);
+      expect(await store.read('b'), isNotNull);
+    });
+  });
+}
+
+/// Đọc cả bảng tra thì hỏng, còn lại như thật.
+class _NoList extends Fake implements AudioCacheRepository {
+  _NoList(this._real);
+
+  final AudioCacheRepository _real;
+
+  @override
+  Future<List<AudioCacheEntry>> getAll() => throw Exception('hỏng');
+
+  @override
+  Future<AudioCacheEntry?> find(String hash) => _real.find(hash);
+
+  @override
+  Future<AudioCacheEntry> save({
+    required String hash,
+    required String filePath,
+    required int durationMs,
+    required String modelId,
+    List<String> unknownWords = const [],
+  }) => _real.save(
+    hash: hash,
+    filePath: filePath,
+    durationMs: durationMs,
+    modelId: modelId,
+    unknownWords: unknownWords,
+  );
 }

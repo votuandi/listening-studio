@@ -136,6 +136,27 @@ void main() {
   }
 
   testWidgets(
+    'giữ mọi câu của lượt trong cache cho tới khi nghe xong hoặc dừng',
+    (tester) async {
+      await addDialogue(tester, ['One. Two.', 'Three.']);
+      await open(tester);
+      await tap(tester, play(1));
+      expect(cache.held, hasLength(2));
+      await finish(tester);
+      expect(cache.held, hasLength(2));
+      await tap(tester, stop(1));
+      // Câu đầu đang phát bị dừng ngay.
+      expect(cache.held, isEmpty);
+
+      await tap(tester, play(2));
+      expect(cache.held, hasLength(1));
+      await finish(tester);
+      await heardAll(tester);
+      expect(cache.held, isEmpty);
+    },
+  );
+
+  testWidgets(
     'nghe một lượt: vòng xoay, viền sáng khi phát, lần sau phát ngay',
     (tester) async {
       await addDialogue(tester);

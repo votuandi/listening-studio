@@ -74,6 +74,9 @@ class FakeRenderEngine implements TtsEngine {
 class MemoryAudioCache extends Fake implements AudioCacheStore {
   final entries = <String, PcmAudio>{};
 
+  /// Khoá của các câu đang được giữ.
+  final held = <String>{};
+
   @override
   Future<PcmAudio?> read(String hash) async => entries[hash];
 
@@ -87,6 +90,13 @@ class MemoryAudioCache extends Fake implements AudioCacheStore {
     PcmAudio audio, {
     required String modelId,
   }) async => entries[hash] = audio;
+
+  @override
+  Future<void Function()> hold(Iterable<String> hashes) async {
+    final keys = {...hashes};
+    held.addAll(keys);
+    return () => held.removeAll(keys);
+  }
 }
 
 /// Hàng đợi giả: test tự đặt trạng thái bằng [put].

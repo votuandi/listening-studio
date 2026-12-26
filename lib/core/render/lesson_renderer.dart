@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:audio_mix/audio_mix.dart';
+import 'package:flutter/foundation.dart';
 import 'package:text_prep/text_prep.dart';
 
 import '../../data/repositories/project_audio_repository.dart';
@@ -77,6 +78,7 @@ class RenderProgress {
     this.text,
     this.characterId,
     this.remaining,
+    this.regenerated,
   });
 
   final RenderStage stage;
@@ -91,6 +93,10 @@ class RenderProgress {
 
   /// Null khi chưa đủ số liệu để ước tính.
   final Duration? remaining;
+
+  /// Số câu model phải đọc khi tạo lại bài đã có âm thanh, phần còn lại lấy từ
+  /// cache. Null khi tạo lần đầu, hoặc khi không phải đọc câu nào.
+  final int? regenerated;
 
   /// Thứ tự của câu đang xử lý, từ 1.
   int get current => done < total ? done + 1 : total;
@@ -187,7 +193,32 @@ class LessonRenderer {
     final voices = [
       for (final line in script.lines) findTtsVoice(line.voiceId ?? ''),
     ];
-    final estimate = await control._run(_estimate(sentences, voices));
+    final lengths = _lengths(sentences, voices);
+    // Cache có thể phải dọn trong lúc tạo: giữ mọi câu của bài, kể cả câu có sẵn
+    // mà tới cuối bài mới ghép.
+    final release = await _sentences.hold(lengths.keys);
+    try {
+      await _create(script, control, onProgress, sentences, voices, lengths);
+    } finally {
+      release();
+    }
+  }
+
+  Future<void> _create(
+    RenderScript script,
+    RenderControl control,
+    void Function(RenderProgress progress) onProgress,
+    List<_Sentence> sentences,
+    List<TtsVoice?> voices,
+    Map<String, int> lengths,
+  ) async {
+    final known = await control._run(_sentences.known(lengths.keys));
+    lengths.removeWhere((key, _) => known.contains(key));
+    final estimate = _Estimate(lengths);
+    final unread = lengths.length;
+    final hasAudio = await _audios.find(script.projectId) != null;
+    final regenerated = hasAudio && unread > 0 ? unread : null;
+    var synthesized = 0;
     await _store.deleteUnused(await _audios.directories());
 
     final draft = await _store.create(script.projectId);
@@ -207,6 +238,7 @@ class LessonRenderer {
             text: sentence.text,
             characterId: line.characterId,
             remaining: estimate.remaining,
+            regenerated: regenerated,
           ),
         );
         if (control._paused case final paused?) {
@@ -230,7 +262,14 @@ class LessonRenderer {
         if (voice == null) throw const RenderNoVoiceException();
         final watch = Stopwatch()..start();
         final audio = await control._run(
-          _read(sentence, i + 1, spoken, voice, control),
+          _read(
+            sentence,
+            i + 1,
+            spoken,
+            voice,
+            control,
+            onSynthesized: () => synthesized++,
+          ),
         );
         estimate.finish(_sentences.keyOf(spoken, voice: voice), watch.elapsed);
         final silence = timeline.add(
@@ -248,6 +287,7 @@ class LessonRenderer {
           done: sentences.length,
           total: sentences.length,
           remaining: Duration.zero,
+          regenerated: regenerated,
         ),
       );
       final built = timeline.build();
@@ -267,6 +307,10 @@ class LessonRenderer {
         if (!isSaved) await _store.delete(directory);
       }
       if (!isSaved) throw const RenderCancelledException();
+      // Chỉ có số lượng: nội dung bài không được vào log.
+      debugPrint(
+        'render: ${sentences.length} sentences, $synthesized synthesized',
+      );
       if (old != null) await _store.delete(old.directory);
     } finally {
       if (!isFinished) await draft.discard();
@@ -280,14 +324,16 @@ class LessonRenderer {
     int number,
     String spoken,
     TtsVoice voice,
-    RenderControl control,
-  ) async {
+    RenderControl control, {
+    required void Function() onSynthesized,
+  }) async {
     for (var isRetry = false; ; isRetry = true) {
       try {
         return await _sentences.loadSpoken(
           spoken,
           voice: voice,
           jobId: control.jobId,
+          onSynthesized: onSynthesized,
         );
       } on TtsVoiceUnavailableException {
         throw const RenderNoVoiceException();
@@ -304,10 +350,8 @@ class LessonRenderer {
     }
   }
 
-  Future<_Estimate> _estimate(
-    List<_Sentence> sentences,
-    List<TtsVoice?> voices,
-  ) async {
+  /// Khoá cache của mọi câu đọc được → số ký tự của bản đọc.
+  Map<String, int> _lengths(List<_Sentence> sentences, List<TtsVoice?> voices) {
     final lengths = <String, int>{};
     for (final _Sentence(:line, :spoken) in sentences) {
       final voice = voices[line];
@@ -315,8 +359,7 @@ class LessonRenderer {
       final key = _sentences.keyOf(spoken, voice: voice);
       if (key != null) lengths[key] = spoken.length;
     }
-    final known = await _sentences.known(lengths.keys);
-    return _Estimate(lengths..removeWhere((key, _) => known.contains(key)));
+    return lengths;
   }
 }
 

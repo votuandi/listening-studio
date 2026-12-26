@@ -773,6 +773,8 @@
   "@renderMinutesLeft": {"description": "Thời gian còn lại, từ 1 phút trở lên", "placeholders": {"minutes": {"type": "int"}}},
   "renderLessThanMinuteLeft": "Còn chưa đến 1 phút",
   "@renderLessThanMinuteLeft": {"description": "Thời gian còn lại dưới 1 phút"},
+  "renderRegenerating": "Tạo lại {count} câu",
+  "@renderRegenerating": {"description": "Số câu phải đọc lại khi tạo lại bài đã có âm thanh, các câu khác giữ nguyên", "placeholders": {"count": {"type": "int"}}},
   "renderReading": "Đang đọc · {name}",
   "@renderReading": {"description": "Người nói của câu đang xử lý", "placeholders": {"name": {"type": "String"}}},
   "renderStagePreparing": "Chuẩn hoá văn bản",

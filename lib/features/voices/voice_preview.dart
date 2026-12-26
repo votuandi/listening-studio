@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:text_prep/text_prep.dart';
 
 import '../../core/audio/pcm_player.dart';
 import '../../core/audio/sentence_audio.dart';
@@ -73,7 +74,11 @@ class VoicePreview extends Notifier<VoicePreviewState?> {
   /// cache với lúc tạo cả bài.
   Future<void> toggleText(PreviewText target, TtsVoice voice) {
     final sentences = readableSentences(target.text);
-    return _toggle(target, [
+    final keys = [
+      for (final sentence in sentences)
+        ?_sentences.keyOf(explain(sentence), voice: voice),
+    ];
+    return _toggle(target, hold: () => _sentences.hold(keys), [
       // Không có câu nào thì đưa cả đoạn chữ cho engine để nhận đúng lỗi của nó.
       for (final sentence in sentences.isEmpty ? [target.text] : sentences)
         (jobId) => _sentences.load(
@@ -85,7 +90,12 @@ class VoicePreview extends Notifier<VoicePreviewState?> {
     ]);
   }
 
-  Future<void> _toggle(Object target, List<_LoadClip> clips) async {
+  /// [hold] giữ các câu trong cache cho tới khi nghe xong hoặc bị dừng.
+  Future<void> _toggle(
+    Object target,
+    List<_LoadClip> clips, {
+    Future<void Function()> Function()? hold,
+  }) async {
     final stopping = state?.target == target;
     final stopped = stop();
     if (stopping) return stopped;
@@ -93,8 +103,11 @@ class VoicePreview extends Notifier<VoicePreviewState?> {
     final turn = _turn = ++_lastTurn;
     final heard = <String>{};
     state = (target: target, isPlaying: false, unknownWords: const []);
+    void Function()? release;
     try {
       await stopped;
+      if (!_isCurrent(turn)) return;
+      release = await hold?.call();
       if (!_isCurrent(turn)) return;
       var next = clips.first(_job(turn));
       for (var i = 0; i < clips.length; i++) {
@@ -130,6 +143,7 @@ class VoicePreview extends Notifier<VoicePreviewState?> {
       // Lỗi của lần bấm đã bị thay thế là do chính app ngắt nó.
       if (_isCurrent(turn)) rethrow;
     } finally {
+      release?.call();
       if (_isCurrent(turn)) {
         _turn = null;
         state = null;
