@@ -250,13 +250,13 @@ mixin TextPreviewing<T extends ConsumerStatefulWidget> on VoicePreviewing<T> {
     await _report((preview) => preview.toggleText(target, voice));
   }
 
-  void stopTextPreview() => unawaited(_preview?.stopText());
+  /// Gọi được cả khi đang dựng hoặc gỡ widget, lúc chưa được đổi provider.
+  void stopTextPreview() => scheduleMicrotask(() => _preview?.stopText());
 
   @override
   void dispose() {
-    // Tab Giọng đọc có thể vẫn giữ trình nghe thử sống. Không đổi trạng thái
-    // của provider được ngay trong lúc gỡ widget.
-    scheduleMicrotask(stopTextPreview);
+    // Tab Giọng đọc có thể vẫn giữ trình nghe thử sống.
+    stopTextPreview();
     super.dispose();
   }
 }

@@ -127,7 +127,16 @@ class StaticDownloads implements VoicePackDownloads {
   VoicePack? get defaultPack => installed.firstOrNull;
 
   @override
-  ModelPackage? installedPackage(VoicePack pack) => null;
+  ModelPackage? installedPackage(VoicePack pack) => installed.contains(pack)
+      ? ModelPackage.fromJson({
+          'id': pack.modelId,
+          'version': '1',
+          'url': 'https://example.com/${pack.modelId}.zip',
+          'sha256': '0' * 64,
+          'size': 1,
+          'voices': const <Object?>[],
+        })
+      : null;
 
   @override
   Future<Map<VoicePack, int>> sizes() async => const {};

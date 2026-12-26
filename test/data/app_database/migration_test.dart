@@ -262,7 +262,7 @@ void main() {
       final voice = version < 6 ? '' : ", 'bf_emma'";
       final stale = version < 6 ? '' : ', 1';
       for (final statement in [
-        "INSERT INTO projects (id, title, type, accent, created_at, "
+        'INSERT INTO projects (id, title, type, accent, created_at, '
             "updated_at$voiceColumn) VALUES (1, 'Hotel', 'dialogue', 'uk', 1, "
             '1$voice)',
         "INSERT INTO characters VALUES (3, 1, 'Guest', 'bf_emma', 0$color)",
