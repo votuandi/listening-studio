@@ -38,17 +38,50 @@ class SentenceAudio {
     double speed = 1,
     String? jobId,
     TtsPriority priority = TtsPriority.render,
-  }) async {
+  }) => loadSpoken(
+    explain(sentence),
+    voice: voice,
+    speed: speed,
+    jobId: jobId,
+    priority: priority,
+  );
+
+  /// Khoá cache của câu có bản đọc [text], null khi gói của [voice] chưa cài.
+  String? keyOf(String text, {required TtsVoice voice, double speed = 1}) {
     final version = _modelVersion(voice.pack);
-    if (version == null) throw const TtsVoiceUnavailableException();
-    final text = explain(sentence);
-    final key = audioCacheKey(
+    if (version == null) return null;
+    return audioCacheKey(
       spokenText: text,
       voiceId: voice.id,
       speed: speed,
       modelId: voice.pack.modelId,
       modelVersion: version,
     );
+  }
+
+  /// Các khoá trong [keys] đã có trong cache; rỗng khi không mở được cache.
+  Future<Set<String>> known(Iterable<String> keys) async {
+    try {
+      return await (await _openCache()).known(keys);
+    } on Object {
+      return const {};
+    }
+  }
+
+  /// Như [load], với [text] đã là bản đọc từ `explain`. Tạo cả bài thì chuẩn
+  /// hoá trước ở isolate khác rồi gọi hàm này.
+  Future<PcmAudio> loadSpoken(
+    String text, {
+    required TtsVoice voice,
+    double speed = 1,
+    String? jobId,
+    TtsPriority priority = TtsPriority.render,
+  }) async {
+    final version = _modelVersion(voice.pack);
+    final key = keyOf(text, voice: voice, speed: speed);
+    if (version == null || key == null) {
+      throw const TtsVoiceUnavailableException();
+    }
     // Bấm nghe lại khi lần trước còn đang đọc thì dùng chung kết quả. Không chờ
     // yêu cầu kém ưu tiên hơn vì nó có thể nằm cuối hàng đợi.
     while (true) {

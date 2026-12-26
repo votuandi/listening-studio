@@ -45,7 +45,13 @@ void main() {
       (tester) async {
         final store = await openStore();
         await installPack(store, pack);
-        final engine = TtsEngine(installedPackBackends(() async => store));
+        final resolve = installedPackBackends(() async => store);
+        var resolved = Completer<void>();
+        final engine = TtsEngine((voiceId) async {
+          final spec = await resolve(voiceId);
+          if (!resolved.isCompleted) resolved.complete();
+          return spec;
+        });
         addTearDown(engine.close);
 
         // Khoảng dài nhất mà isolate chính không chạy được, lúc nạp và lúc đọc.
@@ -103,12 +109,16 @@ void main() {
         expect(spelled.durationMs, greaterThan(20000));
 
         // Huỷ giữa bài: câu đang đọc trả về đủ, câu sau không chạy.
+        resolved = Completer<void>();
         final first = engine.synthesize('Good.', voiceId: voice, jobId: 'job');
         final second = expectLater(
           engine.synthesize(text, voiceId: voice, jobId: 'job'),
           throwsA(isA<TtsCancelledException>()),
         );
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+        // Model đã nạp, nên tìm xong gói là câu đầu được gửi đi đọc ngay. Chờ một
+        // khoảng cố định thì hỏng khi máy ảo chậm.
+        await resolved.future;
+        await pumpEventQueue();
         engine.cancel('job');
         expect((await first).samples, isNotEmpty);
         await second;

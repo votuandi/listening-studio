@@ -36,6 +36,9 @@ import background_downloader
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "DeviceStorage") {
       DeviceStorage.register(with: registrar.messenger())
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "RenderTask") {
+      RenderTask.shared.register(with: registrar.messenger())
+    }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "OpenedFiles") {
       OpenedFiles.shared.register(with: registrar.messenger())
     }
@@ -75,6 +78,62 @@ final class OpenedFiles {
     pending += files
     channel?.invokeMethod("opened", arguments: nil)
     return true
+  }
+}
+
+/// Xin iOS thêm thời gian (khoảng 30 giây) để tạo tiếp bài nghe sau khi rời app. Hết giờ thì
+/// báo Dart tạm dừng; mở lại app thì chạy tiếp. Phía Dart: lib/core/render/render_service.dart.
+final class RenderTask {
+  static let shared = RenderTask()
+
+  private var task = UIBackgroundTaskIdentifier.invalid
+  private var channel: FlutterMethodChannel?
+
+  func register(with messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(
+      name: "listening_studio/render", binaryMessenger: messenger)
+    channel.setMethodCallHandler { [weak self] call, result in
+      switch call.method {
+      case "show":
+        self?.begin()
+      case "announce":
+        if let arguments = call.arguments as? [String: Any],
+          let id = arguments["id"] as? Int, let title = arguments["title"] as? String
+        {
+          Self.announce(id: id, title: title)
+        }
+      case "stop":
+        self?.end()
+      default:
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      result(nil)
+    }
+    self.channel = channel
+  }
+
+  /// iOS không hiện tiến độ, nên chỉ cần xin một lần khi app còn đang mở.
+  private func begin() {
+    guard task == .invalid, UIApplication.shared.applicationState != .background else { return }
+    task = UIApplication.shared.beginBackgroundTask(withName: "render") { [weak self] in
+      self?.channel?.invokeMethod("expired", arguments: nil)
+      self?.end()
+    }
+  }
+
+  private func end() {
+    guard task != .invalid else { return }
+    UIApplication.shared.endBackgroundTask(task)
+    task = .invalid
+  }
+
+  private static func announce(id: Int, title: String) {
+    let content = UNMutableNotificationContent()
+    content.title = title
+    content.sound = .default
+    UNUserNotificationCenter.current().add(
+      UNNotificationRequest(identifier: "render-\(id)", content: content, trigger: nil))
   }
 }
 

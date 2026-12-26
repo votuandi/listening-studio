@@ -1,0 +1,151 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:isolate';
+import 'dart:typed_data';
+
+import 'package:audio_mix/audio_mix.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+
+import '../device/device_storage.dart';
+
+/// Tệp của các bài nghe đã tạo. Mỗi lần tạo có một thư mục riêng chứa đủ WAV và
+/// `timeline.json`; DB ghi bài nào đang dùng thư mục nào. Nhờ vậy hai tệp luôn
+/// cùng một lần tạo, và bản cũ còn nguyên cho đến khi DB trỏ sang bản mới.
+class ProjectAudioStore {
+  ProjectAudioStore(this.root);
+
+  final Directory root;
+
+  static const _wav = 'audio.wav';
+  static const _timeline = 'timeline.json';
+  static const _temporary = '.tmp';
+
+  String wavPath(String directory) => p.join(root.path, directory, _wav);
+
+  /// Null khi thư mục mất hoặc hỏng.
+  Future<Timeline?> readTimeline(String directory) {
+    final path = p.join(root.path, directory, _timeline);
+    final wav = wavPath(directory);
+    return Isolate.run(() {
+      try {
+        final timeline = Timeline.fromJson(
+          jsonDecode(File(path).readAsStringSync()),
+        );
+        final length = wavHeaderLength + timeline.sampleCount * 2;
+        return File(wav).lengthSync() == length ? timeline : null;
+      } on FileSystemException {
+        return null;
+      } on FormatException {
+        return null;
+      }
+    });
+  }
+
+  /// Bắt đầu ghi một bài. Thư mục mang tên tạm cho đến khi ghi xong.
+  Future<ProjectAudioDraft> create(int projectId) async {
+    final stamp = DateTime.now().microsecondsSinceEpoch;
+    final directory = p.join(root.path, '$projectId-$stamp$_temporary');
+    await Isolate.run(() {
+      Directory(directory).createSync(recursive: true);
+      // Chừa chỗ cho header, ghi khi đã biết bài dài bao nhiêu.
+      File(p.join(directory, _wav))
+          .writeAsBytesSync(Uint8List(wavHeaderLength));
+    });
+    return ProjectAudioDraft._(directory);
+  }
+
+  /// Xoá một bản không còn dùng. Không bao giờ báo lỗi.
+  Future<void> delete(String directory) =>
+      _delete(p.join(root.path, directory));
+
+  static Future<void> _delete(String path) => Isolate.run(() {
+    try {
+      Directory(path).deleteSync(recursive: true);
+    } on FileSystemException {
+      // Không còn, hoặc để `deleteUnused` dọn sau.
+    }
+  });
+
+  /// Xoá mọi thư mục không nằm trong [used]: bản cũ đã được thay, bản dở do app
+  /// bị tắt giữa chừng, bài đã xoá. Không gọi khi đang ghi một bài.
+  Future<void> deleteUnused(Set<String> used) {
+    final path = root.path;
+    return Isolate.run(() {
+      final directory = Directory(path);
+      if (!directory.existsSync()) return;
+      for (final entry in directory.listSync()) {
+        if (used.contains(p.basename(entry.path))) continue;
+        try {
+          entry.deleteSync(recursive: true);
+        } on FileSystemException {
+          // Lần sau xoá lại.
+        }
+      }
+    });
+  }
+}
+
+/// Một bài đang được ghi dần, nên bài dài cũng không nằm trọn trong bộ nhớ.
+class ProjectAudioDraft {
+  ProjectAudioDraft._(this._path);
+
+  final String _path;
+  String get _wav => p.join(_path, ProjectAudioStore._wav);
+
+  /// Ghi [silence] mẫu im lặng rồi tới [samples] vào cuối bài.
+  Future<void> append(int silence, Float32List samples) {
+    final path = _wav;
+    return Isolate.run(() {
+      final file = File(path).openSync(mode: FileMode.append);
+      try {
+        if (silence > 0) file.writeFromSync(Uint8List(silence * 2));
+        file.writeFromSync(encodePcm16(samples));
+      } finally {
+        file.closeSync();
+      }
+    });
+  }
+
+  /// Ghi header và [timeline]. Trả về tên thư mục để lưu vào DB.
+  Future<String> finish(Timeline timeline) {
+    final (path, wav) = (_path, _wav);
+    return Isolate.run(() {
+      final length = File(wav).lengthSync();
+      if (length != wavHeaderLength + timeline.sampleCount * 2) {
+        throw FileSystemException('audio does not match timeline', wav);
+      }
+      // `append` không xoá phần đã có, và vẫn ghi được ở đầu tệp.
+      final file = File(wav).openSync(mode: FileMode.append);
+      try {
+        file
+          ..setPositionSync(0)
+          ..writeFromSync(wavHeader(timeline.sampleCount, timeline.sampleRate))
+          ..flushSync();
+      } finally {
+        file.closeSync();
+      }
+      File(p.join(path, ProjectAudioStore._timeline))
+          .writeAsStringSync(jsonEncode(timeline.toJson()), flush: true);
+      final name = p.basenameWithoutExtension(path);
+      Directory(path).renameSync(p.join(p.dirname(path), name));
+      return name;
+    });
+  }
+
+  /// Bỏ bản dở. Không bao giờ báo lỗi.
+  Future<void> discard() => ProjectAudioStore._delete(_path);
+}
+
+/// Trong Application Support, vì hệ điều hành không được tự dọn bài nghe. Không
+/// sao lưu lên đám mây: iOS bằng cờ, Android bằng `res/xml/backup_rules.xml`.
+final projectAudioStoreProvider = FutureProvider<ProjectAudioStore>((
+  ref,
+) async {
+  final support = await getApplicationSupportDirectory();
+  final root = Directory(p.join(support.path, 'project_audio'));
+  await root.create(recursive: true);
+  await const NativeDeviceStorage().excludeFromBackup(root.path);
+  return ProjectAudioStore(root);
+});

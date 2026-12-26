@@ -22,7 +22,8 @@ class Segment {
   final int order;
   final int paragraphIndex;
 
-  /// Giọng đọc đã đổi nên phải tạo lại âm thanh.
+  /// Chữ, người nói hoặc giọng đã đổi từ lần tạo âm thanh gần nhất. Chỉ có
+  /// nghĩa khi bài đã có âm thanh.
   final bool audioStale;
 
   /// [characterId] là hàm để phân biệt "giữ nguyên" với "bỏ nhân vật".
@@ -31,6 +32,7 @@ class Segment {
     String? content,
     int? order,
     int? paragraphIndex,
+    bool? audioStale,
   }) => Segment(
     id: id,
     projectId: projectId,
@@ -38,7 +40,7 @@ class Segment {
     content: content ?? this.content,
     order: order ?? this.order,
     paragraphIndex: paragraphIndex ?? this.paragraphIndex,
-    audioStale: audioStale,
+    audioStale: audioStale ?? this.audioStale,
   );
 
   Object get _fields =>

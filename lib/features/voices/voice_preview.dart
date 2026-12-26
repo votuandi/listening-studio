@@ -115,7 +115,13 @@ class VoicePreview extends Notifier<VoicePreviewState?> {
           // Lỗi của câu sau chỉ báo khi tới lượt nó.
           next.whenComplete(() => isReady = true).ignore();
         }
-        if (!await _player.play(audio) || !_isCurrent(turn)) return;
+        final isFinished = await _player.play(audio);
+        if (!_isCurrent(turn)) return;
+        if (!isFinished) {
+          // Bị cuộc gọi hoặc app khác ngắt: câu sau không còn ai nghe.
+          _engine.cancel(_job(turn));
+          return;
+        }
         if (!isReady) {
           state = (target: target, isPlaying: false, unknownWords: const []);
         }

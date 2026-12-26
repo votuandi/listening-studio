@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 11 trở xuống. Model tải lại được và lớn hơn hạn mức 25 MB của Auto Backup. -->
+<!-- Android 11 trở xuống. Model tải lại được và lớn hơn hạn mức 25 MB của Auto Backup;
+     bài nghe cũng dễ vượt hạn mức và tạo lại được. -->
 <full-backup-content>
     <exclude domain="file" path="models/"/>
+    <exclude domain="file" path="project_audio/"/>
 </full-backup-content>

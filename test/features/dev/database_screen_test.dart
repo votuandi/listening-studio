@@ -30,6 +30,7 @@ void main() {
   testWidgets('bản dev: hiện số bản ghi, seed thêm 1 đoạn văn và 1 hội thoại', (
     tester,
   ) async {
+    setScreen(tester, const Size(390, 1200));
     final db = openTestDatabase();
     addTearDown(db.close);
     await pumpApp(
@@ -49,6 +50,7 @@ void main() {
         'pronunciations',
         'favorite_voices',
         'turn_drafts',
+        'project_audios',
       ])
         table: '0 bản ghi',
     });
@@ -109,6 +111,7 @@ void main() {
   testWidgets('seed lỗi thì báo, nút bấm lại được và không ghi dở', (
     tester,
   ) async {
+    setScreen(tester, const Size(390, 1200));
     final db = openTestDatabase();
     addTearDown(db.close);
     await runDb(

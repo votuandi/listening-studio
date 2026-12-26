@@ -4,6 +4,9 @@
     <string name="save_file">Lưu vào Tệp</string>
     <string name="save_file_done">Đã lưu file</string>
     <string name="save_file_failed">Không lưu được file. Hãy kiểm tra dung lượng trống rồi thử lại.</string>
+    <!-- RenderService.kt: tên kênh trong phần cài đặt thông báo. -->
+    <string name="render_progress_channel">Tiến trình tạo bài nghe</string>
+    <string name="render_result_channel">Bài nghe đã tạo xong</string>
     <!-- Chữ trong thông báo tải của background_downloader. -->
     <string name="bg_downloader_cancel">Huỷ</string>
     <string name="bg_downloader_pause">Tạm dừng</string>

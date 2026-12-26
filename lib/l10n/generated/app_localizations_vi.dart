@@ -1044,9 +1044,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get editorCreateEmpty => 'Hãy nhập nội dung trước khi tạo âm thanh';
 
   @override
-  String get editorCreateUnavailable => 'Bản này chưa tạo được âm thanh';
-
-  @override
   String get sentencePreviewTitle => 'Xem trước dạng câu';
 
   @override
@@ -1422,9 +1419,6 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get castVoicesChanged => 'Đã đổi giọng';
-
-  @override
   String castVoicesAssigned(String voice, String pack) {
     return 'Đã gán $voice (gói $pack)';
   }
@@ -1460,4 +1454,173 @@ class AppLocalizationsVi extends AppLocalizations {
   String voicePickerTaken(String name) {
     return 'Đang dùng cho $name';
   }
+
+  @override
+  String get renderTitle => 'Đang tạo bài nghe';
+
+  @override
+  String renderSubtitle(String title, String accent) {
+    return '$title · $accent';
+  }
+
+  @override
+  String renderSentenceCount(int current, int total) {
+    return 'Câu $current/$total';
+  }
+
+  @override
+  String renderPercentLabel(int percent) {
+    return 'Đã tạo $percent phần trăm';
+  }
+
+  @override
+  String get renderEstimating => 'Đang ước tính thời gian còn lại';
+
+  @override
+  String renderMinutesLeft(int minutes) {
+    return 'Còn khoảng $minutes phút';
+  }
+
+  @override
+  String get renderLessThanMinuteLeft => 'Còn chưa đến 1 phút';
+
+  @override
+  String renderReading(String name) {
+    return 'Đang đọc · $name';
+  }
+
+  @override
+  String get renderStagePreparing => 'Chuẩn hoá văn bản';
+
+  @override
+  String get renderStageReading => 'Sinh giọng đọc từng câu';
+
+  @override
+  String get renderStageSaving => 'Ghép các câu và lưu bài';
+
+  @override
+  String renderStageDone(String stage) {
+    return '$stage, đã xong';
+  }
+
+  @override
+  String get renderBackgroundHint =>
+      'Bạn có thể khoá màn hình. App vẫn tạo tiếp và báo khi xong.';
+
+  @override
+  String get renderBackgroundHintIos =>
+      'Rời app quá 30 giây thì việc tạo tạm dừng, mở lại app sẽ chạy tiếp.';
+
+  @override
+  String get renderWaitingTitle => 'Đang chờ tới lượt';
+
+  @override
+  String get renderWaitingMessage =>
+      'Bài khác đang được tạo. Bài này sẽ tự bắt đầu ngay sau đó.';
+
+  @override
+  String get renderStop => 'Dừng tạo';
+
+  @override
+  String get renderStopTitle => 'Dừng tạo bài nghe?';
+
+  @override
+  String renderStopMessage(int done, int total) {
+    return 'Phần đã tạo ($done/$total câu) được giữ lại. Lần sau chỉ tạo tiếp phần còn thiếu.';
+  }
+
+  @override
+  String get renderStopConfirm => 'Dừng';
+
+  @override
+  String get renderStopCancel => 'Tiếp tục tạo';
+
+  @override
+  String get renderFailedTitle => 'Chưa tạo được bài nghe';
+
+  @override
+  String renderFailedPassageSentence(int number, int paragraph) {
+    return 'Câu $number (đoạn $paragraph) không đọc được, đã thử lại một lần.';
+  }
+
+  @override
+  String renderFailedTurnSentence(int number, int turn) {
+    return 'Câu $number (lượt $turn) không đọc được, đã thử lại một lần.';
+  }
+
+  @override
+  String renderQuote(String text) {
+    return '“$text”';
+  }
+
+  @override
+  String get renderFailedNoVoice =>
+      'Gói giọng đọc chưa có trên máy hoặc vừa bị xoá. Hãy chọn gói giọng rồi tạo lại.';
+
+  @override
+  String get renderFailedSpace =>
+      'Máy không đủ chỗ để lưu bài nghe. Hãy dọn bớt rồi thử lại, bài nghe cũ vẫn còn.';
+
+  @override
+  String get renderFailedSave =>
+      'Không lưu được bài nghe. Hãy thử lại, bài nghe cũ vẫn còn.';
+
+  @override
+  String get renderBackToEditor => 'Quay lại sửa bài';
+
+  @override
+  String renderNotification(String title, int percent) {
+    return 'Đang tạo: $title – $percent%';
+  }
+
+  @override
+  String renderDoneNotice(String title) {
+    return 'Đã tạo xong: $title';
+  }
+
+  @override
+  String renderFailedNotice(String title) {
+    return 'Chưa tạo được: $title';
+  }
+
+  @override
+  String get renderOpen => 'Mở';
+
+  @override
+  String get renderView => 'Xem';
+
+  @override
+  String get playerTitle => 'Bài nghe';
+
+  @override
+  String playerDuration(String duration) {
+    return 'Dài $duration';
+  }
+
+  @override
+  String get playerPlay => 'Nghe bài';
+
+  @override
+  String get playerPause => 'Tạm dừng';
+
+  @override
+  String get playerFailed => 'Không phát được bài nghe, thử lại';
+
+  @override
+  String get playerMissingTitle => 'Chưa có bài nghe';
+
+  @override
+  String get playerMissingMessage =>
+      'Hãy quay lại màn soạn và bấm Tạo âm thanh.';
+
+  @override
+  String get playerUnknownWords => 'Từ lạ, hãy nghe lại:';
+
+  @override
+  String playerUnknownSentence(int number, String words) {
+    return 'Câu $number: $words';
+  }
+
+  @override
+  String get devVariantDangerOutline => 'Dừng';
 }

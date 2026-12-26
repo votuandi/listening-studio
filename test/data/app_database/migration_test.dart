@@ -4,7 +4,9 @@ import 'package:drift_dev/api/migrations_native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:listening_studio/data/database.dart';
 import 'package:listening_studio/data/repositories/favorite_voice_repository.dart';
+import 'package:listening_studio/data/repositories/project_audio_repository.dart';
 import 'package:listening_studio/data/repositories/segment_repository.dart';
+import 'package:listening_studio/domain/voice_pack.dart';
 
 import 'generated/schema.dart';
 import 'generated/schema_v1.dart' as v1;
@@ -14,6 +16,7 @@ import 'generated/schema_v4.dart' as v4;
 import 'generated/schema_v5.dart' as v5;
 import 'generated/schema_v6.dart' as v6;
 import 'generated/schema_v7.dart' as v7;
+import 'generated/schema_v8.dart' as v8;
 
 void main() {
   final verifier = SchemaVerifier(GeneratedHelper());
@@ -311,6 +314,64 @@ void main() {
         expect(
           after[table],
           hasLength(version >= since ? 1 : 0),
+          reason: table,
+        );
+      }
+      final broken = await newDb.customSelect('PRAGMA foreign_key_check').get();
+      expect(broken, isEmpty);
+    });
+  }
+
+  for (final version in [1, 2, 3, 4, 5, 6, 7]) {
+    test('nâng v$version lên v8 giữ nguyên dữ liệu, chưa bài nào có âm thanh, '
+        'lưu được bài vừa tạo', () async {
+      final schema = await verifier.schemaAt(version);
+      final color = version < 4 ? '' : ', 0';
+      final stale = version < 6 ? '' : ', 1';
+      final words = version < 7 ? '' : ", '[\"Nguyen\"]'";
+      for (final statement in [
+        'INSERT INTO projects (id, title, type, accent, created_at, '
+            "updated_at) VALUES (1, 'Hotel', 'dialogue', 'uk', 1, 1)",
+        "INSERT INTO characters VALUES (3, 1, 'Guest', 'bf_emma', 0$color)",
+        "INSERT INTO segments VALUES (4, 1, 3, 'Hello.', 0, 0$stale)",
+        "INSERT INTO audio_cache VALUES ('h1', 'h1.wav', 900, 'm', 1$words)",
+        "INSERT INTO exports VALUES (5, 1, 'mp3', 'hotel.mp3', 2048, 1)",
+        "INSERT INTO pronunciations VALUES ('Nguyen', 'Win')",
+        if (version >= 3) "INSERT INTO favorite_voices VALUES ('bf_emma')",
+        if (version >= 5) "INSERT INTO turn_drafts VALUES (1, 3, 'Bye')",
+      ]) {
+        schema.rawDatabase.execute(statement);
+      }
+      final before = {
+        for (final table in [
+          'projects', 'characters', 'segments', 'audio_cache', //
+          'exports', 'pronunciations',
+          if (version >= 3) 'favorite_voices',
+          if (version >= 5) 'turn_drafts',
+        ])
+          table: {...schema.rawDatabase.select('SELECT * FROM $table').single},
+      };
+
+      final db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, 8);
+      final audios = ProjectAudioRepository(db);
+      expect(await audios.directories(), isEmpty);
+      final script = (await audios.readScript(1, VoicePack.standard))!;
+      await audios.save(script, directory: 'a', duration: Duration.zero);
+      await db.close();
+
+      final newDb = v8.DatabaseAtV8(schema.newConnection());
+      addTearDown(newDb.close);
+      final after = await _dump(newDb);
+      expect(after['project_audios'], hasLength(1));
+      for (final MapEntry(key: table, value: row) in before.entries) {
+        expect(
+          after[table]!.single,
+          // Tạo xong thì dấu của lượt được tắt.
+          allOf([
+            for (final MapEntry(:key, :value) in row.entries)
+              containsPair(key, key == 'audio_stale' ? 0 : value),
+          ]),
           reason: table,
         );
       }

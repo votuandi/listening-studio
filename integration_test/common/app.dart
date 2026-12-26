@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +16,7 @@ import 'package:listening_studio/core/import/opened_files.dart';
 import 'package:listening_studio/core/import/passage_import.dart';
 import 'package:listening_studio/core/models/model_manifest.dart';
 import 'package:listening_studio/core/models/voice_pack_status.dart';
+import 'package:listening_studio/core/render/project_audio_store.dart';
 import 'package:listening_studio/core/tts/tts_engine.dart';
 import 'package:listening_studio/core/tts/tts_providers.dart';
 import 'package:listening_studio/core/tts/tts_voices.dart';
@@ -21,6 +24,7 @@ import 'package:listening_studio/data/database.dart';
 import 'package:listening_studio/data/providers.dart';
 import 'package:listening_studio/domain/voice_pack.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
 
 /// Gọi đầu tiên trong `main` của mọi tệp, trước `testWidgets`. Mặc định của
 /// integration test là không giới hạn, một test treo sẽ giữ máy ảo mãi.
@@ -56,6 +60,11 @@ Future<void> openApp(
 }) async {
   await tester.pumpWidget(const SizedBox.shrink());
   final db = AppDatabase(openConnection());
+  // Thư mục riêng: lần tạo bài nào cũng dọn bài nghe không có trong DB.
+  final support = await getApplicationSupportDirectory();
+  final audioStore = ProjectAudioStore(
+    Directory('${support.path}/project_audio_test'),
+  );
   await tester.pumpWidget(
     ProviderScope(
       key: UniqueKey(),
@@ -63,6 +72,7 @@ Future<void> openApp(
         appDatabaseProvider.overrideWithValue(db),
         uiPreferencesProvider.overrideWithValue(preferences),
         voicePackDownloadsProvider.overrideWithValue(downloads),
+        projectAudioStoreProvider.overrideWith((ref) => audioStore),
         if (ttsBackends != null)
           ttsBackendsProvider.overrideWithValue(ttsBackends),
         if (loadManifest != null)
@@ -86,6 +96,9 @@ Future<void> openApp(
     // Test hỏng giữa chừng thì app còn mở, xem [closeApp].
     container.dispose();
     await db.close();
+    if (audioStore.root.existsSync()) {
+      audioStore.root.deleteSync(recursive: true);
+    }
   });
   await tester.pumpAndSettle();
   // Thư viện đọc DB xong thì vẽ thêm một lần.

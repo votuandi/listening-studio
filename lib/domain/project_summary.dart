@@ -3,6 +3,16 @@ import 'project.dart';
 /// Tình trạng file âm thanh của một bài.
 enum AudioStatus { notCreated, ready, stale }
 
+/// Tình trạng của một bài đã tạo bằng [modelId]. [activeModelId] là model đang
+/// dùng để đọc, null khi máy không có gói nào.
+AudioStatus audioStatusOf({
+  required bool isStale,
+  required String modelId,
+  required String? activeModelId,
+}) => isStale || (activeModelId ?? modelId) != modelId
+    ? AudioStatus.stale
+    : AudioStatus.ready;
+
 /// Một bài kèm các số liệu hiện trên thẻ ở Thư viện.
 class ProjectSummary {
   const ProjectSummary({
@@ -16,8 +26,6 @@ class ProjectSummary {
   final int characterCount;
   final int wordCount;
 
-  /// Cần tạo lại khi có lượt đổi giọng. Chưa có [AudioStatus.ready] cho đến khi
-  /// US-23 tạo được bài.
   final AudioStatus audioStatus;
 
   Duration get estimatedDuration => estimateDuration(wordCount);

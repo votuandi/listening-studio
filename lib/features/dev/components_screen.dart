@@ -189,6 +189,7 @@ class ComponentsScreen extends StatelessWidget {
         AppButtonVariant.secondary => l10n.devVariantSecondary,
         AppButtonVariant.success => l10n.devVariantSuccess,
         AppButtonVariant.danger => l10n.devVariantDanger,
+        AppButtonVariant.dangerOutline => l10n.devVariantDangerOutline,
         AppButtonVariant.outline => l10n.devVariantOutline,
         AppButtonVariant.soft => l10n.devVariantSoft,
         AppButtonVariant.ghost => l10n.devVariantGhost,

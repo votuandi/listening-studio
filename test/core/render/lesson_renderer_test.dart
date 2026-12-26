@@ -1,0 +1,381 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:audio_mix/audio_mix.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:listening_studio/core/audio/sentence_audio.dart';
+import 'package:listening_studio/core/render/lesson_renderer.dart';
+import 'package:listening_studio/core/render/project_audio_store.dart';
+import 'package:listening_studio/core/tts/tts_backend.dart';
+import 'package:listening_studio/data/database.dart';
+import 'package:listening_studio/data/repositories/character_repository.dart';
+import 'package:listening_studio/data/repositories/project_audio_repository.dart';
+import 'package:listening_studio/data/repositories/project_repository.dart';
+import 'package:listening_studio/data/repositories/segment_repository.dart';
+import 'package:listening_studio/domain/project.dart';
+import 'package:listening_studio/domain/voice_pack.dart';
+
+import '../../support/fake_render.dart';
+import '../../support/test_database.dart';
+
+const _sentencePause = 9600; // 0,4 giây ở 24 kHz
+const _turnPause = 19200; // 0,8 giây
+
+void main() {
+  late AppDatabase db;
+  late SegmentRepository segments;
+  late ProjectAudioRepository audios;
+  late ProjectAudioStore store;
+  late FakeRenderEngine engine;
+  late MemoryAudioCache cache;
+  late Map<VoicePack, String> versions;
+  late List<RenderProgress> progress;
+
+  setUp(() {
+    db = openTestDatabase();
+    addTearDown(db.close);
+    segments = SegmentRepository(db);
+    audios = ProjectAudioRepository(db);
+    store = temporaryAudioStore();
+    engine = FakeRenderEngine();
+    cache = MemoryAudioCache();
+    versions = {VoicePack.standard: '1'};
+    progress = [];
+  });
+
+  Future<int> dialogue(List<String> lines) async {
+    final project = await ProjectRepository(db).create(
+      title: 'Hotel',
+      type: ProjectType.dialogue,
+      accent: ProjectAccent.uk,
+    );
+    final characters = CharacterRepository(db);
+    final cast = [
+      for (var i = 0; i < 2; i++)
+        await characters.create(projectId: project.id),
+    ];
+    for (final (i, line) in lines.indexed) {
+      await segments.create(
+        projectId: project.id,
+        characterId: cast[i % 2].id,
+        content: line,
+      );
+    }
+    return project.id;
+  }
+
+  var jobs = 0;
+  Future<void> render(int id, {RenderControl? control}) async {
+    final script = (await audios.readScript(id, VoicePack.standard))!;
+    await LessonRenderer(
+      sentences: SentenceAudio(
+        engine: engine,
+        openCache: () async => cache,
+        modelVersion: (pack) => versions[pack],
+      ),
+      audios: audios,
+      store: store,
+    ).render(
+      script,
+      control: control ?? RenderControl('test-${jobs++}'),
+      onProgress: progress.add,
+    );
+  }
+
+  Future<(Uint8List, Timeline)> result(int id) async {
+    final directory = (await audios.find(id))!.directory;
+    return (
+      File(store.wavPath(directory)).readAsBytesSync(),
+      (await store.readTimeline(directory))!,
+    );
+  }
+
+  test('WAV 16-bit 24 kHz mono khớp từng mẫu với timeline: đủ câu, đúng thứ '
+      'tự, khoảng lặng đúng chỗ, chữ gốc', () async {
+    final id = await dialogue(['Room 5 is free. Great!', 'Thanks.']);
+    engine.unknownWords['Thanks.'] = ['Thanks'];
+    await render(id);
+    final (wav, timeline) = await result(id);
+
+    // Bản đọc dài 18 và 6 ký tự, rồi 7.
+    expect(engine.read, ['Room five is free.', 'Great!', 'Thanks.']);
+    expect(
+      [
+        for (final s in timeline.sentences)
+          (s.text, s.startSample, s.endSample, s.unknownWords.join()),
+      ],
+      [
+        ('Room 5 is free.', 0, 18, ''),
+        ('Great!', 18 + _sentencePause, 24 + _sentencePause, ''),
+        (
+          'Thanks.',
+          24 + _sentencePause + _turnPause,
+          31 + _sentencePause + _turnPause,
+          'Thanks',
+        ),
+      ],
+    );
+    final count = 31 + _sentencePause + _turnPause;
+    expect(timeline.sampleCount, count);
+    expect(
+      [for (final s in timeline.sentences) s.segmentId],
+      [
+        for (final (i, s) in (await segments.getByProject(id)).indexed)
+          for (var n = 0; n < 2 - i; n++) s.id,
+      ],
+    );
+
+    final bytes = ByteData.sublistView(wav);
+    expect(wav, hasLength(44 + count * 2));
+    expect(String.fromCharCodes(wav, 0, 4), 'RIFF');
+    expect(bytes.getUint32(4, Endian.little), wav.length - 8);
+    expect(bytes.getUint16(20, Endian.little), 1); // PCM
+    expect(bytes.getUint16(22, Endian.little), 1); // mono
+    expect(bytes.getUint32(24, Endian.little), 24000);
+    expect(bytes.getUint16(34, Endian.little), 16);
+    expect(bytes.getUint32(40, Endian.little), count * 2);
+    // Mẫu thứ i của mỗi câu là i/1000, còn lại là im lặng.
+    final expected = Int16List(count);
+    for (final s in timeline.sentences) {
+      for (var i = s.startSample; i < s.endSample; i++) {
+        expected[i] = ((i - s.startSample) / 1000 * 32767).round();
+      }
+    }
+    final actual = [
+      for (var i = 0; i < count; i++) bytes.getInt16(44 + i * 2, Endian.little),
+    ];
+    for (var i = 0; i < count; i++) {
+      if ((actual[i] - expected[i]).abs() > 1) {
+        fail('mẫu $i là ${actual[i]}, phải là ${expected[i]}');
+      }
+    }
+    expect(
+      (await audios.find(id))!.durationMs,
+      timeline.duration.inMilliseconds,
+    );
+  });
+
+  test(
+    'câu chỉ có dấu câu: vẫn trong timeline, không đọc, không thêm lặng',
+    () async {
+      final id = await dialogue(['Hi.', '...', 'Bye.']);
+      await render(id);
+      final (_, timeline) = await result(id);
+      expect(engine.read, ['Hi.', 'Bye.']);
+      expect(
+        [for (final s in timeline.sentences) s.text],
+        ['Hi.', '...', 'Bye.'],
+      );
+      expect(
+        timeline.sentences[1].startSample,
+        timeline.sentences[1].endSample,
+      );
+      expect(timeline.sampleCount, 3 + _turnPause + 4);
+      expect(progress.last.total, 3);
+    },
+  );
+
+  test('bài không có chữ nào để đọc thì báo, không để lại tệp', () async {
+    for (final lines in [
+      <String>[],
+      ['...', '?!'],
+    ]) {
+      final id = await dialogue(lines);
+      await expectLater(
+        render(id),
+        throwsA(isA<RenderNothingToReadException>()),
+      );
+      expect(await audios.find(id), isNull);
+    }
+    expect(storedAudio(store), isEmpty);
+  });
+
+  test('tiến độ đi từ chuẩn hoá, qua từng câu, tới lưu', () async {
+    await render(await dialogue(['One. Two.', 'Three.', 'Four.']));
+    expect(progress.first.stage, RenderStage.preparing);
+    expect(
+      [
+        for (final p in progress)
+          if (p.stage == RenderStage.reading) (p.current, p.percent, p.text),
+      ],
+      [(1, 0, 'One.'), (2, 25, 'Two.'), (3, 50, 'Three.'), (4, 75, 'Four.')],
+    );
+    expect(progress.last.stage, RenderStage.saving);
+    expect((progress.last.current, progress.last.percent), (4, 100));
+  });
+
+  test('huỷ giữa chừng: câu đã đọc còn trong cache, lần sau chỉ đọc câu thiếu, '
+      'kể cả câu đang đọc dở', () async {
+    final id = await dialogue(['One.', 'Two.', 'Three.', 'Four.']);
+    engine.hold.add('Three.');
+    final control = RenderControl('cancel');
+    final job = expectLater(
+      render(id, control: control),
+      throwsA(isA<RenderCancelledException>()),
+    );
+    await until(() => engine.isReading('Three.'));
+    control.cancel();
+    await job; // Không đợi câu đang đọc.
+    expect(await audios.find(id), isNull);
+    expect(storedAudio(store), isEmpty);
+    engine.release('Three.');
+    await until(() => cache.entries.length == 3);
+
+    engine.read.clear();
+    await render(id);
+    expect(engine.read, ['Four.']);
+    final (_, timeline) = await result(id);
+    expect(timeline.sentences, hasLength(4));
+  });
+
+  test('câu lỗi thử lại đúng một lần', () async {
+    final id = await dialogue(['One.', 'Two.']);
+    engine.errors['Two.'] = [const TtsFailedException('hỏng')];
+    await render(id);
+    expect(engine.read, ['One.', 'Two.', 'Two.']);
+    expect((await result(id)).$2.sentences, hasLength(2));
+  });
+
+  test(
+    'vẫn lỗi thì dừng, báo số câu, lượt và nội dung; bản cũ còn nguyên',
+    () async {
+      final id = await dialogue(['One. Two.', 'Room 5.', 'Four.']);
+      await render(id);
+      final before = await audios.find(id);
+      final (wav, _) = await result(id);
+      cache.entries.clear();
+      engine.read.clear();
+      engine.errors['Room five.'] = [
+        const TtsFailedException('hỏng'),
+        const TtsFailedException('hỏng'),
+      ];
+      await expectLater(
+        render(id),
+        throwsA(
+          isA<RenderSentenceException>()
+              .having((e) => e.number, 'number', 3)
+              .having((e) => e.turn, 'turn', 2)
+              .having((e) => e.text, 'text', 'Room 5.')
+              // Lỗi có thể vào log.
+              .having((e) => '$e', 'toString', isNot(contains('Room'))),
+        ),
+      );
+      expect(engine.read, ['One.', 'Two.', 'Room five.', 'Room five.']);
+      expect(await audios.find(id), before);
+      expect((await result(id)).$1, wav);
+      expect(storedAudio(store), [before!.directory]);
+    },
+  );
+
+  test(
+    'tạo lại: đúng một bản trên máy; dọn cả bản dở của lần app bị tắt',
+    () async {
+      final id = await dialogue(['One.']);
+      await render(id);
+      final old = (await audios.find(id))!.directory;
+      Directory('${store.root.path}/9-1.tmp').createSync();
+      await segments.setContent(
+        (await segments.getByProject(id)).single.id,
+        'Two.',
+      );
+      await render(id);
+      final now = (await audios.find(id))!.directory;
+      expect(now, isNot(old));
+      expect(storedAudio(store), [now]);
+    },
+  );
+
+  test('xoá bài giữa chừng: dừng, không để lại tệp', () async {
+    final id = await dialogue(['One.', 'Two.']);
+    engine.hold.add('One.');
+    final job = expectLater(
+      render(id),
+      throwsA(isA<RenderCancelledException>()),
+    );
+    await until(() => engine.isReading('One.'));
+    await ProjectRepository(db).delete(id);
+    engine.release('One.');
+    await job;
+    expect(engine.read, ['One.']);
+    expect(storedAudio(store), isEmpty);
+  });
+
+  test('xoá gói giọng giữa chừng: báo không có giọng', () async {
+    final id = await dialogue(['One.', 'Two.']);
+    engine.hold.add('One.');
+    // Engine bỏ câu đang chờ khi gói bị xoá.
+    engine.errors['One.'] = [const TtsCancelledException()];
+    final job = expectLater(render(id), throwsA(isA<RenderNoVoiceException>()));
+    await until(() => engine.isReading('One.'));
+    versions.clear();
+    engine.release('One.');
+    await job;
+    expect(storedAudio(store), isEmpty);
+  });
+
+  test('không ghi được tệp thì báo không lưu được', () async {
+    final id = await dialogue(['One.']);
+    File(store.root.path).createSync(recursive: true);
+    await expectLater(render(id), throwsA(isA<RenderNotSavedException>()));
+  });
+
+  test('tạm dừng thì không đọc câu kế tiếp cho đến khi chạy tiếp', () async {
+    final id = await dialogue(['One.', 'Two.']);
+    engine.hold.add('One.');
+    final control = RenderControl('pause');
+    final job = render(id, control: control);
+    await until(() => engine.isReading('One.'));
+    control.pause();
+    engine.release('One.');
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(engine.read, ['One.']);
+    control.resume();
+    await job;
+    expect(engine.read, ['One.', 'Two.']);
+
+    // Huỷ được cả khi đang tạm dừng.
+    final paused = RenderControl('pause-cancel')..pause();
+    final cancelled = expectLater(
+      render(id, control: paused),
+      throwsA(isA<RenderCancelledException>()),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    paused.cancel();
+    await cancelled;
+  });
+
+  test(
+    'ước tính chỉ theo câu model phải đọc, câu lấy từ cache không làm lệch',
+    () async {
+      final id = await dialogue(['One.', 'Two.', 'Three.', 'Four.', 'Five.']);
+      await render(id);
+      // Hai câu đầu còn trong cache, ba câu sau phải đọc.
+      final kept = cache.entries.entries.take(2).toList();
+      cache.entries
+        ..clear()
+        ..addEntries(kept);
+      progress.clear();
+      engine.hold.addAll(['Three.', 'Four.', 'Five.']);
+      final job = render(id);
+      for (final text in ['Three.', 'Four.', 'Five.']) {
+        await until(() => engine.isReading(text));
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+        engine.release(text);
+      }
+      await job;
+      final left = [
+        for (final p in progress)
+          if (p.stage == RenderStage.reading) p.remaining,
+      ];
+      expect(left.take(3), [null, null, null]);
+      // Sau "Three." (6 ký tự) còn 10 ký tự: khoảng 100 ms.
+      expect(left[3]!.inMilliseconds, inInclusiveRange(90, 400));
+      expect(left[4]!, lessThan(left[3]!));
+
+      // Cả bài đã có trong cache.
+      progress.clear();
+      await render(id);
+      expect(progress[1].remaining, Duration.zero);
+    },
+  );
+}

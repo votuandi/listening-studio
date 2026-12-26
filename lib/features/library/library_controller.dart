@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/models/voice_pack_status.dart';
 import '../../data/providers.dart';
 import '../../domain/project.dart';
 import '../../domain/project_summary.dart';
@@ -10,7 +11,9 @@ import '../../domain/vietnamese_text.dart';
 /// Mọi bài, mới sửa nằm trước. Lỗi thì màn hình có nút thử lại.
 final projectSummariesProvider =
     StreamProvider.autoDispose<List<ProjectSummary>>(
-      (ref) => ref.watch(projectRepositoryProvider).watchAll(),
+      (ref) => ref
+          .watch(projectRepositoryProvider)
+          .watchAll(activeModelId: ref.watch(activeVoicePackProvider)?.modelId),
       retry: (_, _) => null,
     );
 

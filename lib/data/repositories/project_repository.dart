@@ -68,7 +68,9 @@ class ProjectRepository {
   )..where((p) => p.id.equals(id))).getSingleOrNull();
 
   /// Mới sửa nằm trước. Thời gian lưu tới giây nên bài cùng giây xếp theo id.
-  Stream<List<ProjectSummary>> watchAll() {
+  /// [activeModelId] là model đang dùng để đọc: bài tạo bằng model khác thì cần
+  /// tạo lại. Null khi máy không có gói nào, lúc đó bài đã tạo vẫn dùng được.
+  Stream<List<ProjectSummary>> watchAll({String? activeModelId}) {
     final projects = _db.projects;
     final segments = _db.segments;
     final characters = _db.characters;
@@ -82,15 +84,12 @@ class ProjectRepository {
         ..addColumns([countAll()])
         ..where(characters.projectId.equalsExp(projects.id)),
     );
-    final isStale = existsQuery(
-      _db.selectOnly(segments)
-        ..addColumns([segments.id])
-        ..where(
-          segments.projectId.equalsExp(projects.id) & segments.audioStale,
-        ),
-    );
+    final audios = _db.projectAudios;
     final query =
-        _db.select(projects).addColumns([text, characterCount, isStale])
+        _db.select(projects).join([
+            leftOuterJoin(audios, audios.projectId.equalsExp(projects.id)),
+          ])
+          ..addColumns([text, characterCount])
           ..orderBy([
             OrderingTerm.desc(projects.updatedAt),
             OrderingTerm.desc(projects.id),
@@ -101,9 +100,14 @@ class ProjectRepository {
             project: row.readTable(projects),
             characterCount: row.read(characterCount)!,
             wordCount: countWords(row.read(text) ?? ''),
-            audioStatus: row.read(isStale)!
-                ? AudioStatus.stale
-                : AudioStatus.notCreated,
+            audioStatus: switch (row.readTableOrNull(audios)) {
+              null => AudioStatus.notCreated,
+              final audio => audioStatusOf(
+                isStale: audio.isStale,
+                modelId: audio.modelId,
+                activeModelId: activeModelId,
+              ),
+            },
           ),
         )
         .watch();
@@ -145,6 +149,12 @@ class ProjectRepository {
   Future<void> delete(int id) =>
       (_db.delete(_db.projects)..where((p) => p.id.equals(id))).go();
 }
+
+/// Bài nghe đã tạo không còn khớp với bài. Gọi trong cùng transaction với mọi
+/// thay đổi làm khác điều sẽ nghe: chữ, thứ tự, người nói, giọng đọc.
+Future<void> markAudioStale(AppDatabase db, int projectId) =>
+    (db.update(db.projectAudios)..where((a) => a.projectId.equals(projectId)))
+        .write(const ProjectAudiosCompanion(isStale: Value(true)));
 
 /// Đặt lại thời gian sửa của bài khi nhân vật hoặc lượt thoại của nó đổi. Trả
 /// về false khi bài không còn.

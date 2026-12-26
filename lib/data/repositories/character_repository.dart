@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
 
+import '../../core/tts/voice_assignment.dart';
 import '../../domain/character.dart';
+import '../../domain/voice_pack.dart';
 import '../database.dart';
 import 'project_repository.dart';
 
@@ -97,7 +99,11 @@ class CharacterRepository {
       _db.transaction(() async {
         final character = await _findById(id);
         if (character == null) return;
+        if (await countTurns(id) > 0) {
+          await markAudioStale(_db, character.projectId);
+        }
         final all = await getByProject(character.projectId);
+        await _markChangedVoices(character, all);
         if (all.length <= minCharacters) {
           throw const CharacterException(CharacterProblem.tooFew);
         }
@@ -105,9 +111,14 @@ class CharacterRepository {
           if (moveTurnsTo == id || !all.any((c) => c.id == moveTurnsTo)) {
             throw ArgumentError.value(moveTurnsTo, 'moveTurnsTo');
           }
-          await (_db.update(_db.segments)
-                ..where((s) => s.characterId.equals(id)))
-              .write(SegmentsCompanion(characterId: Value(moveTurnsTo)));
+          await (_db.update(
+            _db.segments,
+          )..where((s) => s.characterId.equals(id))).write(
+            SegmentsCompanion(
+              characterId: Value(moveTurnsTo),
+              audioStale: const Value(true),
+            ),
+          );
         } else if (deleteTurns) {
           await (_db.delete(
             _db.segments,
@@ -116,6 +127,33 @@ class CharacterRepository {
         await (_db.delete(_db.characters)..where((c) => c.id.equals(id))).go();
         await touchProject(_db, character.projectId, _clock());
       });
+
+  /// Bỏ [removed] khỏi [all] có thể làm người khác, đang được quy đổi từ gói
+  /// khác, đọc bằng giọng khác. So theo gói đã tạo bài.
+  Future<void> _markChangedVoices(
+    Character removed,
+    List<Character> all,
+  ) async {
+    final projectId = removed.projectId;
+    final audio = await (_db.select(
+      _db.projectAudios,
+    )..where((a) => a.projectId.equals(projectId))).getSingleOrNull();
+    final pack = VoicePack.values
+        .where((pack) => pack.modelId == audio?.modelId)
+        .firstOrNull;
+    if (pack == null) return;
+    final cast = {for (final c in all) c.id: c.voiceId};
+    final before = spokenVoices(cast, pack);
+    final after = spokenVoices({...cast}..remove(removed.id), pack);
+    final changed = [
+      for (final MapEntry(key: id, value: voice) in after.entries)
+        if (before[id] != voice && await countTurns(id) > 0) id,
+    ];
+    if (changed.isEmpty) return;
+    await markAudioStale(_db, projectId);
+    await (_db.update(_db.segments)..where((s) => s.characterId.isIn(changed)))
+        .write(const SegmentsCompanion(audioStale: Value(true)));
+  }
 
   /// Chuẩn bị nhân vật để đưa hội thoại từ file vào bài: mỗi tên trong [names]
   /// có một nhân vật, trả về id theo [characterNameKey]. Người trùng tên giữ

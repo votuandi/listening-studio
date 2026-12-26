@@ -1783,12 +1783,6 @@ abstract class AppLocalizations {
   /// **'Hãy nhập nội dung trước khi tạo âm thanh'**
   String get editorCreateEmpty;
 
-  /// Tạm thời, bỏ khi tạo được bài nghe (US-23)
-  ///
-  /// In vi, this message translates to:
-  /// **'Bản này chưa tạo được âm thanh'**
-  String get editorCreateUnavailable;
-
   /// Mục trong menu ⋮ và tiêu đề màn xem các câu đã tách
   ///
   /// In vi, this message translates to:
@@ -2316,12 +2310,6 @@ abstract class AppLocalizations {
   /// **'Đổi giọng của {name}'**
   String castVoicesChange(String name);
 
-  /// Dòng phụ khi giọng đã đổi và chưa tạo lại âm thanh
-  ///
-  /// In vi, this message translates to:
-  /// **'Đã đổi giọng'**
-  String get castVoicesChanged;
-
   /// Giọng đã gán khi gói đang dùng phải đọc bằng giọng khác
   ///
   /// In vi, this message translates to:
@@ -2375,6 +2363,270 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Đang dùng cho {name}'**
   String voicePickerTaken(String name);
+
+  /// Tiêu đề màn tiến trình
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tạo bài nghe'**
+  String get renderTitle;
+
+  /// Tên bài và vùng giọng dưới tiêu đề màn tiến trình
+  ///
+  /// In vi, this message translates to:
+  /// **'{title} · {accent}'**
+  String renderSubtitle(String title, String accent);
+
+  /// Câu đang xử lý trong tổng số câu
+  ///
+  /// In vi, this message translates to:
+  /// **'Câu {current}/{total}'**
+  String renderSentenceCount(int current, int total);
+
+  /// Trình đọc màn hình đọc vòng tiến độ
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tạo {percent} phần trăm'**
+  String renderPercentLabel(int percent);
+
+  /// Chưa đọc xong câu nào nên chưa ước tính được
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang ước tính thời gian còn lại'**
+  String get renderEstimating;
+
+  /// Thời gian còn lại, từ 1 phút trở lên
+  ///
+  /// In vi, this message translates to:
+  /// **'Còn khoảng {minutes} phút'**
+  String renderMinutesLeft(int minutes);
+
+  /// Thời gian còn lại dưới 1 phút
+  ///
+  /// In vi, this message translates to:
+  /// **'Còn chưa đến 1 phút'**
+  String get renderLessThanMinuteLeft;
+
+  /// Người nói của câu đang xử lý
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang đọc · {name}'**
+  String renderReading(String name);
+
+  /// Bước 1 của việc tạo bài
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuẩn hoá văn bản'**
+  String get renderStagePreparing;
+
+  /// Bước 2 của việc tạo bài
+  ///
+  /// In vi, this message translates to:
+  /// **'Sinh giọng đọc từng câu'**
+  String get renderStageReading;
+
+  /// Bước 3 của việc tạo bài
+  ///
+  /// In vi, this message translates to:
+  /// **'Ghép các câu và lưu bài'**
+  String get renderStageSaving;
+
+  /// Trình đọc màn hình đọc một bước đã xong
+  ///
+  /// In vi, this message translates to:
+  /// **'{stage}, đã xong'**
+  String renderStageDone(String stage);
+
+  /// Gợi ý ở màn tiến trình trên Android
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn có thể khoá màn hình. App vẫn tạo tiếp và báo khi xong.'**
+  String get renderBackgroundHint;
+
+  /// Gợi ý ở màn tiến trình trên iOS
+  ///
+  /// In vi, this message translates to:
+  /// **'Rời app quá 30 giây thì việc tạo tạm dừng, mở lại app sẽ chạy tiếp.'**
+  String get renderBackgroundHintIos;
+
+  /// Bài nằm trong hàng đợi
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang chờ tới lượt'**
+  String get renderWaitingTitle;
+
+  /// Giải thích hàng đợi
+  ///
+  /// In vi, this message translates to:
+  /// **'Bài khác đang được tạo. Bài này sẽ tự bắt đầu ngay sau đó.'**
+  String get renderWaitingMessage;
+
+  /// Nút dừng ở màn tiến trình
+  ///
+  /// In vi, this message translates to:
+  /// **'Dừng tạo'**
+  String get renderStop;
+
+  /// Tiêu đề hộp thoại dừng
+  ///
+  /// In vi, this message translates to:
+  /// **'Dừng tạo bài nghe?'**
+  String get renderStopTitle;
+
+  /// Nội dung hộp thoại dừng
+  ///
+  /// In vi, this message translates to:
+  /// **'Phần đã tạo ({done}/{total} câu) được giữ lại. Lần sau chỉ tạo tiếp phần còn thiếu.'**
+  String renderStopMessage(int done, int total);
+
+  /// Nút xác nhận dừng
+  ///
+  /// In vi, this message translates to:
+  /// **'Dừng'**
+  String get renderStopConfirm;
+
+  /// Nút đóng hộp thoại dừng
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếp tục tạo'**
+  String get renderStopCancel;
+
+  /// Tiêu đề khi tạo hỏng
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa tạo được bài nghe'**
+  String get renderFailedTitle;
+
+  /// Câu hỏng trong đoạn văn
+  ///
+  /// In vi, this message translates to:
+  /// **'Câu {number} (đoạn {paragraph}) không đọc được, đã thử lại một lần.'**
+  String renderFailedPassageSentence(int number, int paragraph);
+
+  /// Câu hỏng trong hội thoại
+  ///
+  /// In vi, this message translates to:
+  /// **'Câu {number} (lượt {turn}) không đọc được, đã thử lại một lần.'**
+  String renderFailedTurnSentence(int number, int turn);
+
+  /// Nội dung một câu của bài
+  ///
+  /// In vi, this message translates to:
+  /// **'“{text}”'**
+  String renderQuote(String text);
+
+  /// Tạo hỏng vì không có giọng
+  ///
+  /// In vi, this message translates to:
+  /// **'Gói giọng đọc chưa có trên máy hoặc vừa bị xoá. Hãy chọn gói giọng rồi tạo lại.'**
+  String get renderFailedNoVoice;
+
+  /// Tạo hỏng vì hết dung lượng
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy không đủ chỗ để lưu bài nghe. Hãy dọn bớt rồi thử lại, bài nghe cũ vẫn còn.'**
+  String get renderFailedSpace;
+
+  /// Tạo hỏng vì không ghi được
+  ///
+  /// In vi, this message translates to:
+  /// **'Không lưu được bài nghe. Hãy thử lại, bài nghe cũ vẫn còn.'**
+  String get renderFailedSave;
+
+  /// Nút rời màn tiến trình khi tạo hỏng
+  ///
+  /// In vi, this message translates to:
+  /// **'Quay lại sửa bài'**
+  String get renderBackToEditor;
+
+  /// Thông báo của hệ thống khi đang tạo
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tạo: {title} – {percent}%'**
+  String renderNotification(String title, int percent);
+
+  /// Báo tạo xong khi giáo viên không ở màn tiến trình
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tạo xong: {title}'**
+  String renderDoneNotice(String title);
+
+  /// Báo tạo hỏng khi giáo viên không ở màn tiến trình
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa tạo được: {title}'**
+  String renderFailedNotice(String title);
+
+  /// Nút trong thông báo tạo xong
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở'**
+  String get renderOpen;
+
+  /// Nút trong thông báo tạo hỏng
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem'**
+  String get renderView;
+
+  /// Tiêu đề màn nghe bài đã tạo
+  ///
+  /// In vi, this message translates to:
+  /// **'Bài nghe'**
+  String get playerTitle;
+
+  /// Thời lượng thật của bài
+  ///
+  /// In vi, this message translates to:
+  /// **'Dài {duration}'**
+  String playerDuration(String duration);
+
+  /// Nút phát
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghe bài'**
+  String get playerPlay;
+
+  /// Nút tạm dừng
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạm dừng'**
+  String get playerPause;
+
+  /// Lỗi khi phát
+  ///
+  /// In vi, this message translates to:
+  /// **'Không phát được bài nghe, thử lại'**
+  String get playerFailed;
+
+  /// Mở màn nghe khi chưa tạo hoặc mất tệp
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có bài nghe'**
+  String get playerMissingTitle;
+
+  /// Hướng dẫn khi chưa có bài nghe
+  ///
+  /// In vi, this message translates to:
+  /// **'Hãy quay lại màn soạn và bấm Tạo âm thanh.'**
+  String get playerMissingMessage;
+
+  /// Đứng trước danh sách câu có từ đọc đoán
+  ///
+  /// In vi, this message translates to:
+  /// **'Từ lạ, hãy nghe lại:'**
+  String get playerUnknownWords;
+
+  /// Từ lạ của một câu
+  ///
+  /// In vi, this message translates to:
+  /// **'Câu {number}: {words}'**
+  String playerUnknownSentence(int number, String words);
+
+  /// Mẫu nút viền đỏ ở trang dev
+  ///
+  /// In vi, this message translates to:
+  /// **'Dừng'**
+  String get devVariantDangerOutline;
 }
 
 class _AppLocalizationsDelegate

@@ -2427,6 +2427,425 @@ class TurnDraftsCompanion extends UpdateCompanion<TurnDraftRow> {
   }
 }
 
+class $ProjectAudiosTable extends ProjectAudios
+    with TableInfo<$ProjectAudiosTable, ProjectAudioRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProjectAudiosTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _projectIdMeta = const VerificationMeta(
+    'projectId',
+  );
+  @override
+  late final GeneratedColumn<int> projectId = GeneratedColumn<int>(
+    'project_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES projects (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _directoryMeta = const VerificationMeta(
+    'directory',
+  );
+  @override
+  late final GeneratedColumn<String> directory = GeneratedColumn<String>(
+    'directory',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _durationMsMeta = const VerificationMeta(
+    'durationMs',
+  );
+  @override
+  late final GeneratedColumn<int> durationMs = GeneratedColumn<int>(
+    'duration_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _modelIdMeta = const VerificationMeta(
+    'modelId',
+  );
+  @override
+  late final GeneratedColumn<String> modelId = GeneratedColumn<String>(
+    'model_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isStaleMeta = const VerificationMeta(
+    'isStale',
+  );
+  @override
+  late final GeneratedColumn<bool> isStale = GeneratedColumn<bool>(
+    'is_stale',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_stale" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    projectId,
+    directory,
+    durationMs,
+    modelId,
+    isStale,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'project_audios';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ProjectAudioRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('project_id')) {
+      context.handle(
+        _projectIdMeta,
+        projectId.isAcceptableOrUnknown(data['project_id']!, _projectIdMeta),
+      );
+    }
+    if (data.containsKey('directory')) {
+      context.handle(
+        _directoryMeta,
+        directory.isAcceptableOrUnknown(data['directory']!, _directoryMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_directoryMeta);
+    }
+    if (data.containsKey('duration_ms')) {
+      context.handle(
+        _durationMsMeta,
+        durationMs.isAcceptableOrUnknown(data['duration_ms']!, _durationMsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_durationMsMeta);
+    }
+    if (data.containsKey('model_id')) {
+      context.handle(
+        _modelIdMeta,
+        modelId.isAcceptableOrUnknown(data['model_id']!, _modelIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_modelIdMeta);
+    }
+    if (data.containsKey('is_stale')) {
+      context.handle(
+        _isStaleMeta,
+        isStale.isAcceptableOrUnknown(data['is_stale']!, _isStaleMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {projectId};
+  @override
+  ProjectAudioRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ProjectAudioRow(
+      projectId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}project_id'],
+      )!,
+      directory: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}directory'],
+      )!,
+      durationMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duration_ms'],
+      )!,
+      modelId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}model_id'],
+      )!,
+      isStale: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_stale'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ProjectAudiosTable createAlias(String alias) {
+    return $ProjectAudiosTable(attachedDatabase, alias);
+  }
+}
+
+class ProjectAudioRow extends DataClass implements Insertable<ProjectAudioRow> {
+  final int projectId;
+
+  /// Tên thư mục chứa WAV và `timeline.json`, xem `ProjectAudioStore`.
+  final String directory;
+  final int durationMs;
+
+  /// Model đã đọc bài này.
+  final String modelId;
+
+  /// Bài đã đổi sau khi tạo.
+  final bool isStale;
+  final DateTime createdAt;
+  const ProjectAudioRow({
+    required this.projectId,
+    required this.directory,
+    required this.durationMs,
+    required this.modelId,
+    required this.isStale,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['project_id'] = Variable<int>(projectId);
+    map['directory'] = Variable<String>(directory);
+    map['duration_ms'] = Variable<int>(durationMs);
+    map['model_id'] = Variable<String>(modelId);
+    map['is_stale'] = Variable<bool>(isStale);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  ProjectAudiosCompanion toCompanion(bool nullToAbsent) {
+    return ProjectAudiosCompanion(
+      projectId: Value(projectId),
+      directory: Value(directory),
+      durationMs: Value(durationMs),
+      modelId: Value(modelId),
+      isStale: Value(isStale),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory ProjectAudioRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ProjectAudioRow(
+      projectId: serializer.fromJson<int>(json['projectId']),
+      directory: serializer.fromJson<String>(json['directory']),
+      durationMs: serializer.fromJson<int>(json['durationMs']),
+      modelId: serializer.fromJson<String>(json['modelId']),
+      isStale: serializer.fromJson<bool>(json['isStale']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'projectId': serializer.toJson<int>(projectId),
+      'directory': serializer.toJson<String>(directory),
+      'durationMs': serializer.toJson<int>(durationMs),
+      'modelId': serializer.toJson<String>(modelId),
+      'isStale': serializer.toJson<bool>(isStale),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  ProjectAudioRow copyWith({
+    int? projectId,
+    String? directory,
+    int? durationMs,
+    String? modelId,
+    bool? isStale,
+    DateTime? createdAt,
+  }) => ProjectAudioRow(
+    projectId: projectId ?? this.projectId,
+    directory: directory ?? this.directory,
+    durationMs: durationMs ?? this.durationMs,
+    modelId: modelId ?? this.modelId,
+    isStale: isStale ?? this.isStale,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  ProjectAudioRow copyWithCompanion(ProjectAudiosCompanion data) {
+    return ProjectAudioRow(
+      projectId: data.projectId.present ? data.projectId.value : this.projectId,
+      directory: data.directory.present ? data.directory.value : this.directory,
+      durationMs: data.durationMs.present
+          ? data.durationMs.value
+          : this.durationMs,
+      modelId: data.modelId.present ? data.modelId.value : this.modelId,
+      isStale: data.isStale.present ? data.isStale.value : this.isStale,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProjectAudioRow(')
+          ..write('projectId: $projectId, ')
+          ..write('directory: $directory, ')
+          ..write('durationMs: $durationMs, ')
+          ..write('modelId: $modelId, ')
+          ..write('isStale: $isStale, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    projectId,
+    directory,
+    durationMs,
+    modelId,
+    isStale,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ProjectAudioRow &&
+          other.projectId == this.projectId &&
+          other.directory == this.directory &&
+          other.durationMs == this.durationMs &&
+          other.modelId == this.modelId &&
+          other.isStale == this.isStale &&
+          other.createdAt == this.createdAt);
+}
+
+class ProjectAudiosCompanion extends UpdateCompanion<ProjectAudioRow> {
+  final Value<int> projectId;
+  final Value<String> directory;
+  final Value<int> durationMs;
+  final Value<String> modelId;
+  final Value<bool> isStale;
+  final Value<DateTime> createdAt;
+  const ProjectAudiosCompanion({
+    this.projectId = const Value.absent(),
+    this.directory = const Value.absent(),
+    this.durationMs = const Value.absent(),
+    this.modelId = const Value.absent(),
+    this.isStale = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  ProjectAudiosCompanion.insert({
+    this.projectId = const Value.absent(),
+    required String directory,
+    required int durationMs,
+    required String modelId,
+    this.isStale = const Value.absent(),
+    required DateTime createdAt,
+  }) : directory = Value(directory),
+       durationMs = Value(durationMs),
+       modelId = Value(modelId),
+       createdAt = Value(createdAt);
+  static Insertable<ProjectAudioRow> custom({
+    Expression<int>? projectId,
+    Expression<String>? directory,
+    Expression<int>? durationMs,
+    Expression<String>? modelId,
+    Expression<bool>? isStale,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (projectId != null) 'project_id': projectId,
+      if (directory != null) 'directory': directory,
+      if (durationMs != null) 'duration_ms': durationMs,
+      if (modelId != null) 'model_id': modelId,
+      if (isStale != null) 'is_stale': isStale,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  ProjectAudiosCompanion copyWith({
+    Value<int>? projectId,
+    Value<String>? directory,
+    Value<int>? durationMs,
+    Value<String>? modelId,
+    Value<bool>? isStale,
+    Value<DateTime>? createdAt,
+  }) {
+    return ProjectAudiosCompanion(
+      projectId: projectId ?? this.projectId,
+      directory: directory ?? this.directory,
+      durationMs: durationMs ?? this.durationMs,
+      modelId: modelId ?? this.modelId,
+      isStale: isStale ?? this.isStale,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (projectId.present) {
+      map['project_id'] = Variable<int>(projectId.value);
+    }
+    if (directory.present) {
+      map['directory'] = Variable<String>(directory.value);
+    }
+    if (durationMs.present) {
+      map['duration_ms'] = Variable<int>(durationMs.value);
+    }
+    if (modelId.present) {
+      map['model_id'] = Variable<String>(modelId.value);
+    }
+    if (isStale.present) {
+      map['is_stale'] = Variable<bool>(isStale.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProjectAudiosCompanion(')
+          ..write('projectId: $projectId, ')
+          ..write('directory: $directory, ')
+          ..write('durationMs: $durationMs, ')
+          ..write('modelId: $modelId, ')
+          ..write('isStale: $isStale, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2438,6 +2857,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $PronunciationsTable pronunciations = $PronunciationsTable(this);
   late final $FavoriteVoicesTable favoriteVoices = $FavoriteVoicesTable(this);
   late final $TurnDraftsTable turnDrafts = $TurnDraftsTable(this);
+  late final $ProjectAudiosTable projectAudios = $ProjectAudiosTable(this);
   late final Index charactersByProject = Index(
     'characters_by_project',
     'CREATE INDEX characters_by_project ON characters (project_id, "order")',
@@ -2467,6 +2887,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     pronunciations,
     favoriteVoices,
     turnDrafts,
+    projectAudios,
     charactersByProject,
     segmentsByProject,
     segmentsByCharacter,
@@ -2508,6 +2929,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('turn_drafts', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'projects',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('project_audios', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -2605,6 +3033,24 @@ final class $$ProjectsTableReferences
     ).filter((f) => f.projectId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_turnDraftsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$ProjectAudiosTable, List<ProjectAudioRow>>
+  _projectAudiosRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.projectAudios,
+    aliasName: 'projects__id__project_audios__project_id',
+  );
+
+  $$ProjectAudiosTableProcessedTableManager get projectAudiosRefs {
+    final manager = $$ProjectAudiosTableTableManager(
+      $_db,
+      $_db.projectAudios,
+    ).filter((f) => f.projectId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_projectAudiosRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -2753,6 +3199,31 @@ class $$ProjectsTableFilterComposer
           }) => $$TurnDraftsTableFilterComposer(
             $db: $db,
             $table: $db.turnDrafts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> projectAudiosRefs(
+    Expression<bool> Function($$ProjectAudiosTableFilterComposer f) f,
+  ) {
+    final $$ProjectAudiosTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.projectAudios,
+      getReferencedColumn: (t) => t.projectId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectAudiosTableFilterComposer(
+            $db: $db,
+            $table: $db.projectAudios,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -2947,6 +3418,31 @@ class $$ProjectsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> projectAudiosRefs<T extends Object>(
+    Expression<T> Function($$ProjectAudiosTableAnnotationComposer a) f,
+  ) {
+    final $$ProjectAudiosTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.projectAudios,
+      getReferencedColumn: (t) => t.projectId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectAudiosTableAnnotationComposer(
+            $db: $db,
+            $table: $db.projectAudios,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ProjectsTableTableManager
@@ -2967,6 +3463,7 @@ class $$ProjectsTableTableManager
             bool segmentsRefs,
             bool exportsRefs,
             bool turnDraftsRefs,
+            bool projectAudiosRefs,
           })
         > {
   $$ProjectsTableTableManager(_$AppDatabase db, $ProjectsTable table)
@@ -3034,6 +3531,7 @@ class $$ProjectsTableTableManager
                 segmentsRefs = false,
                 exportsRefs = false,
                 turnDraftsRefs = false,
+                projectAudiosRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -3042,6 +3540,7 @@ class $$ProjectsTableTableManager
                     if (segmentsRefs) db.segments,
                     if (exportsRefs) db.exports,
                     if (turnDraftsRefs) db.turnDrafts,
+                    if (projectAudiosRefs) db.projectAudios,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -3126,6 +3625,26 @@ class $$ProjectsTableTableManager
                           referencedColumn: 'project_id',
                           typedResults: items,
                         ),
+                      if (projectAudiosRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Project,
+                          $ProjectsTable,
+                          ProjectAudioRow,
+                          $ProjectAudiosTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ProjectsTableReferences
+                              ._projectAudiosRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ProjectsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).projectAudiosRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'project_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -3151,6 +3670,7 @@ typedef $$ProjectsTableProcessedTableManager =
         bool segmentsRefs,
         bool exportsRefs,
         bool turnDraftsRefs,
+        bool projectAudiosRefs,
       })
     >;
 typedef $$CharactersTableCreateCompanionBuilder = CharactersCompanion Function({
@@ -5300,6 +5820,341 @@ typedef $$TurnDraftsTableProcessedTableManager =
       TurnDraftRow,
       PrefetchHooks Function({bool projectId, bool characterId})
     >;
+typedef $$ProjectAudiosTableCreateCompanionBuilder =
+    ProjectAudiosCompanion Function({
+      Value<int> projectId,
+      required String directory,
+      required int durationMs,
+      required String modelId,
+      Value<bool> isStale,
+      required DateTime createdAt,
+    });
+typedef $$ProjectAudiosTableUpdateCompanionBuilder =
+    ProjectAudiosCompanion Function({
+      Value<int> projectId,
+      Value<String> directory,
+      Value<int> durationMs,
+      Value<String> modelId,
+      Value<bool> isStale,
+      Value<DateTime> createdAt,
+    });
+
+final class $$ProjectAudiosTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $ProjectAudiosTable, ProjectAudioRow> {
+  $$ProjectAudiosTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ProjectsTable _projectIdTable(_$AppDatabase db) =>
+      db.projects.createAlias('project_audios__project_id__projects__id');
+
+  $$ProjectsTableProcessedTableManager get projectId {
+    final $_column = $_itemColumn<int>('project_id')!;
+
+    final manager = $$ProjectsTableTableManager(
+      $_db,
+      $_db.projects,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_projectIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ProjectAudiosTableFilterComposer
+    extends Composer<_$AppDatabase, $ProjectAudiosTable> {
+  $$ProjectAudiosTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get directory => $composableBuilder(
+    column: $table.directory,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get modelId => $composableBuilder(
+    column: $table.modelId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isStale => $composableBuilder(
+    column: $table.isStale,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ProjectsTableFilterComposer get projectId {
+    final $$ProjectsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.projectId,
+      referencedTable: $db.projects,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectsTableFilterComposer(
+            $db: $db,
+            $table: $db.projects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProjectAudiosTableOrderingComposer
+    extends Composer<_$AppDatabase, $ProjectAudiosTable> {
+  $$ProjectAudiosTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get directory => $composableBuilder(
+    column: $table.directory,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get modelId => $composableBuilder(
+    column: $table.modelId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isStale => $composableBuilder(
+    column: $table.isStale,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ProjectsTableOrderingComposer get projectId {
+    final $$ProjectsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.projectId,
+      referencedTable: $db.projects,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectsTableOrderingComposer(
+            $db: $db,
+            $table: $db.projects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProjectAudiosTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ProjectAudiosTable> {
+  $$ProjectAudiosTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get directory =>
+      $composableBuilder(column: $table.directory, builder: (column) => column);
+
+  GeneratedColumn<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get modelId =>
+      $composableBuilder(column: $table.modelId, builder: (column) => column);
+
+  GeneratedColumn<bool> get isStale =>
+      $composableBuilder(column: $table.isStale, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$ProjectsTableAnnotationComposer get projectId {
+    final $$ProjectsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.projectId,
+      referencedTable: $db.projects,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.projects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProjectAudiosTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ProjectAudiosTable,
+          ProjectAudioRow,
+          $$ProjectAudiosTableFilterComposer,
+          $$ProjectAudiosTableOrderingComposer,
+          $$ProjectAudiosTableAnnotationComposer,
+          $$ProjectAudiosTableCreateCompanionBuilder,
+          $$ProjectAudiosTableUpdateCompanionBuilder,
+          (ProjectAudioRow, $$ProjectAudiosTableReferences),
+          ProjectAudioRow,
+          PrefetchHooks Function({bool projectId})
+        > {
+  $$ProjectAudiosTableTableManager(_$AppDatabase db, $ProjectAudiosTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ProjectAudiosTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ProjectAudiosTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ProjectAudiosTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> projectId = const Value.absent(),
+                Value<String> directory = const Value.absent(),
+                Value<int> durationMs = const Value.absent(),
+                Value<String> modelId = const Value.absent(),
+                Value<bool> isStale = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => ProjectAudiosCompanion(
+                projectId: projectId,
+                directory: directory,
+                durationMs: durationMs,
+                modelId: modelId,
+                isStale: isStale,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> projectId = const Value.absent(),
+                required String directory,
+                required int durationMs,
+                required String modelId,
+                Value<bool> isStale = const Value.absent(),
+                required DateTime createdAt,
+              }) => ProjectAudiosCompanion.insert(
+                projectId: projectId,
+                directory: directory,
+                durationMs: durationMs,
+                modelId: modelId,
+                isStale: isStale,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ProjectAudiosTable, ProjectAudioRow>(table),
+                  $$ProjectAudiosTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({projectId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (projectId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.projectId,
+                        referencedTable: $$ProjectAudiosTableReferences
+                            ._projectIdTable(db),
+                        referencedColumn: $$ProjectAudiosTableReferences
+                            ._projectIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ProjectAudiosTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ProjectAudiosTable,
+      ProjectAudioRow,
+      $$ProjectAudiosTableFilterComposer,
+      $$ProjectAudiosTableOrderingComposer,
+      $$ProjectAudiosTableAnnotationComposer,
+      $$ProjectAudiosTableCreateCompanionBuilder,
+      $$ProjectAudiosTableUpdateCompanionBuilder,
+      (ProjectAudioRow, $$ProjectAudiosTableReferences),
+      ProjectAudioRow,
+      PrefetchHooks Function({bool projectId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -5320,4 +6175,6 @@ class $AppDatabaseManager {
       $$FavoriteVoicesTableTableManager(_db, _db.favoriteVoices);
   $$TurnDraftsTableTableManager get turnDrafts =>
       $$TurnDraftsTableTableManager(_db, _db.turnDrafts);
+  $$ProjectAudiosTableTableManager get projectAudios =>
+      $$ProjectAudiosTableTableManager(_db, _db.projectAudios);
 }

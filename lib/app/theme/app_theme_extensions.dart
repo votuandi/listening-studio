@@ -255,6 +255,7 @@ class AppElevation extends ThemeExtension<AppElevation> {
     required this.buttonOrange,
     required this.buttonGreen,
     required this.buttonDanger,
+    required this.buttonDangerOutline,
     required this.buttonOutline,
     required this.buttonDisabled,
     required this.card,
@@ -267,6 +268,7 @@ class AppElevation extends ThemeExtension<AppElevation> {
         buttonOrange: _raised(p.orangeDark, p.orange, 0.30),
         buttonGreen: _raised(p.greenDark, p.green, 0.28),
         buttonDanger: _raised(p.dangerDark, p.danger, 0.25),
+        buttonDangerOutline: [_ledge(p.dangerSoft, 3)],
         buttonOutline: [_ledge(p.primaryBorder, 3)],
         buttonDisabled: [_ledge(p.disabledEdge, 3)],
         card: [
@@ -291,6 +293,7 @@ class AppElevation extends ThemeExtension<AppElevation> {
   final List<BoxShadow> buttonOrange;
   final List<BoxShadow> buttonGreen;
   final List<BoxShadow> buttonDanger;
+  final List<BoxShadow> buttonDangerOutline;
   final List<BoxShadow> buttonOutline;
   final List<BoxShadow> buttonDisabled;
   final List<BoxShadow> card;
@@ -324,6 +327,7 @@ class AppElevation extends ThemeExtension<AppElevation> {
       buttonOrange: mix(buttonOrange, other.buttonOrange),
       buttonGreen: mix(buttonGreen, other.buttonGreen),
       buttonDanger: mix(buttonDanger, other.buttonDanger),
+      buttonDangerOutline: mix(buttonDangerOutline, other.buttonDangerOutline),
       buttonOutline: mix(buttonOutline, other.buttonOutline),
       buttonDisabled: mix(buttonDisabled, other.buttonDisabled),
       card: mix(card, other.card),

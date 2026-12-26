@@ -29,6 +29,7 @@ import '../import/dialogue_template_controller.dart';
 import '../import/import_messages.dart';
 import '../import/import_preview_screen.dart';
 import '../library/library_labels.dart';
+import '../render/create_audio.dart';
 import '../voices/voice_preview.dart';
 import '../voices/voice_tile.dart';
 import 'autosave.dart';
@@ -129,6 +130,8 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
 
   @override
   void showPreviewMessage(String message) => showAppToast(context, message);
+
+  bool _hasAudio = false;
 
   /// Giọng đang đọc cho từng nhân vật.
   Map<int, TtsVoice> _voices = const {};
@@ -424,6 +427,7 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
     final theme = Theme.of(context);
     ref.watch(assignMissingVoicesProvider(_projectId));
     _voices = ref.watch(spokenVoicesProvider(_projectId)).value ?? const {};
+    _hasAudio = ref.watch(hasProjectAudioProvider(_projectId)).value ?? false;
     watchTextPreview([...?_turns?.map(_previewOf)]);
     final characters = ref.watch(projectCharactersProvider(_projectId));
     final hasError =
@@ -584,6 +588,7 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
           CreateAudioButton(
             isEmpty: turns.isEmpty,
             wordCount: _wordCount,
+            onCreate: () => createAudio(context, ref, _projectId, save: _flush),
             variant: AppButtonVariant.secondary,
             size: AppButtonSize.small,
           ),
@@ -614,6 +619,7 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
             index: i,
             speaker: speaker,
             alignRight: isOnRight(speaker, cast),
+            isStale: _hasAudio && turn.audioStale,
             bubbleKey: editing ? _editKey : null,
             preview: _previewOf(turn),
             onPlay: () => _play(turn),
@@ -706,6 +712,7 @@ class _Turn extends ConsumerWidget {
     required this.index,
     required this.speaker,
     required this.alignRight,
+    required this.isStale,
     required this.bubbleKey,
     required this.preview,
     required this.onPlay,
@@ -718,6 +725,7 @@ class _Turn extends ConsumerWidget {
   final int index;
   final Character speaker;
   final bool alignRight;
+  final bool isStale;
 
   /// Khác null khi lượt đang được sửa.
   final Key? bubbleKey;
@@ -760,7 +768,7 @@ class _Turn extends ConsumerWidget {
             minutesSeconds(duration < shortest ? shortest : duration),
           ),
           alignRight: alignRight,
-          isStale: turn.audioStale,
+          isStale: isStale,
           isPlaying: playback == VoicePlayback.playing,
           selected: bubbleKey != null,
           onTap: onEdit,

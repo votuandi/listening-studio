@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -9,6 +10,8 @@ import '../features/dev/tts_screen.dart';
 import '../features/editor/editor_screen.dart';
 import '../features/library/library_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
+import '../features/player/player_screen.dart';
+import '../features/render/render_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/voice_packs/manage_voice_packs_screen.dart';
 import '../features/voice_packs/voice_pack_screen.dart';
@@ -36,6 +39,12 @@ abstract final class AppRoutes {
   static String editor(int projectId, {bool isNew = false}) =>
       '/projects/$projectId${isNew ? '?$_newProject' : ''}';
   static const _newProject = 'new';
+
+  /// Màn tiến trình tạo bài nghe của một bài.
+  static String render(int projectId) => '/projects/$projectId/render';
+
+  /// Nghe bài đã tạo.
+  static String player(int projectId) => '/projects/$projectId/player';
 
   /// Bốn trang dưới chỉ có ở flavor dev.
   static const devComponents = '/dev/components';
@@ -102,17 +111,20 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
-      GoRoute(
-        path: '/projects/:id',
-        // Id hỏng thì về Thư viện như đường dẫn không tồn tại.
-        redirect: (context, state) =>
-            int.tryParse(state.pathParameters['id']!) == null
-            ? AppRoutes.library
-            : null,
-        builder: (context, state) => EditorScreen(
-          projectId: int.parse(state.pathParameters['id']!),
+      _projectRoute(
+        '/projects/:id',
+        (projectId, state) => EditorScreen(
+          projectId: projectId,
           isNew: state.uri.queryParameters.containsKey(AppRoutes._newProject),
         ),
+      ),
+      _projectRoute(
+        '/projects/:id/render',
+        (projectId, _) => RenderScreen(projectId),
+      ),
+      _projectRoute(
+        '/projects/:id/player',
+        (projectId, _) => PlayerScreen(projectId),
       ),
       GoRoute(
         path: AppRoutes.voicePacks,
@@ -145,3 +157,17 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(router.dispose);
   return router;
 });
+
+/// Màn của một bài. Id hỏng thì về Thư viện như đường dẫn không tồn tại.
+GoRoute _projectRoute(
+  String path,
+  Widget Function(int projectId, GoRouterState state) builder,
+) => GoRoute(
+  path: path,
+  redirect: (context, state) =>
+      int.tryParse(state.pathParameters['id']!) == null
+      ? AppRoutes.library
+      : null,
+  builder: (context, state) =>
+      builder(int.parse(state.pathParameters['id']!), state),
+);

@@ -32,7 +32,7 @@ class SegmentRepository {
               ..where(_db.segments.projectId.equals(projectId)))
             .map((row) => row.read(last))
             .getSingle();
-    await touchProject(_db, projectId, _clock());
+    await _changed(projectId);
     return _db
         .into(_db.segments)
         .insertReturning(
@@ -74,40 +74,63 @@ class SegmentRepository {
 
   Future<bool> _updateFields(int id, SegmentsCompanion fields) =>
       _db.transaction(() async {
-        final rows = await (_db.update(
+        final old = await _findById(id);
+        if (old == null) return false;
+        final changed = await (_db.update(
           _db.segments,
         )..where((s) => s.id.equals(id))).writeReturning(fields);
-        if (rows.isEmpty) return false;
-        await touchProject(_db, rows.single.projectId, _clock());
+        final segment = changed.single;
+        if (segment == old) {
+          await touchProject(_db, old.projectId, _clock());
+          return true;
+        }
+        await _changed(old.projectId);
+        if (segment.content != old.content ||
+            segment.characterId != old.characterId) {
+          await _markStale([id]);
+        }
         return true;
       });
+
+  Future<Segment?> _findById(int id) => (_db.select(
+    _db.segments,
+  )..where((s) => s.id.equals(id))).getSingleOrNull();
+
+  /// Bài sẽ nghe khác đi. Trả về false khi bài không còn.
+  Future<bool> _changed(int projectId) async {
+    await markAudioStale(_db, projectId);
+    return touchProject(_db, projectId, _clock());
+  }
+
+  Future<void> _markStale(List<int> ids) =>
+      (_db.update(_db.segments)..where((s) => s.id.isIn(ids))).write(
+        const SegmentsCompanion(audioStale: Value(true)),
+      );
 
   Future<void> delete(int id) => _db.transaction(() async {
     final deleted = await (_db.delete(
       _db.segments,
     )..where((s) => s.id.equals(id))).goAndReturn();
     for (final segment in deleted) {
-      await touchProject(_db, segment.projectId, _clock());
+      await _changed(segment.projectId);
     }
   });
 
   /// Chuyển một lượt tới vị trí [index] của bài, tính từ 0.
   Future<void> move(int id, int index) => _db.transaction(() async {
-    final segment = await (_db.select(
-      _db.segments,
-    )..where((s) => s.id.equals(id))).getSingleOrNull();
+    final segment = await _findById(id);
     if (segment == null) return;
     final others = await getByProject(segment.projectId)
       ..removeWhere((s) => s.id == id);
     await _renumber(others..insert(index.clamp(0, others.length), segment));
-    await touchProject(_db, segment.projectId, _clock());
+    await _changed(segment.projectId);
   });
 
   /// Đưa lượt vừa xoá về vị trí [index]. Người nói đã bị xoá trong lúc đó thì
   /// lượt thuộc về nhân vật đầu tiên. Bài không còn thì không làm gì.
   Future<void> restore(Segment segment, int index) => _db.transaction(() async {
     final projectId = segment.projectId;
-    if (!await touchProject(_db, projectId, _clock())) return;
+    if (!await _changed(projectId)) return;
     final cast = await CharacterRepository(_db).getByProject(projectId);
     final speaker = cast.any((c) => c.id == segment.characterId)
         ? segment.characterId
@@ -227,7 +250,7 @@ class SegmentRepository {
           ),
       ]);
     });
-    await touchProject(_db, projectId, _clock());
+    await _changed(projectId);
   });
 
   /// Tạo hội thoại từ file; hỏng giữa chừng thì không để lại bài trống.
@@ -271,6 +294,10 @@ class SegmentRepository {
         if (!await touchProject(_db, projectId, _clock())) return false;
         final paragraphs = splitParagraphs(text);
         final old = await getByProject(projectId);
+        final oldTexts = [for (final segment in old) segment.content];
+        if (!_isSameText(oldTexts, paragraphs)) {
+          await markAudioStale(_db, projectId);
+        }
         await _db.batch((batch) {
           for (final (i, content) in paragraphs.indexed) {
             if (i >= old.length) {
@@ -295,6 +322,9 @@ class SegmentRepository {
                   content: Value(content),
                   order: Value(i),
                   paragraphIndex: Value(i),
+                  audioStale: content == old[i].content
+                      ? const Value.absent()
+                      : const Value(true),
                 ),
                 where: (s) => s.id.equals(old[i].id),
               );
@@ -306,6 +336,9 @@ class SegmentRepository {
         });
         return true;
       });
+
+  static bool _isSameText(List<String> a, List<String> b) =>
+      a.length == b.length && a.indexed.every((text) => b[text.$1] == text.$2);
 
   SimpleSelectStatement<$SegmentsTable, Segment> _byProject(int projectId) =>
       _db.select(_db.segments)

@@ -7,7 +7,6 @@ import '../../domain/project_summary.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_button.dart';
 import '../../ui/app_pill.dart';
-import '../../ui/app_toast.dart';
 import '../../ui/confirm_dialog.dart';
 import '../library/library_labels.dart';
 import 'autosave.dart';
@@ -52,6 +51,7 @@ class CreateAudioButton extends StatelessWidget {
   const CreateAudioButton({
     required this.isEmpty,
     required this.wordCount,
+    required this.onCreate,
     this.variant = AppButtonVariant.primary,
     this.size = AppButtonSize.large,
     super.key,
@@ -59,6 +59,7 @@ class CreateAudioButton extends StatelessWidget {
 
   final bool isEmpty;
   final int wordCount;
+  final VoidCallback onCreate;
   final AppButtonVariant variant;
   final AppButtonSize size;
 
@@ -75,9 +76,7 @@ class CreateAudioButton extends StatelessWidget {
       icon: Icons.graphic_eq,
       variant: variant,
       size: size,
-      onPressed: blocked == null
-          ? () => showAppToast(context, l10n.editorCreateUnavailable)
-          : null,
+      onPressed: blocked == null ? onCreate : null,
     );
     if (blocked == null) return button;
     return Tooltip(

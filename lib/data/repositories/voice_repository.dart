@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../core/tts/tts_voices.dart';
 import '../../core/tts/voice_assignment.dart';
 import '../../domain/project.dart';
 import '../../domain/voice_pack.dart';
@@ -68,6 +69,17 @@ class VoiceRepository {
         return true;
       });
 
+  /// Bài và giọng thật sự đọc cho từng người với [pack]. Người chưa có giọng
+  /// được gán trước, như lúc mở bài. Null khi bài không còn.
+  Future<(Project, Map<int?, TtsVoice>)?> readSpoken(
+    int projectId,
+    VoicePack pack,
+  ) => _db.transaction(() async {
+    await assignMissing(projectId, pack);
+    final (project, cast) = await _read(projectId);
+    return project == null ? null : (project, spokenVoices(cast, pack));
+  });
+
   Future<(Project?, VoiceCast)> _read(int projectId) async {
     final project = await ProjectRepository(_db).findById(projectId);
     return (
@@ -109,6 +121,7 @@ class VoiceRepository {
     final spokenAfter = spokenVoices(after, pack);
     for (final MapEntry(key: characterId, value: old) in spokenBefore.entries) {
       if (spokenAfter[characterId] == old) continue;
+      await markAudioStale(_db, projectId);
       await (_db.update(_db.segments)..where(
             (s) =>
                 s.projectId.equals(projectId) &

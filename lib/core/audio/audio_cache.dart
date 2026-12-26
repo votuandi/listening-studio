@@ -62,6 +62,9 @@ class AudioCacheStore {
     return null;
   }
 
+  /// Các khoá trong [hashes] đã có. Chỉ hỏi bảng tra, không mở tệp.
+  Future<Set<String>> known(Iterable<String> hashes) => _entries.known(hashes);
+
   /// Ghi xong tệp dưới tên tạm rồi mới đổi tên và thêm vào bảng tra, nên dừng ở
   /// đâu cũng không để lại câu dở dang.
   Future<void> write(
@@ -73,13 +76,20 @@ class AudioCacheStore {
     final temporary = '$path.${++_writes}.tmp';
     final samples = audio.samples;
     await Isolate.run(() {
-      File(temporary)
-        ..createSync(recursive: true)
-        ..writeAsBytesSync(
-          encodeWav16(samples, PcmAudio.sampleRate),
-          flush: true,
-        )
-        ..renameSync(path);
+      final file = File(temporary);
+      try {
+        file
+          ..createSync(recursive: true)
+          ..writeAsBytesSync(
+            encodeWav16(samples, PcmAudio.sampleRate),
+            flush: true,
+          )
+          ..renameSync(path);
+      } on FileSystemException {
+        // Máy hết chỗ thì phần đã ghi càng phải trả lại.
+        if (file.existsSync()) file.deleteSync();
+        rethrow;
+      }
     });
     await _entries.save(
       hash: hash,

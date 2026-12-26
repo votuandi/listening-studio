@@ -20,13 +20,14 @@ part 'database.g.dart';
     Pronunciations,
     FavoriteVoices,
     TurnDrafts,
+    ProjectAudios,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -85,6 +86,10 @@ final OnUpgrade _upgrade = stepByStep(
   // v7: từ lạ của câu đã lưu trong cache.
   from6To7: (m, schema) async {
     await m.addColumn(schema.audioCache, schema.audioCache.unknownWords);
+  },
+  // v8: bài nghe đã tạo.
+  from7To8: (m, schema) async {
+    await m.createTable(schema.projectAudios);
   },
 );
 
