@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "repository": "votuandi/listening-studio",
-  "generation": 307,
+  "generation": 308,
   "active": {
     "run_id": "6d3324c7-cb82-4edb-8ff8-6431904e65b7",
     "task": {
@@ -18,18 +18,16 @@
     "pr_number": 25,
     "head_sha": "8c2a81637e6b8e8e51b2ba0ee48fb8394d71d5e6",
     "evidence_version": 2,
-    "pending": [
-      "Chủ dự án duyệt: đọc .xlsx bằng archive + xml thay cho package excel (AC1, AGENTS.md)"
-    ],
+    "pending": [],
     "definition_of_done": false,
     "flatform": "android",
     "mode": "auto",
     "session_ref": "",
     "lease": {
       "owner": "5ae00dff-289f-4509-8159-7b874b96bb8b",
-      "expires_at": 1798270264.7213418
+      "expires_at": 1798270269.698936
     },
-    "updated_at": 1798268464.7213418,
+    "updated_at": 1798268469.6989343,
     "unresolved_failures": [],
     "plan": {
       "policy_version": 2,
@@ -524,7 +522,7 @@
         }
       ]
     },
-    "next_action": "Được duyệt thì cập nhật AC1 và AGENTS.md, xoá pending, merge PR 25",
+    "next_action": null,
     "review": {
       "head_sha": "8c2a81637e6b8e8e51b2ba0ee48fb8394d71d5e6",
       "status": "passed",
