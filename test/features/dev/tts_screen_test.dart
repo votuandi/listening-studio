@@ -139,6 +139,13 @@ void main() {
     );
   });
 
+  testWidgets('chữ gõ vào đi qua bước chuẩn hoá', (tester) async {
+    await open(tester);
+    await tester.enterText(find.byType(TextField).first, 'It costs £20.');
+    await tap(tester, 'Đọc');
+    expect(engine.requests.single.text, 'It costs twenty pounds.');
+  });
+
   testWidgets('lỗi hiện bằng tiếng Việt, bấm lại được', (tester) async {
     await open(tester);
     for (final (error, message) in [

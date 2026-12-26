@@ -4,9 +4,9 @@ import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 import 'package:sherpa_onnx/sherpa_onnx.dart';
+import 'package:text_prep/text_prep.dart';
 
 import '../../domain/voice_pack.dart';
-import 'g2p.dart';
 import 'tts_backend.dart';
 import 'tts_config.dart';
 import 'tts_voices.dart';
@@ -88,39 +88,55 @@ class _SherpaBackend implements TtsBackend {
     if (voice == null || voice.pack != _spec.pack) {
       throw const TtsVoiceUnavailableException();
     }
+    final (:parts, :unknownWords) = phonemesFor(_g2p, text, voice);
+    final samples = [
+      for (final part in parts) _generate(part, voice.speaker, speed),
+    ];
+    return PcmAudio(
+      samples.length == 1
+          ? samples.single
+          : Float32List.fromList([for (final part in samples) ...part]),
+      unknownWords: unknownWords,
+    );
+  }
+
+  Float32List _generate(List<int> phonemes, int speaker, double speed) {
     final audio = _tts!.generateWithConfig(
       text: '',
       config: OfflineTtsGenerationConfig(
-        sid: voice.speaker,
+        sid: speaker,
         speed: speed,
-        phonemeCodepoints: [phonemesFor(_g2p, text, voice)],
+        phonemeCodepoints: [phonemes],
       ),
     );
     if (audio.samples.isEmpty) throw const TtsFailedException('no audio');
     if (audio.sampleRate != PcmAudio.sampleRate) {
       throw TtsFailedException('sample rate ${audio.sampleRate}');
     }
-    return PcmAudio(audio.samples);
+    return audio.samples;
   }
 
   @override
   void dispose() => _tts?.free();
 }
 
-/// Âm vị của [text] cho model của [voice], dạng mã Unicode. Phải chặn độ dài ở
-/// đây: model gặp câu quá dài thì dừng cả tiến trình, Dart không bắt được.
-List<int> phonemesFor(G2p g2p, String text, TtsVoice voice) {
+/// Âm vị của [text] cho model của [voice], dạng mã Unicode, cắt thành các phần
+/// không quá [ttsMaxPhonemes]. Phải chặn độ dài ở đây: model gặp câu quá dài thì
+/// dừng cả tiến trình, Dart không bắt được.
+({List<List<int>> parts, List<String> unknownWords}) phonemesFor(
+  G2p g2p,
+  String text,
+  TtsVoice voice,
+) {
   final spoken = g2p.sentence(text, voice.accent);
-  if (spoken.unknown.isNotEmpty) {
-    throw TtsUnreadableWordsException(spoken.unknown);
-  }
   final phonemes = switch (voice.pack) {
     VoicePack.standard => spoken.phonemes,
     VoicePack.light => toKittenIpa(spoken.phonemes),
   };
-  final codepoints = phonemes.runes.toList();
-  if (codepoints.length > ttsMaxPhonemes) {
-    throw const TtsTextTooLongException();
-  }
-  return codepoints;
+  final parts = splitPhonemes(phonemes, ttsMaxPhonemes);
+  if (parts.isEmpty) throw TtsUnreadableWordsException(spoken.unknown);
+  return (
+    parts: [for (final part in parts) part.runes.toList()],
+    unknownWords: spoken.unknown,
+  );
 }

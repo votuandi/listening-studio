@@ -3,6 +3,9 @@
     "input": "Mr. Smith arrived at 7 a.m. on Monday.",
     "sentences": [
       "Mr. Smith arrived at 7 a.m. on Monday."
+    ],
+    "spoken": [
+      "Mister Smith arrived at seven a.m. on Monday."
     ]
   },
   {
@@ -10,6 +13,10 @@
     "sentences": [
       "We met Dr. Lee and Mrs. Brown.",
       "They live near St. Paul's."
+    ],
+    "spoken": [
+      "We met Doctor Lee and Missus Brown.",
+      "They live near Saint Paul's."
     ]
   },
   {
@@ -18,25 +25,41 @@
       "The shop opens at 9 a.m.",
       "It closes at 5 p.m. every day."
     ],
-    "note": "Viết tắt vừa kết thúc câu"
+    "note": "Viết tắt vừa kết thúc câu",
+    "spoken": [
+      "The shop opens at nine a.m.",
+      "It closes at five p.m. every day."
+    ]
   },
   {
     "input": "It costs £2.50 a box. A bag is 3.5 kg.",
     "sentences": [
       "It costs £2.50 a box.",
       "A bag is 3.5 kg."
+    ],
+    "spoken": [
+      "It costs two pounds fifty a box.",
+      "A bag is three point five kilograms."
     ]
   },
   {
     "input": "Bring fruit, e.g. apples, i.e. something fresh.",
     "sentences": [
       "Bring fruit, e.g. apples, i.e. something fresh."
+    ],
+    "spoken": [
+      "Bring fruit, for example apples, that is something fresh."
     ]
   },
   {
     "input": "Look at No. 5 on page 12. No. It is not there.",
     "sentences": [
       "Look at No. 5 on page 12.",
+      "No.",
+      "It is not there."
+    ],
+    "spoken": [
+      "Look at number five on page twelve.",
       "No.",
       "It is not there."
     ]
@@ -48,6 +71,12 @@
       "I waited...",
       "Then he left…",
       "Nobody came."
+    ],
+    "spoken": [
+      "Well... maybe.",
+      "I waited...",
+      "Then he left...",
+      "Nobody came."
     ]
   },
   {
@@ -56,11 +85,21 @@
       "“Is it far?” she asked.",
       "“No!”",
       "It was close."
+    ],
+    "spoken": [
+      "\"Is it far?\" she asked.",
+      "\"No!\"",
+      "It was close."
     ]
   },
   {
     "input": "He said, \"I am late.\" Then he ran (very fast.) Nobody saw.",
     "sentences": [
+      "He said, \"I am late.\"",
+      "Then he ran (very fast.)",
+      "Nobody saw."
+    ],
+    "spoken": [
       "He said, \"I am late.\"",
       "Then he ran (very fast.)",
       "Nobody saw."
@@ -74,7 +113,13 @@
       "ok.",
       "fine"
     ],
-    "note": "Giáo viên gõ thiếu chữ hoa"
+    "note": "Giáo viên gõ thiếu chữ hoa",
+    "spoken": [
+      "Really?!",
+      "Yes.",
+      "ok.",
+      "fine"
+    ]
   },
   {
     "input": "1. What is your name? 2. Where do you live? A. London B. Paris",
@@ -83,18 +128,32 @@
       "2. Where do you live?",
       "A. London B. Paris"
     ],
-    "note": "Số thứ tự câu hỏi không phải một câu"
+    "note": "Số thứ tự câu hỏi không phải một câu",
+    "spoken": [
+      "one. What is your name?",
+      "two. Where do you live?",
+      "A. London B. Paris"
+    ]
   },
   {
     "input": "She was born in 1999. He was born in 2001.",
     "sentences": [
       "She was born in 1999.",
       "He was born in 2001."
+    ],
+    "spoken": [
+      "She was born in nineteen ninety-nine.",
+      "He was born in two thousand and one."
     ]
   },
   {
     "input": "J. K. Rowling wrote it. So do I. We agree.",
     "sentences": [
+      "J. K. Rowling wrote it.",
+      "So do I.",
+      "We agree."
+    ],
+    "spoken": [
       "J. K. Rowling wrote it.",
       "So do I.",
       "We agree."
@@ -108,7 +167,13 @@
       "12 cows,\nMax and a dog.",
       "Bye"
     ],
-    "note": "Xuống dòng là hết câu, trừ khi dòng sau viết thường hoặc dòng trước hết bằng dấu phẩy"
+    "note": "Xuống dòng là hết câu, trừ khi dòng sau viết thường hoặc dòng trước hết bằng dấu phẩy",
+    "spoken": [
+      "My name is Tom and I live in York.",
+      "I have",
+      "twelve cows, Max and a dog.",
+      "Bye"
+    ]
   },
   {
     "input": "Unit 5\nMy name is Tom.",
@@ -116,11 +181,20 @@
       "Unit 5",
       "My name is Tom."
     ],
-    "note": "Tiêu đề không có dấu chấm"
+    "note": "Tiêu đề không có dấu chấm",
+    "spoken": [
+      "Unit five",
+      "My name is Tom."
+    ]
   },
   {
     "input": "First one.\n\nSecond one.\n \n\nThird.",
     "sentences": [
+      "First one.",
+      "Second one.",
+      "Third."
+    ],
+    "spoken": [
       "First one.",
       "Second one.",
       "Third."
@@ -132,12 +206,20 @@
       "Hello there.",
       "*** Goodbye. ---"
     ],
-    "note": "Ký hiệu đứng riêng không thành câu"
+    "note": "Ký hiệu đứng riêng không thành câu",
+    "spoken": [
+      "Hello there.",
+      "Goodbye."
+    ]
   },
   {
     "input": "Visit www.bbc.co.uk now. Bye.",
     "sentences": [
       "Visit www.bbc.co.uk now.",
+      "Bye."
+    ],
+    "spoken": [
+      "Visit www dot bbc dot co dot UK now.",
       "Bye."
     ]
   },
@@ -147,20 +229,1470 @@
       "Bạn tên gì?",
       "Ông ấy ở Huế.",
       "đúng"
+    ],
+    "spoken": [
+      "Bạn tên gì?",
+      "Ông ấy ở Huế.",
+      "đúng"
+    ],
+    "unknown": [
+      "Bạn",
+      "tên",
+      "gì",
+      "Ông",
+      "ấy",
+      "ở",
+      "đúng"
     ]
   },
   {
     "input": "***",
     "sentences": [
       "***"
+    ],
+    "spoken": [
+      ""
     ]
   },
   {
     "input": " \n\n ",
-    "sentences": []
+    "sentences": [],
+    "spoken": []
   },
   {
     "input": "",
-    "sentences": []
+    "sentences": [],
+    "spoken": []
+  },
+  {
+    "input": "\"Where are you?\" Anna asked. She was tired.",
+    "sentences": [
+      "\"Where are you?\" Anna asked.",
+      "She was tired."
+    ],
+    "spoken": [
+      "\"Where are you?\" Anna asked.",
+      "She was tired."
+    ],
+    "note": "Lời thoại và động từ dẫn là một câu"
+  },
+  {
+    "input": "\"Stop!\" Mr. Brown shouted. Nobody moved.",
+    "sentences": [
+      "\"Stop!\" Mr. Brown shouted.",
+      "Nobody moved."
+    ],
+    "spoken": [
+      "\"Stop!\" Mister Brown shouted.",
+      "Nobody moved."
+    ]
+  },
+  {
+    "input": "\"It is late.\" The door closed.",
+    "sentences": [
+      "\"It is late.\"",
+      "The door closed."
+    ],
+    "spoken": [
+      "\"It is late.\"",
+      "The door closed."
+    ]
+  },
+  {
+    "input": "The bus leaves at 9 a.m. Monday to Friday.",
+    "sentences": [
+      "The bus leaves at 9 a.m. Monday to Friday."
+    ],
+    "spoken": [
+      "The bus leaves at nine a.m. Monday to Friday."
+    ],
+    "note": "a.m. trước tên ngày không phải hết câu"
+  },
+  {
+    "input": "He joined the U.S. Army. She lives in the U.K. They like it there.",
+    "sentences": [
+      "He joined the U.S. Army.",
+      "She lives in the U.K.",
+      "They like it there."
+    ],
+    "spoken": [
+      "He joined the U.S. Army.",
+      "She lives in the U.K.",
+      "They like it there."
+    ],
+    "note": "U.K. hết câu vì câu sau mở bằng They"
+  },
+  {
+    "input": "Let us try Plan B. Then we can go home.",
+    "sentences": [
+      "Let us try Plan B.",
+      "Then we can go home."
+    ],
+    "spoken": [
+      "Let us try Plan B.",
+      "Then we can go home."
+    ]
+  },
+  {
+    "input": "The correct answer is C. Now look at the next question.",
+    "sentences": [
+      "The correct answer is C.",
+      "Now look at the next question."
+    ],
+    "spoken": [
+      "The correct answer is C.",
+      "Now look at the next question."
+    ]
+  },
+  {
+    "input": "A. The cat is black. B. The dog is white.",
+    "sentences": [
+      "A. The cat is black.",
+      "B. The dog is white."
+    ],
+    "spoken": [
+      "A. The cat is black.",
+      "B. The dog is white."
+    ]
+  },
+  {
+    "input": "We feed the animals.We have two cows.",
+    "sentences": [
+      "We feed the animals.",
+      "We have two cows."
+    ],
+    "spoken": [
+      "We feed the animals.",
+      "We have two cows."
+    ],
+    "note": "Thiếu dấu cách sau dấu chấm"
+  },
+  {
+    "input": "Is it far?No, it is close.",
+    "sentences": [
+      "Is it far?",
+      "No, it is close."
+    ],
+    "spoken": [
+      "Is it far?",
+      "No, it is close."
+    ]
+  },
+  {
+    "input": "George W. Bush spoke first. Then we left.",
+    "sentences": [
+      "George W. Bush spoke first.",
+      "Then we left."
+    ],
+    "spoken": [
+      "George W. Bush spoke first.",
+      "Then we left."
+    ]
+  },
+  {
+    "input": "He sells apples, pears, etc. in the market. We also buy bread, milk, etc. The shop is small.",
+    "sentences": [
+      "He sells apples, pears, etc. in the market.",
+      "We also buy bread, milk, etc.",
+      "The shop is small."
+    ],
+    "spoken": [
+      "He sells apples, pears, et cetera in the market.",
+      "We also buy bread, milk, et cetera.",
+      "The shop is small."
+    ]
+  },
+  {
+    "input": "She works for Green Foods Ltd. in Leeds. It is a big company.",
+    "sentences": [
+      "She works for Green Foods Ltd. in Leeds.",
+      "It is a big company."
+    ],
+    "spoken": [
+      "She works for Green Foods Limited in Leeds.",
+      "It is a big company."
+    ]
+  },
+  {
+    "input": "Wait... what? I thought... never mind.",
+    "sentences": [
+      "Wait... what?",
+      "I thought... never mind."
+    ],
+    "spoken": [
+      "Wait... what?",
+      "I thought... never mind."
+    ]
+  },
+  {
+    "input": "He whispered, \"Is anybody there?\" and waited. No one answered.",
+    "sentences": [
+      "He whispered, \"Is anybody there?\" and waited.",
+      "No one answered."
+    ],
+    "spoken": [
+      "He whispered, \"Is anybody there?\" and waited.",
+      "No one answered."
+    ]
+  },
+  {
+    "input": "The tickets cost £12.50 and the show starts at 7:30pm.",
+    "sentences": [
+      "The tickets cost £12.50 and the show starts at 7:30pm."
+    ],
+    "spoken": [
+      "The tickets cost twelve pounds fifty and the show starts at seven thirty p.m."
+    ],
+    "note": "Ví dụ trong story"
+  },
+  {
+    "input": "The train leaves at 7:45.",
+    "sentences": [
+      "The train leaves at 7:45."
+    ],
+    "spoken": [
+      "The train leaves at seven forty-five."
+    ]
+  },
+  {
+    "input": "Come back at 3pm.",
+    "sentences": [
+      "Come back at 3pm."
+    ],
+    "spoken": [
+      "Come back at three p.m."
+    ]
+  },
+  {
+    "input": "It is 9:05 now.",
+    "sentences": [
+      "It is 9:05 now."
+    ],
+    "spoken": [
+      "It is nine oh five now."
+    ]
+  },
+  {
+    "input": "Meet me at 7:00.",
+    "sentences": [
+      "Meet me at 7:00."
+    ],
+    "spoken": [
+      "Meet me at seven o'clock."
+    ]
+  },
+  {
+    "input": "The museum is open from 6:30pm to 11:20 p.m.",
+    "sentences": [
+      "The museum is open from 6:30pm to 11:20 p.m."
+    ],
+    "spoken": [
+      "The museum is open from six thirty p.m. to eleven twenty p.m."
+    ]
+  },
+  {
+    "input": "The film starts at 8:00 PM.",
+    "sentences": [
+      "The film starts at 8:00 PM."
+    ],
+    "spoken": [
+      "The film starts at eight p.m."
+    ]
+  },
+  {
+    "input": "Take the 13:00 bus or the 21:10 train.",
+    "sentences": [
+      "Take the 13:00 bus or the 21:10 train."
+    ],
+    "spoken": [
+      "Take the thirteen hundred bus or the twenty-one ten train."
+    ]
+  },
+  {
+    "input": "Breakfast is served 7am-10am.",
+    "sentences": [
+      "Breakfast is served 7am-10am."
+    ],
+    "spoken": [
+      "Breakfast is served seven a.m. to ten a.m."
+    ]
+  },
+  {
+    "input": "The office is open 9:00 - 17:30.",
+    "sentences": [
+      "The office is open 9:00 - 17:30."
+    ],
+    "spoken": [
+      "The office is open nine o'clock to seventeen thirty."
+    ]
+  },
+  {
+    "input": "Classes run from 8–11 a.m. every day.",
+    "sentences": [
+      "Classes run from 8–11 a.m. every day."
+    ],
+    "spoken": [
+      "Classes run from eight to eleven a.m. every day."
+    ]
+  },
+  {
+    "input": "The class begins at 7.15 p.m. on Tuesday.",
+    "sentences": [
+      "The class begins at 7.15 p.m. on Tuesday."
+    ],
+    "spoken": [
+      "The class begins at seven fifteen p.m. on Tuesday."
+    ]
+  },
+  {
+    "input": "I usually get up at 6 o'clock.",
+    "sentences": [
+      "I usually get up at 6 o'clock."
+    ],
+    "spoken": [
+      "I usually get up at six o'clock."
+    ]
+  },
+  {
+    "input": "The last boat is at 10.30 pm.",
+    "sentences": [
+      "The last boat is at 10.30 pm."
+    ],
+    "spoken": [
+      "The last boat is at ten thirty p.m."
+    ]
+  },
+  {
+    "input": "Lunch is at 12:00 and dinner is at 18:45.",
+    "sentences": [
+      "Lunch is at 12:00 and dinner is at 18:45."
+    ],
+    "spoken": [
+      "Lunch is at twelve o'clock and dinner is at eighteen forty-five."
+    ]
+  },
+  {
+    "input": "It costs £20.",
+    "sentences": [
+      "It costs £20."
+    ],
+    "spoken": [
+      "It costs twenty pounds."
+    ]
+  },
+  {
+    "input": "A sandwich is $3.50.",
+    "sentences": [
+      "A sandwich is $3.50."
+    ],
+    "spoken": [
+      "A sandwich is three dollars fifty."
+    ]
+  },
+  {
+    "input": "The bus fare is £1.",
+    "sentences": [
+      "The bus fare is £1."
+    ],
+    "spoken": [
+      "The bus fare is one pound."
+    ]
+  },
+  {
+    "input": "A pencil costs £0.50 and a rubber costs 20p.",
+    "sentences": [
+      "A pencil costs £0.50 and a rubber costs 20p."
+    ],
+    "spoken": [
+      "A pencil costs fifty pence and a rubber costs twenty pence."
+    ]
+  },
+  {
+    "input": "This pen is only $0.99.",
+    "sentences": [
+      "This pen is only $0.99."
+    ],
+    "spoken": [
+      "This pen is only ninety-nine cents."
+    ]
+  },
+  {
+    "input": "The flat costs £1,250 a month.",
+    "sentences": [
+      "The flat costs £1,250 a month."
+    ],
+    "spoken": [
+      "The flat costs one thousand two hundred and fifty pounds a month."
+    ]
+  },
+  {
+    "input": "The company made $2.5 million last year.",
+    "sentences": [
+      "The company made $2.5 million last year."
+    ],
+    "spoken": [
+      "The company made two point five million dollars last year."
+    ]
+  },
+  {
+    "input": "They spent £3m on the new bridge.",
+    "sentences": [
+      "They spent £3m on the new bridge."
+    ],
+    "spoken": [
+      "They spent three million pounds on the new bridge."
+    ]
+  },
+  {
+    "input": "Tickets are €15 for adults and €7.50 for children.",
+    "sentences": [
+      "Tickets are €15 for adults and €7.50 for children."
+    ],
+    "spoken": [
+      "Tickets are fifteen euros for adults and seven euros fifty for children."
+    ]
+  },
+  {
+    "input": "A bowl of noodles is 50,000 VND.",
+    "sentences": [
+      "A bowl of noodles is 50,000 VND."
+    ],
+    "spoken": [
+      "A bowl of noodles is fifty thousand dong."
+    ]
+  },
+  {
+    "input": "The ticket is 30.000đ.",
+    "sentences": [
+      "The ticket is 30.000đ."
+    ],
+    "spoken": [
+      "The ticket is thirty thousand dong."
+    ],
+    "note": "Dấu chấm ngăn hàng nghìn kiểu Việt"
+  },
+  {
+    "input": "Rooms cost £40-£60 a night.",
+    "sentences": [
+      "Rooms cost £40-£60 a night."
+    ],
+    "spoken": [
+      "Rooms cost forty pounds to sixty pounds a night."
+    ]
+  },
+  {
+    "input": "She found a £10 note on the floor.",
+    "sentences": [
+      "She found a £10 note on the floor."
+    ],
+    "spoken": [
+      "She found a ten pound note on the floor."
+    ]
+  },
+  {
+    "input": "The deposit is $1,000.00.",
+    "sentences": [
+      "The deposit is $1,000.00."
+    ],
+    "spoken": [
+      "The deposit is one thousand dollars."
+    ]
+  },
+  {
+    "input": "He paid US$45 for the shirt.",
+    "sentences": [
+      "He paid US$45 for the shirt."
+    ],
+    "spoken": [
+      "He paid forty-five dollars for the shirt."
+    ]
+  },
+  {
+    "input": "The rent is £95 per week.",
+    "sentences": [
+      "The rent is £95 per week."
+    ],
+    "spoken": [
+      "The rent is ninety-five pounds per week."
+    ]
+  },
+  {
+    "input": "She lives on the 21st floor.",
+    "sentences": [
+      "She lives on the 21st floor."
+    ],
+    "spoken": [
+      "She lives on the twenty-first floor."
+    ]
+  },
+  {
+    "input": "This is her 1st visit and my 3rd.",
+    "sentences": [
+      "This is her 1st visit and my 3rd."
+    ],
+    "spoken": [
+      "This is her first visit and my third."
+    ]
+  },
+  {
+    "input": "The house was built in the 18th century.",
+    "sentences": [
+      "The house was built in the 18th century."
+    ],
+    "spoken": [
+      "The house was built in the eighteenth century."
+    ]
+  },
+  {
+    "input": "The meeting is on 12 May.",
+    "sentences": [
+      "The meeting is on 12 May."
+    ],
+    "spoken": [
+      "The meeting is on the twelfth of May."
+    ]
+  },
+  {
+    "input": "My birthday is on May 12th.",
+    "sentences": [
+      "My birthday is on May 12th."
+    ],
+    "spoken": [
+      "My birthday is on May twelfth."
+    ]
+  },
+  {
+    "input": "The course starts on September 5, 2024.",
+    "sentences": [
+      "The course starts on September 5, 2024."
+    ],
+    "spoken": [
+      "The course starts on September fifth, twenty twenty-four."
+    ]
+  },
+  {
+    "input": "He was born on 2 September 1945.",
+    "sentences": [
+      "He was born on 2 September 1945."
+    ],
+    "spoken": [
+      "He was born on the second of September nineteen forty-five."
+    ]
+  },
+  {
+    "input": "The exam is on the 25th of June.",
+    "sentences": [
+      "The exam is on the 25th of June."
+    ],
+    "spoken": [
+      "The exam is on the twenty-fifth of June."
+    ]
+  },
+  {
+    "input": "The form is dated 25/12/2023.",
+    "sentences": [
+      "The form is dated 25/12/2023."
+    ],
+    "spoken": [
+      "The form is dated the twenty-fifth of December twenty twenty-three."
+    ]
+  },
+  {
+    "input": "Please reply by Fri. 3 Nov.",
+    "sentences": [
+      "Please reply by Fri. 3 Nov."
+    ],
+    "spoken": [
+      "Please reply by Friday the third of November."
+    ]
+  },
+  {
+    "input": "The school opened in 1905.",
+    "sentences": [
+      "The school opened in 1905."
+    ],
+    "spoken": [
+      "The school opened in nineteen oh five."
+    ]
+  },
+  {
+    "input": "The bridge was finished in 1900.",
+    "sentences": [
+      "The bridge was finished in 1900."
+    ],
+    "spoken": [
+      "The bridge was finished in nineteen hundred."
+    ]
+  },
+  {
+    "input": "They moved here in 2000.",
+    "sentences": [
+      "They moved here in 2000."
+    ],
+    "spoken": [
+      "They moved here in two thousand."
+    ]
+  },
+  {
+    "input": "We met in 2016.",
+    "sentences": [
+      "We met in 2016."
+    ],
+    "spoken": [
+      "We met in twenty sixteen."
+    ]
+  },
+  {
+    "input": "The war lasted from 1939 to 1945.",
+    "sentences": [
+      "The war lasted from 1939 to 1945."
+    ],
+    "spoken": [
+      "The war lasted from nineteen thirty-nine to nineteen forty-five."
+    ]
+  },
+  {
+    "input": "He was the leader from 1994–1999.",
+    "sentences": [
+      "He was the leader from 1994–1999."
+    ],
+    "spoken": [
+      "He was the leader from nineteen ninety-four to nineteen ninety-nine."
+    ]
+  },
+  {
+    "input": "This music was popular in the 1980s.",
+    "sentences": [
+      "This music was popular in the 1980s."
+    ],
+    "spoken": [
+      "This music was popular in the nineteen eighties."
+    ]
+  },
+  {
+    "input": "My parents grew up in the '70s.",
+    "sentences": [
+      "My parents grew up in the '70s."
+    ],
+    "spoken": [
+      "My parents grew up in the seventies."
+    ]
+  },
+  {
+    "input": "The city was founded in 1010.",
+    "sentences": [
+      "The city was founded in 1010."
+    ],
+    "spoken": [
+      "The city was founded in one thousand and ten."
+    ]
+  },
+  {
+    "input": "About 50% of the students walk to school.",
+    "sentences": [
+      "About 50% of the students walk to school."
+    ],
+    "spoken": [
+      "About fifty percent of the students walk to school."
+    ]
+  },
+  {
+    "input": "Prices rose by 3.5% in one year.",
+    "sentences": [
+      "Prices rose by 3.5% in one year."
+    ],
+    "spoken": [
+      "Prices rose by three point five percent in one year."
+    ]
+  },
+  {
+    "input": "The lake is 12 km from the village.",
+    "sentences": [
+      "The lake is 12 km from the village."
+    ],
+    "spoken": [
+      "The lake is twelve kilometres from the village."
+    ]
+  },
+  {
+    "input": "The parcel weighs 1 kg.",
+    "sentences": [
+      "The parcel weighs 1 kg."
+    ],
+    "spoken": [
+      "The parcel weighs one kilogram."
+    ]
+  },
+  {
+    "input": "Add 250 g of flour and 100 ml of milk.",
+    "sentences": [
+      "Add 250 g of flour and 100 ml of milk."
+    ],
+    "spoken": [
+      "Add two hundred and fifty grams of flour and one hundred millilitres of milk."
+    ]
+  },
+  {
+    "input": "The speed limit is 50 km/h in town.",
+    "sentences": [
+      "The speed limit is 50 km/h in town."
+    ],
+    "spoken": [
+      "The speed limit is fifty kilometres per hour in town."
+    ]
+  },
+  {
+    "input": "It was 30°C in Hanoi yesterday.",
+    "sentences": [
+      "It was 30°C in Hanoi yesterday."
+    ],
+    "spoken": [
+      "It was thirty degrees Celsius in Hanoi yesterday."
+    ]
+  },
+  {
+    "input": "The temperature fell to -5°C at night.",
+    "sentences": [
+      "The temperature fell to -5°C at night."
+    ],
+    "spoken": [
+      "The temperature fell to minus five degrees Celsius at night."
+    ]
+  },
+  {
+    "input": "The table is 75cm wide and 1.2m long.",
+    "sentences": [
+      "The table is 75cm wide and 1.2m long."
+    ],
+    "spoken": [
+      "The table is seventy-five centimetres wide and one point two metres long."
+    ]
+  },
+  {
+    "input": "The farm covers 40 km² of land.",
+    "sentences": [
+      "The farm covers 40 km² of land."
+    ],
+    "spoken": [
+      "The farm covers forty square kilometres of land."
+    ]
+  },
+  {
+    "input": "He is 6ft tall and weighs 80kg.",
+    "sentences": [
+      "He is 6ft tall and weighs 80kg."
+    ],
+    "spoken": [
+      "He is six feet tall and weighs eighty kilograms."
+    ]
+  },
+  {
+    "input": "The video is 5 mins long.",
+    "sentences": [
+      "The video is 5 mins long."
+    ],
+    "spoken": [
+      "The video is five minutes long."
+    ]
+  },
+  {
+    "input": "The population is about 1,500,000.",
+    "sentences": [
+      "The population is about 1,500,000."
+    ],
+    "spoken": [
+      "The population is about one million five hundred thousand."
+    ]
+  },
+  {
+    "input": "There were 105 people on the plane.",
+    "sentences": [
+      "There were 105 people on the plane."
+    ],
+    "spoken": [
+      "There were one hundred and five people on the plane."
+    ]
+  },
+  {
+    "input": "More than 12,340 people took part.",
+    "sentences": [
+      "More than 12,340 people took part."
+    ],
+    "spoken": [
+      "More than twelve thousand three hundred and forty people took part."
+    ]
+  },
+  {
+    "input": "The average is 0.75 per person.",
+    "sentences": [
+      "The average is 0.75 per person."
+    ],
+    "spoken": [
+      "The average is zero point seven five per person."
+    ]
+  },
+  {
+    "input": "Mix 1/2 cup of sugar with 3/4 cup of water.",
+    "sentences": [
+      "Mix 1/2 cup of sugar with 3/4 cup of water."
+    ],
+    "spoken": [
+      "Mix one half cup of sugar with three quarters cup of water."
+    ]
+  },
+  {
+    "input": "The journey takes 1½ hours.",
+    "sentences": [
+      "The journey takes 1½ hours."
+    ],
+    "spoken": [
+      "The journey takes one and a half hours."
+    ]
+  },
+  {
+    "input": "The shop is open 24/7.",
+    "sentences": [
+      "The shop is open 24/7."
+    ],
+    "spoken": [
+      "The shop is open twenty-four seven."
+    ]
+  },
+  {
+    "input": "She got 8/10 in the test.",
+    "sentences": [
+      "She got 8/10 in the test."
+    ],
+    "spoken": [
+      "She got eight out of ten in the test."
+    ]
+  },
+  {
+    "input": "The final score was 3-1.",
+    "sentences": [
+      "The final score was 3-1."
+    ],
+    "spoken": [
+      "The final score was three to one."
+    ]
+  },
+  {
+    "input": "Read pages 10–15 for homework.",
+    "sentences": [
+      "Read pages 10–15 for homework."
+    ],
+    "spoken": [
+      "Read pages ten to fifteen for homework."
+    ]
+  },
+  {
+    "input": "2 + 3 = 5 is easy.",
+    "sentences": [
+      "2 + 3 = 5 is easy."
+    ],
+    "spoken": [
+      "two plus three equals five is easy."
+    ]
+  },
+  {
+    "input": "The room is 4 x 5 metres.",
+    "sentences": [
+      "The room is 4 x 5 metres."
+    ],
+    "spoken": [
+      "The room is four by five metres."
+    ]
+  },
+  {
+    "input": "Zero is written as 0.",
+    "sentences": [
+      "Zero is written as 0."
+    ],
+    "spoken": [
+      "Zero is written as zero."
+    ]
+  },
+  {
+    "input": "My phone number is 0912 345 678.",
+    "sentences": [
+      "My phone number is 0912 345 678."
+    ],
+    "spoken": [
+      "My phone number is oh nine one two, three four five, six seven eight."
+    ]
+  },
+  {
+    "input": "Call us on 07700 900461 for details.",
+    "sentences": [
+      "Call us on 07700 900461 for details."
+    ],
+    "spoken": [
+      "Call us on oh seven seven oh oh, nine oh oh four six one for details."
+    ]
+  },
+  {
+    "input": "Please ring 020 7946 0958 before noon.",
+    "sentences": [
+      "Please ring 020 7946 0958 before noon."
+    ],
+    "spoken": [
+      "Please ring oh two oh, seven nine four six, oh nine five eight before noon."
+    ]
+  },
+  {
+    "input": "His number is +84 912 345 678.",
+    "sentences": [
+      "His number is +84 912 345 678."
+    ],
+    "spoken": [
+      "His number is plus eight four, nine one two, three four five, six seven eight."
+    ]
+  },
+  {
+    "input": "The number is 555-0199.",
+    "sentences": [
+      "The number is 555-0199."
+    ],
+    "spoken": [
+      "The number is five five five, oh one nine nine."
+    ]
+  },
+  {
+    "input": "Your booking number is 48213976.",
+    "sentences": [
+      "Your booking number is 48213976."
+    ],
+    "spoken": [
+      "Your booking number is four eight two one three nine seven six."
+    ]
+  },
+  {
+    "input": "Flight BA256 leaves from Gate 12.",
+    "sentences": [
+      "Flight BA256 leaves from Gate 12."
+    ],
+    "spoken": [
+      "Flight BA two five six leaves from Gate twelve."
+    ]
+  },
+  {
+    "input": "The postcode is SW1A 1AA.",
+    "sentences": [
+      "The postcode is SW1A 1AA."
+    ],
+    "spoken": [
+      "The postcode is SW one A one AA."
+    ]
+  },
+  {
+    "input": "I live at 27B King St. in Oxford.",
+    "sentences": [
+      "I live at 27B King St. in Oxford."
+    ],
+    "spoken": [
+      "I live at twenty-seven B King Street in Oxford."
+    ]
+  },
+  {
+    "input": "Our school is at 15 Park Rd. near the station.",
+    "sentences": [
+      "Our school is at 15 Park Rd. near the station."
+    ],
+    "spoken": [
+      "Our school is at fifteen Park Road near the station."
+    ]
+  },
+  {
+    "input": "Write to john.smith@mail.com today.",
+    "sentences": [
+      "Write to john.smith@mail.com today."
+    ],
+    "spoken": [
+      "Write to john dot smith at mail dot com today."
+    ]
+  },
+  {
+    "input": "Visit www.greenfarm.org for more information.",
+    "sentences": [
+      "Visit www.greenfarm.org for more information."
+    ],
+    "spoken": [
+      "Visit www dot greenfarm dot org for more information."
+    ]
+  },
+  {
+    "input": "Go to https://www.bbc.co.uk/learning now.",
+    "sentences": [
+      "Go to https://www.bbc.co.uk/learning now."
+    ],
+    "spoken": [
+      "Go to www dot bbc dot co dot UK slash learning now."
+    ]
+  },
+  {
+    "input": "Meet in Room 101 on the second floor.",
+    "sentences": [
+      "Meet in Room 101 on the second floor."
+    ],
+    "spoken": [
+      "Meet in Room one hundred and one on the second floor."
+    ]
+  },
+  {
+    "input": "She is in class 10A this year.",
+    "sentences": [
+      "She is in class 10A this year."
+    ],
+    "spoken": [
+      "She is in class ten A this year."
+    ]
+  },
+  {
+    "input": "Turn left at Block C3.",
+    "sentences": [
+      "Turn left at Block C3."
+    ],
+    "spoken": [
+      "Turn left at Block C three."
+    ]
+  },
+  {
+    "input": "Prof. Green and Ms. White teach Maths & Science.",
+    "sentences": [
+      "Prof. Green and Ms. White teach Maths & Science."
+    ],
+    "spoken": [
+      "Professor Green and Ms White teach Maths and Science."
+    ]
+  },
+  {
+    "input": "The match is Leeds vs. York.",
+    "sentences": [
+      "The match is Leeds vs. York."
+    ],
+    "spoken": [
+      "The match is Leeds versus York."
+    ]
+  },
+  {
+    "input": "Dr Patel will see you now.",
+    "sentences": [
+      "Dr Patel will see you now."
+    ],
+    "spoken": [
+      "Doctor Patel will see you now."
+    ]
+  },
+  {
+    "input": "Mr and Mrs Jones have two children.",
+    "sentences": [
+      "Mr and Mrs Jones have two children."
+    ],
+    "spoken": [
+      "Mister and Missus Jones have two children."
+    ]
+  },
+  {
+    "input": "See Fig. 3 on p. 24.",
+    "sentences": [
+      "See Fig. 3 on p. 24."
+    ],
+    "spoken": [
+      "See figure three on page twenty-four."
+    ]
+  },
+  {
+    "input": "The office closes in Dec. and Jan. every year.",
+    "sentences": [
+      "The office closes in Dec. and Jan. every year."
+    ],
+    "spoken": [
+      "The office closes in December and January every year."
+    ]
+  },
+  {
+    "input": "Mt. Everest is very high.",
+    "sentences": [
+      "Mt. Everest is very high."
+    ],
+    "spoken": [
+      "Mount Everest is very high."
+    ]
+  },
+  {
+    "input": "Bring a pen and/or a pencil.",
+    "sentences": [
+      "Bring a pen and/or a pencil."
+    ],
+    "spoken": [
+      "Bring a pen and or a pencil."
+    ]
+  },
+  {
+    "input": "Each student must bring his/her own lunch.",
+    "sentences": [
+      "Each student must bring his/her own lunch."
+    ],
+    "spoken": [
+      "Each student must bring his or her own lunch."
+    ]
+  },
+  {
+    "input": "World War II ended in 1945.",
+    "sentences": [
+      "World War II ended in 1945."
+    ],
+    "spoken": [
+      "World War two ended in nineteen forty-five."
+    ]
+  },
+  {
+    "input": "Read Chapter IV tonight.",
+    "sentences": [
+      "Read Chapter IV tonight."
+    ],
+    "spoken": [
+      "Read Chapter four tonight."
+    ]
+  },
+  {
+    "input": "Queen Elizabeth II visited the school.",
+    "sentences": [
+      "Queen Elizabeth II visited the school."
+    ],
+    "spoken": [
+      "Queen Elizabeth the second visited the school."
+    ]
+  },
+  {
+    "input": "The answer – I think – is correct.",
+    "sentences": [
+      "The answer – I think – is correct."
+    ],
+    "spoken": [
+      "The answer, I think, is correct."
+    ]
+  },
+  {
+    "input": "The farm—a small one—is near York.",
+    "sentences": [
+      "The farm—a small one—is near York."
+    ],
+    "spoken": [
+      "The farm, a small one, is near York."
+    ]
+  },
+  {
+    "input": "“It’s Anna’s book,” he said.",
+    "sentences": [
+      "“It’s Anna’s book,” he said."
+    ],
+    "spoken": [
+      "\"It's Anna's book,\" he said."
+    ]
+  },
+  {
+    "input": "Question #7 is difficult.",
+    "sentences": [
+      "Question #7 is difficult."
+    ],
+    "spoken": [
+      "Question number seven is difficult."
+    ]
+  },
+  {
+    "input": "He lives in the UK and works in IT.",
+    "sentences": [
+      "He lives in the UK and works in IT."
+    ],
+    "spoken": [
+      "He lives in the UK and works in IT."
+    ]
+  },
+  {
+    "input": "The U.S. team won 2 gold medals.",
+    "sentences": [
+      "The U.S. team won 2 gold medals."
+    ],
+    "spoken": [
+      "The U.S. team won two gold medals."
+    ]
+  },
+  {
+    "input": "Good morning, Sunshine Travel. How can I help you? I'd like to book a holiday, please.",
+    "sentences": [
+      "Good morning, Sunshine Travel.",
+      "How can I help you?",
+      "I'd like to book a holiday, please."
+    ],
+    "spoken": [
+      "Good morning, Sunshine Travel.",
+      "How can I help you?",
+      "I'd like to book a holiday, please."
+    ]
+  },
+  {
+    "input": "The library has over 25,000 books and 300 magazines.",
+    "sentences": [
+      "The library has over 25,000 books and 300 magazines."
+    ],
+    "spoken": [
+      "The library has over twenty-five thousand books and three hundred magazines."
+    ]
+  },
+  {
+    "input": "You will hear a conversation between a student and a librarian. First, you have some time to look at the questions.",
+    "sentences": [
+      "You will hear a conversation between a student and a librarian.",
+      "First, you have some time to look at the questions."
+    ],
+    "spoken": [
+      "You will hear a conversation between a student and a librarian.",
+      "First, you have some time to look at the questions."
+    ]
+  },
+  {
+    "input": "The guided tour lasts about 45 minutes and costs £8.75.",
+    "sentences": [
+      "The guided tour lasts about 45 minutes and costs £8.75."
+    ],
+    "spoken": [
+      "The guided tour lasts about forty-five minutes and costs eight pounds seventy-five."
+    ]
+  },
+  {
+    "input": "In 2019, almost 60% of visitors came by train.",
+    "sentences": [
+      "In 2019, almost 60% of visitors came by train."
+    ],
+    "spoken": [
+      "In twenty nineteen, almost sixty percent of visitors came by train."
+    ]
+  },
+  {
+    "input": "The lecture will focus on the history of urban farming. I will also talk about its future.",
+    "sentences": [
+      "The lecture will focus on the history of urban farming.",
+      "I will also talk about its future."
+    ],
+    "spoken": [
+      "The lecture will focus on the history of urban farming.",
+      "I will also talk about its future."
+    ]
+  },
+  {
+    "input": "Now turn to Section 3. You will hear two students, called Ben and Sarah, discussing their project.",
+    "sentences": [
+      "Now turn to Section 3.",
+      "You will hear two students, called Ben and Sarah, discussing their project."
+    ],
+    "spoken": [
+      "Now turn to Section three.",
+      "You will hear two students, called Ben and Sarah, discussing their project."
+    ]
+  },
+  {
+    "input": "Whales can dive to depths of 2,000 metres.",
+    "sentences": [
+      "Whales can dive to depths of 2,000 metres."
+    ],
+    "spoken": [
+      "Whales can dive to depths of two thousand metres."
+    ]
+  },
+  {
+    "input": "The desert receives less than 25 mm of rain a year.",
+    "sentences": [
+      "The desert receives less than 25 mm of rain a year."
+    ],
+    "spoken": [
+      "The desert receives less than twenty-five millimetres of rain a year."
+    ]
+  },
+  {
+    "input": "The sports centre is closed on the 1st of January.",
+    "sentences": [
+      "The sports centre is closed on the 1st of January."
+    ],
+    "spoken": [
+      "The sports centre is closed on the first of January."
+    ]
+  },
+  {
+    "input": "Hello, this is Emma. I'm calling about the party on Saturday. It starts at 4:30.",
+    "sentences": [
+      "Hello, this is Emma.",
+      "I'm calling about the party on Saturday.",
+      "It starts at 4:30."
+    ],
+    "spoken": [
+      "Hello, this is Emma.",
+      "I'm calling about the party on Saturday.",
+      "It starts at four thirty."
+    ]
+  },
+  {
+    "input": "What's the time? It's 10:15.",
+    "sentences": [
+      "What's the time?",
+      "It's 10:15."
+    ],
+    "spoken": [
+      "What's the time?",
+      "It's ten fifteen."
+    ]
+  },
+  {
+    "input": "Listen to a girl talking to her friend about a school trip. What did each person bring?",
+    "sentences": [
+      "Listen to a girl talking to her friend about a school trip.",
+      "What did each person bring?"
+    ],
+    "spoken": [
+      "Listen to a girl talking to her friend about a school trip.",
+      "What did each person bring?"
+    ]
+  },
+  {
+    "input": "Look at the picture and write the numbers 1 to 5.",
+    "sentences": [
+      "Look at the picture and write the numbers 1 to 5."
+    ],
+    "spoken": [
+      "Look at the picture and write the numbers one to five."
+    ]
+  },
+  {
+    "input": "My brother is 9 and my sister is 14.",
+    "sentences": [
+      "My brother is 9 and my sister is 14."
+    ],
+    "spoken": [
+      "My brother is nine and my sister is fourteen."
+    ]
+  },
+  {
+    "input": "The red bag is £15, but the blue one is only £12.",
+    "sentences": [
+      "The red bag is £15, but the blue one is only £12."
+    ],
+    "spoken": [
+      "The red bag is fifteen pounds, but the blue one is only twelve pounds."
+    ]
+  },
+  {
+    "input": "You must be careful! The floor is wet.",
+    "sentences": [
+      "You must be careful!",
+      "The floor is wet."
+    ],
+    "spoken": [
+      "You must be careful!",
+      "The floor is wet."
+    ]
+  },
+  {
+    "input": "The swimming pool is 25 m long.",
+    "sentences": [
+      "The swimming pool is 25 m long."
+    ],
+    "spoken": [
+      "The swimming pool is twenty-five metres long."
+    ]
+  },
+  {
+    "input": "Mark the letter A, B, C or D on your answer sheet.",
+    "sentences": [
+      "Mark the letter A, B, C or D on your answer sheet."
+    ],
+    "spoken": [
+      "Mark the letter A, B, C or D on your answer sheet."
+    ]
+  },
+  {
+    "input": "Vietnam has 63 provinces and cities.",
+    "sentences": [
+      "Vietnam has 63 provinces and cities."
+    ],
+    "spoken": [
+      "Vietnam has sixty-three provinces and cities."
+    ]
+  },
+  {
+    "input": "Listen to the talk about air pollution in big cities. Decide whether the statements are true or false.",
+    "sentences": [
+      "Listen to the talk about air pollution in big cities.",
+      "Decide whether the statements are true or false."
+    ],
+    "spoken": [
+      "Listen to the talk about air pollution in big cities.",
+      "Decide whether the statements are true or false."
+    ]
+  },
+  {
+    "input": "Tuan and Huong are in Grade 12.",
+    "sentences": [
+      "Tuan and Huong are in Grade 12."
+    ],
+    "spoken": [
+      "Tuan and Huong are in Grade twelve."
+    ]
+  },
+  {
+    "input": "Mr. Khanh teaches English in Da Nang.",
+    "sentences": [
+      "Mr. Khanh teaches English in Da Nang."
+    ],
+    "spoken": [
+      "Mister Khanh teaches English in Da Nang."
+    ]
+  },
+  {
+    "input": "By 2030, 70% of people will live in cities.",
+    "sentences": [
+      "By 2030, 70% of people will live in cities."
+    ],
+    "spoken": [
+      "By twenty thirty, seventy percent of people will live in cities."
+    ]
+  },
+  {
+    "input": "Nguyễn Thị Minh Khai was born in 1910.",
+    "sentences": [
+      "Nguyễn Thị Minh Khai was born in 1910."
+    ],
+    "spoken": [
+      "Nguyễn Thị Minh Khai was born in nineteen ten."
+    ]
+  },
+  {
+    "input": "Environmental problems affect everyone, so we need to act now. What can students do to help?",
+    "sentences": [
+      "Environmental problems affect everyone, so we need to act now.",
+      "What can students do to help?"
+    ],
+    "spoken": [
+      "Environmental problems affect everyone, so we need to act now.",
+      "What can students do to help?"
+    ]
+  },
+  {
+    "input": "Huệ lives in Hanoi.",
+    "sentences": [
+      "Huệ lives in Hanoi."
+    ],
+    "spoken": [
+      "Huệ lives in Hanoi."
+    ],
+    "note": "Dạng Unicode tách dấu: bản hiển thị giữ nguyên, bản đọc ghép dấu"
+  },
+  {
+    "input": "The club has 1 teacher and 20 students.",
+    "sentences": [
+      "The club has 1 teacher and 20 students."
+    ],
+    "spoken": [
+      "The club has one teacher and twenty students."
+    ]
   }
 ]

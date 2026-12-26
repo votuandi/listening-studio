@@ -1,7 +1,8 @@
-enum ProjectType { passage, dialogue }
+import 'package:text_prep/text_prep.dart' show Accent;
 
-/// Giọng tiếng Anh của bài: Anh-Mỹ hoặc Anh-Anh.
-enum Accent { us, uk }
+export 'package:text_prep/text_prep.dart' show Accent;
+
+enum ProjectType { passage, dialogue }
 
 /// Một bài nghe.
 class Project {

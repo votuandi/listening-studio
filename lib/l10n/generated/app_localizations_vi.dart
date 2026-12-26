@@ -488,6 +488,17 @@ class AppLocalizationsVi extends AppLocalizations {
   String get devSampleSecondary => 'Lựa chọn khác';
 
   @override
+  String get devTextPrepOpen => 'Thử chuẩn hoá văn bản';
+
+  @override
+  String get devTextPrepInput => 'Văn bản tiếng Anh';
+
+  @override
+  String devTextPrepPlay(int index) {
+    return 'Nghe câu $index';
+  }
+
+  @override
   String get devTtsOpen => 'Thử giọng đọc';
 
   @override
@@ -544,6 +555,11 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String ttsUnreadableWords(String words) {
     return 'Chưa đọc được: $words';
+  }
+
+  @override
+  String ttsUnknownWords(String words) {
+    return 'Từ lạ, hãy nghe lại: $words';
   }
 
   @override
@@ -886,6 +902,11 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get sentencePreviewTitle => 'Xem trước dạng câu';
+
+  @override
+  String sentencePreviewSpoken(String spoken) {
+    return 'Đọc là: $spoken';
+  }
 
   @override
   String sentencePreviewParagraph(int number) {

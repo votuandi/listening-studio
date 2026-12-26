@@ -937,6 +937,24 @@ abstract class AppLocalizations {
   /// **'Lựa chọn khác'**
   String get devSampleSecondary;
 
+  /// Nút ở tab Cài đặt và tiêu đề trang /dev/textprep, chỉ có ở bản dev
+  ///
+  /// In vi, this message translates to:
+  /// **'Thử chuẩn hoá văn bản'**
+  String get devTextPrepOpen;
+
+  /// Nhãn ô nhập ở trang /dev/textprep
+  ///
+  /// In vi, this message translates to:
+  /// **'Văn bản tiếng Anh'**
+  String get devTextPrepInput;
+
+  /// Nhãn nút nghe thử một câu
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghe câu {index}'**
+  String devTextPrepPlay(int index);
+
   /// Nút ở tab Cài đặt, chỉ có ở bản dev
   ///
   /// In vi, this message translates to:
@@ -1026,6 +1044,12 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Chưa đọc được: {words}'**
   String ttsUnreadableWords(String words);
+
+  /// Câu vẫn được đọc nhưng có từ đọc đoán hoặc không đọc được
+  ///
+  /// In vi, this message translates to:
+  /// **'Từ lạ, hãy nghe lại: {words}'**
+  String ttsUnknownWords(String words);
 
   /// Lỗi khi câu vượt giới hạn của model
   ///
@@ -1542,6 +1566,12 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Xem trước dạng câu'**
   String get sentencePreviewTitle;
+
+  /// Dòng dưới một câu có số, giờ, viết tắt trong Xem trước dạng câu
+  ///
+  /// In vi, this message translates to:
+  /// **'Đọc là: {spoken}'**
+  String sentencePreviewSpoken(String spoken);
 
   /// Tiêu đề một nhóm câu
   ///

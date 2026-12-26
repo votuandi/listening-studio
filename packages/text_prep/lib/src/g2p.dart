@@ -1,16 +1,23 @@
 /// Đổi chữ tiếng Anh thành âm vị, không dùng espeak-ng.
 ///
-/// Bản tạm chuyển từ thử nghiệm US-02 để engine đọc được câu đơn giản. US-16 đưa
-/// tệp này vào `packages/text_prep`, sửa các lỗi đã ghi ở
-/// `docs/spikes/us-02-g2p.md` và chuẩn hoá số, giờ, viết tắt trước khi gọi.
-///
 /// Nguồn phát âm duy nhất là CMUdict (BSD-2-Clause, giọng Mỹ). Giọng Anh-Anh
 /// suy ra bằng luật và bảng ngoại lệ viết tay trong tệp này. Thuần Dart.
 library;
 
-import '../../domain/project.dart';
+import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
-enum G2pSource { exception, dictionary, suffix, spelling, compound }
+import 'letter_sounds.dart';
+import 'split.dart';
+import 'vietnamese_names.dart';
+
+/// Giọng tiếng Anh: Anh-Mỹ hoặc Anh-Anh.
+enum Accent { us, uk }
+
+/// Tăng mỗi khi sửa luật hay bảng phát âm: cùng một chữ có thể ra âm thanh khác,
+/// nên khoá cache (US-24) phải gồm số này.
+const g2pVersion = 1;
+
+enum G2pSource { exception, dictionary, suffix, spelling, compound, name }
 
 class Pronunciation {
   const Pronunciation(this.phonemes, this.source);
@@ -24,7 +31,9 @@ class SentencePhonemes {
   const SentencePhonemes(this.phonemes, this.unknown);
   final String phonemes;
 
-  /// Từ không đọc được. App phải báo cho người dùng, không được bỏ qua.
+  /// Từ lạ, theo đúng thứ tự trong câu: chữ cái Latinh thì vẫn được đọc theo
+  /// cách đoán, chữ số và ký hiệu thì không có trong [phonemes]. App phải báo
+  /// cho giáo viên nghe lại.
   final List<String> unknown;
 }
 
@@ -48,63 +57,229 @@ class G2p {
 
   final Map<String, String> _dict;
 
+  /// Cách đọc của một từ đứng riêng, `null` khi là từ lạ.
   Pronunciation? word(String text, Accent accent) {
-    final lower = text.toLowerCase().replaceAll('’', "'");
-    final w = _loanwords[lower] ?? lower;
-    final special = (accent == Accent.uk ? _ukWords : _usWords)[w];
-    if (special != null) return Pronunciation(special, G2pSource.exception);
-    final entry = _find(w);
-    if (entry == null) return null;
-    final phones = _normalise(w, entry.phones);
-    return Pronunciation(
-      accent == Accent.uk ? _british(w, phones) : _american(phones),
-      entry.source,
-    );
+    final lower = _lower(_compose(text));
+    return _known(lower, accent) ??
+        (_name(lower) == null
+            ? null
+            : Pronunciation(_nameSounds(lower, accent), G2pSource.name));
   }
 
-  /// [text] đã qua TextPrep: số, giờ, viết tắt phải thành chữ trước.
+  /// [text] là bản đọc của một câu, đã qua `explain`. Câu có từ lạ vẫn đọc được;
+  /// các từ đó nằm trong [SentencePhonemes.unknown].
   SentencePhonemes sentence(String text, Accent accent) {
     final out = StringBuffer();
     final unknown = <String>[];
-    final tokens = [
-      // Giữ cả từ có dấu và ký hiệu: thứ không đọc được phải vào unknown, không
-      // được cắt vụn hay bỏ im lặng.
-      for (final m in RegExp(
-        r"[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}]+)*|[,.!?;:]|[&%@#*/\p{S}]",
-        unicode: true,
-      ).allMatches(text))
-        m[0]!,
-    ];
+    final tokens = _tokens(_compose(text));
+    final names = _names(tokens);
+    // Câu viết hoa toàn bộ thì chữ hoa không còn nghĩa là viết tắt.
+    final isShouting =
+        !tokens.any(_lowercase.hasMatch) && tokens.where(_isWord).length > 2;
     final weak = accent == Accent.uk ? _ukWeak : _usWeak;
     for (var i = 0; i < tokens.length; i++) {
       final token = tokens[i];
-      if (',.!?;:'.contains(token)) {
+      if (_stops.contains(token)) {
         out.write(token);
         continue;
       }
-      final lower = token.toLowerCase();
-      var phonemes = _isLetterA(tokens, i)
-          ? 'ˈA'
-          : weak[lower] ?? word(token, accent)?.phonemes;
-      if (phonemes == null) {
-        unknown.add(token);
-        continue;
+      if (_openers.contains(token) || _closers.contains(token)) continue;
+      final lower = _lower(token);
+      String? phonemes;
+      if (_isLetterA(tokens, i)) {
+        phonemes = 'ˈA';
+      } else if (_isSpelled(token, isShouting: isShouting)) {
+        final isPlural = _pluralAcronym.hasMatch(token);
+        phonemes = _spell(
+          isPlural ? lower.substring(0, lower.length - 1) : lower,
+          accent,
+        );
+        if (isPlural) phonemes += 'z';
+      } else if (names.contains(i)) {
+        phonemes = _nameSounds(lower, accent);
+      } else {
+        phonemes = weak[lower] ?? _known(lower, accent)?.phonemes;
+        if (phonemes == null) {
+          unknown.add(token);
+          phonemes = _guess(lower, accent);
+          if (phonemes == null) continue;
+        }
       }
       if (lower == 'the' && i + 1 < tokens.length) {
         final next = word(tokens[i + 1], accent)?.phonemes ?? '';
-        if (RegExp('^[ˈˌ]?[$_vowelSymbols]').hasMatch(next)) phonemes = 'ði';
+        if (_startsWithVowel.hasMatch(next)) phonemes = 'ði';
       }
       if (out.isNotEmpty) out.write(' ');
       out.write(phonemes);
+      // "7 p.m." ở cuối câu: dấu chấm cũng là dấu hết câu.
+      if (token.endsWith('.') && tokens.skip(i + 1).every(_closers.contains)) {
+        out.write('.');
+      }
     }
     return SentencePhonemes(out.toString(), unknown);
   }
 
+  /// Từ, dấu câu, ngoặc. Giữ cả từ có dấu và ký hiệu: thứ không đọc được phải
+  /// vào danh sách từ lạ, không được cắt vụn hay bỏ im lặng.
+  static List<String> _tokens(String text) => [
+    for (final m in _token.allMatches(text))
+      switch (m[0]!) {
+        '"' => m.start == 0 || ' (['.contains(text[m.start - 1]) ? '“' : '”',
+        final token => token,
+      },
+  ];
+
   /// Chữ cái A ("Room A is", "The answer is A."), không phải mạo từ.
   static bool _isLetterA(List<String> tokens, int i) {
-    if (tokens[i].toLowerCase() != 'a') return false;
-    if (i + 1 == tokens.length || ',.!?;:'.contains(tokens[i + 1])) return true;
-    return tokens[i] == 'A' && i > 0 && !',.!?;:'.contains(tokens[i - 1]);
+    final token = tokens[i];
+    if (token == 'A-') return true;
+    if (token != 'A' && token != 'a') return false;
+    if (i + 1 == tokens.length) return true;
+    final next = tokens[i + 1];
+    if (_stops.contains(next) || _closers.contains(next)) return true;
+    if (token == 'a') return false;
+    final follower = next.toLowerCase();
+    if (follower == 'is' || follower == 'was') return true;
+    if (const {'and', 'or', 'to'}.contains(follower) &&
+        i + 2 < tokens.length &&
+        _singleLetter.hasMatch(tokens[i + 2])) {
+      return true;
+    }
+    final previous = i > 0 ? tokens[i - 1] : '.';
+    if (_stops.contains(previous) || _openers.contains(previous)) return false;
+    // Tiêu đề viết hoa từng chữ: "Buy A Car".
+    return letterLabels.contains(previous.toLowerCase()) ||
+        !(_capitalised.hasMatch(previous) && _capitalised.hasMatch(next));
+  }
+
+  /// Đọc từng chữ cái: "p.m.", "UK", "THPT", "www".
+  static bool _isSpelled(String token, {required bool isShouting}) {
+    if (_dotted.hasMatch(token) || token == 'www') return true;
+    if (_pluralAcronym.hasMatch(token)) return true;
+    if (_acronyms.contains(token)) return !isShouting;
+    return _uppercase.hasMatch(token) &&
+        token.length > 1 &&
+        token.length < 6 &&
+        !_wordsWithoutVowel.contains(token) &&
+        (!_vowelLetter.hasMatch(token) || _vowelsOnly.hasMatch(token));
+  }
+
+  String _spell(String text, Accent accent) {
+    final letters = text.replaceAll('.', '').split('');
+    return [
+      for (final (i, letter) in letters.indexed)
+        // Nhấn chữ cuối: p.m. là "pee EM".
+        i < letters.length - 1
+            ? _letter(letter, accent).replaceAll('ˈ', 'ˌ')
+            : _letter(letter, accent),
+    ].join();
+  }
+
+  String _letter(String letter, Accent accent) => switch (letter) {
+    'a' => 'ˈA',
+    'z' when accent == Accent.uk => 'zˈɛd',
+    _ => _pronounce(letter, letterNames[letter]!.split(' '), accent),
+  };
+
+  /// Vị trí các tên Việt Nam trong câu.
+  static Set<int> _names(List<String> tokens) {
+    final names = <int>{};
+    var i = 0;
+    while (i < tokens.length) {
+      final start = i;
+      var isCertain = false;
+      while (i < tokens.length) {
+        final lower = _lower(tokens[i]);
+        if (!_capitalised.hasMatch(tokens[i]) || _name(lower) == null) break;
+        isCertain =
+            isCertain ||
+            !ambiguousNames.contains(lower) ||
+            _notAscii.hasMatch(lower);
+        i++;
+      }
+      if (isCertain) names.addAll([for (var j = start; j < i; j++) j]);
+      if (i == start) i++;
+    }
+    return names;
+  }
+
+  static List<String>? _name(String lower) =>
+      vietnameseNames[_fold(lower.replaceFirst(_possessive, ''))]?.split(' ');
+
+  String _nameSounds(String lower, Accent accent) {
+    final phones = _name(lower)!;
+    return _plain([
+      ...phones,
+      if (_possessive.hasMatch(lower)) ..._pluralEnding(phones.last),
+    ], accent);
+  }
+
+  /// Đọc đoán một từ lạ theo mặt chữ; `null` khi không có chữ cái Latinh nào.
+  String? _guess(String lower, Accent accent) {
+    final plain = _fold(lower);
+    if (!_latin.hasMatch(plain)) return null;
+    // Một từ dài vô lý thường là chuỗi gõ bừa.
+    if (!_vowelLetter.hasMatch(plain)) {
+      return _spell(plain.replaceAll("'", ''), accent);
+    }
+    return _known(plain, accent)?.phonemes ??
+        _pronounce(plain, letterSounds(plain), accent);
+  }
+
+  Pronunciation? _known(String lower, Accent accent) {
+    final w = _loanwords[lower] ?? lower;
+    if (_exception(w, accent) case final phonemes?) {
+      return Pronunciation(phonemes, G2pSource.exception);
+    }
+    final entry = _find(w);
+    if (entry == null) return null;
+    return Pronunciation(_pronounce(w, entry.phones, accent), entry.source);
+  }
+
+  /// Bảng ngoại lệ áp cho cả dạng thêm đuôi: "schedule" kéo theo "scheduled".
+  static String? _exception(String w, Accent accent) {
+    final table = accent == Accent.uk ? _ukWords : _usWords;
+    if (table[w] case final phonemes?) return phonemes;
+    String? stem(int cut, [String add = '']) {
+      final s = '${w.substring(0, w.length - cut)}$add';
+      return s.length < 4 ? null : table[s];
+    }
+
+    if (w.length < 5) return null;
+    final weak = accent == Accent.uk ? 'ɪ' : 'ᵻ';
+    if (w.endsWith("'s") || (w.endsWith('s') && !w.endsWith('ss'))) {
+      final base =
+          stem(w.endsWith("'s") ? 2 : 1) ??
+          (w.endsWith('ies') ? stem(3, 'y') : null);
+      if (base == null) return null;
+      if (RegExp(r'[szʃʒʧʤ]$').hasMatch(base)) return '$base${weak}z';
+      return RegExp(r'[ptkfθ]$').hasMatch(base) ? '${base}s' : '${base}z';
+    }
+    if (w.endsWith('ed')) {
+      final base = _verbStem(stem(1), stem(2), w);
+      if (base == null) return null;
+      if (RegExp(r'[td]$').hasMatch(base)) return '$base${weak}d';
+      return RegExp(r'[pkfθsʃʧ]$').hasMatch(base) ? '${base}t' : '${base}d';
+    }
+    if (w.endsWith('ing')) {
+      final base = _verbStem(stem(3, 'e'), stem(3), w);
+      if (base == null) return null;
+      final linking =
+          accent == Accent.uk &&
+          RegExp(r'[əː]$').hasMatch(base) &&
+          RegExp('re?ing').hasMatch(w);
+      return '$base${linking ? 'ɹ' : ''}ɪŋ';
+    }
+    return null;
+  }
+
+  /// Danh từ và động từ nhấn khác nhau (record, import) thì để CMUdict đọc.
+  static String? _verbStem(String? withE, String? plain, String w) =>
+      _stressShift.any(w.startsWith) ? null : withE ?? plain;
+
+  static String _pronounce(String w, List<String> phones, Accent accent) {
+    final normal = _normalise(w, phones);
+    return accent == Accent.uk ? _british(w, normal) : _american(normal);
   }
 
   _Entry? _find(String w) {
@@ -152,14 +327,7 @@ class G2p {
         ],
       ]);
       if (stem == null) return null;
-      return [
-        ...stem,
-        ...switch (stem.last) {
-          'S' || 'Z' || 'SH' || 'ZH' || 'CH' || 'JH' => const ['IX', 'Z'],
-          'P' || 'T' || 'K' || 'F' || 'TH' => const ['S'],
-          _ => const ['Z'],
-        },
-      ];
+      return [...stem, ..._pluralEnding(stem.last)];
     }
     if (w.endsWith('ed')) {
       final stem = first([
@@ -201,6 +369,95 @@ class G2p {
     return null;
   }
 }
+
+List<String> _pluralEnding(String last) => switch (last) {
+  'S' || 'Z' || 'SH' || 'ZH' || 'CH' || 'JH' => const ['IX', 'Z'],
+  'P' || 'T' || 'K' || 'F' || 'TH' => const ['S'],
+  _ => const ['Z'],
+};
+
+/// Cắt âm vị của một câu thành các phần mà model đọc được trong một lần, ưu tiên
+/// cắt ở dấu câu. Phần chỉ có dấu câu thì bỏ.
+List<String> splitPhonemes(String phonemes, int max) => [
+  for (final part in splitLong(phonemes, max))
+    if (_anySound.hasMatch(part)) part,
+];
+
+final _anySound = RegExp(r'\p{L}', unicode: true);
+final _notAscii = RegExp(r'[^\x00-\x7F]');
+final _marks = RegExp(r'\p{M}+', unicode: true);
+
+String _compose(String text) =>
+    _notAscii.hasMatch(text) ? unorm.nfc(text) : text;
+
+String _lower(String text) => text.toLowerCase().replaceAll('’', "'");
+
+/// Bỏ dấu: "nguyễn" thành "nguyen".
+String _fold(String lower) => _notAscii.hasMatch(lower)
+    ? unorm
+          .nfd(lower)
+          .replaceAll(_marks, '')
+          .replaceAllMapped(
+            RegExp('[đðøłıæœß]'),
+            (m) => const {
+              'đ': 'd', 'ð': 'd', 'ø': 'o', 'ł': 'l', 'ı': 'i', 'æ': 'ae', //
+              'œ': 'oe', 'ß': 'ss',
+            }[m[0]]!,
+          )
+    : lower;
+
+const _stops = {',', '.', '!', '?', ';', ':'};
+const _openers = {'“', '‘', '(', '[', '{', '«'};
+const _closers = {'”', ')', ']', '}', '»'};
+final _token = RegExp(
+  // Viết tắt có chấm phải đứng trước từ thường.
+  r'(?<![\p{L}\p{N}])\p{L}(?:\.\p{L})+(?![\p{L}\p{N}])\.?|'
+  // "A-level", "A-four": chữ cái A.
+  r'(?<![\p{L}\p{N}])A-(?=\p{L})|'
+  r"[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}]+)*|"
+  r'[,.!?;:]|["“”‘()\[\]{}«»]|[&%@#*/\p{S}]',
+  unicode: true,
+);
+final _dotted = RegExp(r'^[A-Za-z](?:\.[A-Za-z])+\.?$');
+final _latin = RegExp(r"^[a-z]+(?:'[a-z]+)*$", caseSensitive: false);
+
+/// "CDs", "MPs", "GCSEs".
+final _pluralAcronym = RegExp(r'^[A-Z]{2,4}s$');
+final _uppercase = RegExp(r'^[A-Z]+$');
+final _lowercase = RegExp(r'\p{Ll}', unicode: true);
+final _capitalised = RegExp(r'^\p{Lu}', unicode: true);
+final _singleLetter = RegExp(r'^[A-Z]$');
+final _vowelLetter = RegExp('[aeiouy]', caseSensitive: false);
+final _vowelsOnly = RegExp(r'^[AEIOU]+$');
+final _possessive = RegExp(r"'s$");
+final _startsWithVowel = RegExp('^[ˈˌ]?[$_vowelSymbols]');
+
+bool _isWord(String token) => _anySound.hasMatch(token);
+
+/// Chữ viết tắt mà CMUdict đọc như một từ ("it", "us") hoặc không có.
+const _acronyms = {
+  'AI',
+  'AIO',
+  'API',
+  'CO',
+  'DIY',
+  'EFL',
+  'ESL',
+  'FAQ',
+  'GCSE',
+  'ID',
+  'IP',
+  'IQ', //
+  'IT', 'LED', 'MA', 'MIT', 'NGO', 'PE', 'SOS', 'SUV', 'UFO', 'UN', 'URL',
+  'US', 'USSR',
+};
+const _wordsWithoutVowel = {'HMM', 'MM', 'MMM', 'SHH', 'MR', 'MRS', 'MS', 'DR'};
+
+/// Từ đổi trọng âm theo từ loại; bảng ngoại lệ chỉ ghi dạng danh từ, tính từ.
+const _stressShift = {
+  'record', 'import', 'permit', 'progress', 'contrast', 'subject', //
+  'separat', 'perfect', 'live', 'wind', 'process',
+};
 
 /// Gộp các cách ghi không nhất quán của CMUdict.
 List<String> _normalise(String w, List<String> phones) {
@@ -277,6 +534,22 @@ bool _syllabic(List<String> p, int i) =>
     i + 1 < p.length &&
     (p[i + 1] == 'L' || p[i + 1] == 'N') &&
     (i + 2 == p.length || !_isVowel(p[i + 2]));
+
+/// Đọc thẳng từng âm, không suy luật Anh-Anh từ mặt chữ. Dùng cho tên Việt.
+String _plain(List<String> p, Accent accent) => [
+  for (final phone in p)
+    if (!_isVowel(phone))
+      _consonants[phone]
+    else if (phone == 'AH0')
+      'ə'
+    else
+      _stress(phone) +
+          (accent == Accent.us
+              ? _usVowels[_base(phone)]!
+              : phone.startsWith('AA')
+              ? 'ɑː'
+              : _ukVowels[_base(phone)]!),
+].join();
 
 String _american(List<String> p) {
   final out = StringBuffer();
@@ -407,7 +680,7 @@ final _bath = RegExp(
   r'calf|calves|can.?t$|cast|castle|chance|chant|clasp|class(?!i)|command|craft|'
   r'dance|dancing|dancer|demand|disaster|draft|enhance|example|fast(?!en)|flask|'
   r'forecast|france|gasp|giraffe|glance|glass|grant|graph|grasp|grass|half|halves|'
-  r'hasn|last|laugh|mask|mast(?!ur)|nasty|outcast|overcast|outlast|passport|pass(?:$|'
+  r'last|laugh|mask|mast(?!ur)|nasty|outcast|overcast|outlast|passport|pass(?:$|'
   r'ed|es|ing$|er|word)|past(?:$|ime|or|ure)|path|plant(?!ation)|plaster|podcast|raft|'
   r'rather|sample|shan.?t|slant|staff|task|vast|advan(?:ce|tage)|aircraft|'
   r'handicraft|bypass|surpass|underpass|classroom|photograph$|paragraph|autograph|'
@@ -446,6 +719,24 @@ const _loanwords = {
 /// Từ mà mục đầu của CMUdict không hợp với bài nghe. Từ đồng tự (lead, record)
 /// lấy một cách đọc; chọn theo ngữ cảnh là việc của TextPrep hoặc từ điển riêng.
 const _usWords = {
+  'covid': 'kˈOvɪd',
+  'vlog': 'vlˈɑɡ',
+  'tiktok': 'tˈɪktˌɑk',
+  'zalo': 'zˈɑlO',
+  'engineering': 'ˌɛnʤənˈɪɹɪŋ',
+  'inventory': 'ˈɪnvəntˌɔɹi',
+  'convert': 'kənvˈɜɹt',
+  'yeah': 'jˈɛə',
+  'ielts': 'ˈIˌɛlts',
+  'toeic': 'tˈOɪk',
+  'toefl': 'tˈOfəl',
+  'ms': 'mˈɪz',
+  'hmm': 'hˈʌm',
+  'mm': 'ˈʌm',
+  'mmm': 'ˈʌm',
+  'shh': 'ʃˈʌ',
+  'org': 'ˈɔɹɡ',
+  "shan't": 'ʃˈænt',
   'résumé': 'ɹˈɛzəmˌA',
   'a': 'ə',
   'the': 'ðə',
@@ -494,6 +785,35 @@ const _usWords = {
 
 /// Từ mà Anh-Anh đọc khác hẳn, luật ở trên không suy ra được.
 const _ukWords = {
+  'covid': 'kˈQvɪd',
+  'vlog': 'vlˈɒɡ',
+  'tiktok': 'tˈɪktɒk',
+  'zalo': 'zˈɑːlQ',
+  'engineering': 'ˌɛnʤɪnˈɪəɹɪŋ',
+  'inventory': 'ˈɪnvəntəɹi',
+  'convert': 'kənvˈɜːt',
+  'yeah': 'jˈɛə',
+  'ielts': 'ˈIˌɛlts',
+  'toeic': 'tˈQɪk',
+  'toefl': 'tˈQfᵊl',
+  'ms': 'mˈɪz',
+  'hmm': 'hˈʌm',
+  'mm': 'ˈʌm',
+  'mmm': 'ˈʌm',
+  'shh': 'ʃˈʌ',
+  'org': 'ˈɔːɡ',
+  "shan't": 'ʃˈɑːnt',
+  'cause': 'kˈɔːz',
+  'auction': 'ˈɔːkʃᵊn',
+  'graphic': 'ɡɹˈafɪk',
+  'status': 'stˈAtəs',
+  'beta': 'bˈiːtə',
+  'guarantee': 'ɡˌaɹəntˈiː',
+  'warranty': 'wˈɒɹənti',
+  'whatever': 'wɒtˈɛvə',
+  'somewhat': 'sˈʌmwɒt',
+  'webmaster': 'wˈɛbmɑːstə',
+  'para': 'pˈaɹə',
   'résumé': 'ɹˈɛzjʊmA',
   'a': 'ə',
   'the': 'ðə',

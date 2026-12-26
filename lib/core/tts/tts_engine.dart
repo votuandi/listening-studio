@@ -48,7 +48,7 @@ class TtsEngine {
 
   static final _readable = RegExp(r'[\p{L}\p{N}]', unicode: true);
 
-  /// Đọc trọn một câu; [text] đã qua TextPrep. Lỗi luôn là [TtsException].
+  /// Đọc trọn một câu; [text] là bản đọc từ `explain` của `text_prep`. Lỗi luôn là [TtsException].
   ///
   /// Âm thanh trả về luôn đủ cả câu nên ghi thẳng vào cache được. [jobId] gom
   /// các câu của một lần tạo bài để [cancel] cùng lúc.

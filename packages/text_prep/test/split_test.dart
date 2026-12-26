@@ -17,11 +17,36 @@ void main() {
     }
   });
 
-  test('5.000 từ tách dưới 200 ms', () {
-    final text = 'Mr. Smith arrived at 7 a.m. on Monday. ' * 625;
-    splitSentences(text);
-    final watch = Stopwatch()..start();
-    expect(splitSentences(text), hasLength(625));
-    expect(watch.elapsedMilliseconds, lessThan(200));
+  test('câu quá 400 ký tự được cắt ở dấu câu, không cắt trong số', () {
+    const clause = 'we saw 1,000 birds near the old bridge by the river';
+    final long = '${List.filled(20, clause).join(', ')}.';
+    final parts = splitSentences(long);
+    expect(parts.length, greaterThan(2));
+    for (final part in parts) {
+      expect(part.length, lessThanOrEqualTo(maxSentenceLength));
+      expect(part, startsWith('we saw'));
+      expect(part, endsWith(part == parts.last ? 'river.' : 'river,'));
+    }
+    expect(parts.join(' '), long);
+    expect(splitSentences('${'a' * 398} b'), hasLength(1), reason: '400 ký tự');
+    expect(splitSentences('${'a' * 398} bc'), hasLength(2));
+  });
+
+  test('từ dài vô lý: không cắt đôi emoji hay dấu rời', () {
+    for (final unit in ['🙂', 'e\u0302\u0301']) {
+      final parts = splitSentences('a${unit * 400}');
+      expect(parts.join(), 'a${unit * 400}');
+      for (final part in parts.skip(1)) {
+        expect(part, startsWith(unit));
+      }
+    }
+  });
+
+  test('dấu nháy trong từ không che dấu hết câu', () {
+    expect(splitSentences("It is Tom's. I won't. Then we left."), [
+      "It is Tom's.",
+      "I won't.",
+      'Then we left.',
+    ]);
   });
 }

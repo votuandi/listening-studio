@@ -7,5 +7,8 @@ resolution: workspace
 environment:
   sdk: ^3.14.3
 
+dependencies:
+  unorm_dart: ^0.3.4
+
 dev_dependencies:
   test: ^1.25.6

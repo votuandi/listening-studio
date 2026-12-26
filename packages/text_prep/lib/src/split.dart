@@ -14,8 +14,12 @@ List<String> splitParagraphs(String text) {
   return paragraphs;
 }
 
+/// Số ký tự tối đa của một câu. Câu dài hơn được cắt tiếp ở dấu câu bên trong.
+const maxSentenceLength = 400;
+
 /// Tách một đoạn thành các câu, giữ nguyên chữ và bỏ khoảng trắng hai đầu câu.
-/// Dấu câu và ký hiệu đứng riêng nằm chung với câu bên cạnh.
+/// Dấu câu và ký hiệu đứng riêng nằm chung với câu bên cạnh. Không câu nào dài
+/// quá [maxSentenceLength].
 List<String> splitSentences(String paragraph) {
   final ends = <int>[];
   var start = 0;
@@ -53,10 +57,47 @@ List<String> splitSentences(String paragraph) {
   start = 0;
   for (final end in ends) {
     final sentence = paragraph.substring(start, end).trim();
-    if (sentence.isNotEmpty) sentences.add(sentence);
+    if (sentence.isNotEmpty) {
+      sentences.addAll(splitLong(sentence, maxSentenceLength));
+    }
     start = end;
   }
   return sentences;
+}
+
+/// Cắt [text] thành các phần dài tối đa [max] mã UTF-16, ưu tiên cắt sau dấu
+/// câu, rồi tới khoảng trắng. Chỉ một từ dài hơn [max] mới bị cắt giữa chừng.
+List<String> splitLong(String text, int max) {
+  final parts = <String>[];
+  var rest = text;
+  while (rest.length > max) {
+    // Khoảng trắng nằm ngay sau phần dài đúng [max] vẫn là chỗ cắt được.
+    final window = rest.substring(0, max + 1);
+    var cut = window.lastIndexOf(_pause) + 1;
+    if (cut == 0) cut = window.lastIndexOf(_space);
+    if (cut <= 0) {
+      cut = max;
+      // Không cắt đôi một emoji, không tách dấu rời khỏi chữ.
+      while (cut > 1 && _joinsPrevious(rest, cut)) {
+        cut--;
+      }
+      if (cut == 1) cut = max;
+    }
+    parts.add(rest.substring(0, cut).trimRight());
+    rest = rest.substring(cut).trimLeft();
+  }
+  if (rest.isNotEmpty) parts.add(rest);
+  return parts;
+}
+
+/// Dấu câu có khoảng trắng theo sau, nên không cắt "1,000" hay "7:45".
+final _pause = RegExp(r'[,;:.!?…–—](?=\s)');
+final _mark = RegExp(r'^\p{M}', unicode: true);
+
+bool _joinsPrevious(String text, int index) {
+  final code = text.codeUnitAt(index);
+  return (code >= 0xDC00 && code <= 0xDFFF) ||
+      (code >= 0x300 && _mark.hasMatch(text.substring(index, index + 1)));
 }
 
 final _blankLines = RegExp(r'\n[^\S\n]*\n\s*');
@@ -67,6 +108,56 @@ const _comma = 0x2C;
 final _terminators = '.!?…'.codeUnits.toSet();
 final _closers = '"\'”’)]»'.codeUnits.toSet();
 final _openers = '"\'“‘([«'.codeUnits.toSet();
+
+/// Từ hay mở đầu câu. Dùng khi chữ viết hoa sau dấu chấm có thể là tên riêng:
+/// "the U.S. Army" và "in the U.S. They".
+const _sentenceStarters = {
+  'The', 'This', 'That', 'These', 'Those', 'There', 'It', 'He', 'She', //
+  'We', 'They', 'You', 'I', 'My', 'Your', 'His', 'Her', 'Our', 'Their',
+  'Its', 'In', 'On', 'At', 'For', 'From', 'After', 'Before', 'When', 'While',
+  'If', 'Then', 'Now', 'Next', 'But', 'And', 'So', 'Or', 'However', 'What',
+  'Where', 'Who', 'Why', 'How', 'Which', 'Is', 'Are', 'Do', 'Does', 'Did',
+  'Can', 'Could', 'Please', 'Let', 'Some', 'Many', 'Most', 'All', 'Yes',
+  'No', 'Today', 'Every', 'Each', 'Both', 'Because', 'As', 'Although',
+};
+
+/// Từ đứng trước một chữ cái làm nhãn: "Plan B", "Room C".
+const letterLabels = {
+  'plan', 'option', 'vitamin', 'group', 'class', 'section', 'room', 'part', //
+  'type', 'team', 'block', 'gate', 'platform', 'building', 'answer', 'letter',
+  'point',
+  'grade',
+  'unit',
+  'picture',
+  'box',
+  'hall',
+  'zone',
+  'exit',
+  'hepatitis',
+};
+
+final _calendar = RegExp(
+  r'(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)days?\b|'
+  '(?:January|February|March|April|May|June|July|August|September|October|'
+  r'November|December|GMT|BST|EST|PST)\b',
+);
+
+/// Lời thoại rồi tới người nói: `"Where are you?" Anna asked.`
+final _reporting = RegExp(
+  r'\s+(?:(?:Mr|Mrs|Ms|Dr)\.?\s+)?\p{Lu}[\p{L}’'
+  "'"
+  r'-]*(?:\s+\p{Lu}[\p{L}-]*)?\s+'
+  '(?:said|says|asked|asks|replied|answered|shouted|cried|called|whispered|'
+  r'added|explained|thought|exclaimed|wondered|laughed|smiled)\b',
+  unicode: true,
+);
+
+/// Hai câu dính nhau vì thiếu dấu cách: "animals.We". Tên miền thì không.
+final _gluedStart = RegExp(
+  r"(?=[\[{])|\p{Lu}(?:\p{Ll}[\p{L}'’]*(?!\.\p{Ll})(?![\p{L}/@])|(?=[\s'’]))",
+  unicode: true,
+);
+final _gluedEnd = RegExp(r"^[\p{L}'’-]*\p{Ll}{2}$|^\d+$", unicode: true);
 
 /// Viết tắt luôn có chữ theo sau.
 const _leadingAbbreviations = {
@@ -80,19 +171,58 @@ const _numberAbbreviations = {'no', 'nos', 'p', 'pp', 'vol', 'fig', 'ch'};
 /// Viết tắt có thể đứng cuối câu: hết câu khi chữ sau viết hoa.
 const _otherAbbreviations = {
   'etc', 'inc', 'ltd', 'co', 'corp', 'jr', 'sr', 'approx', 'dept', 'ave', //
-  'rd', 'jan', 'feb', 'aug', 'sept', 'oct', 'nov', 'dec',
+  'rd',
+  'tel',
+  'ext',
+  'min',
+  'mins',
+  'hr',
+  'hrs',
+  'sec',
+  'secs',
+  'kg',
+  'km',
+  'cm',
+  'ft',
+  'lb',
+  'lbs',
+  'oz',
+  'jan',
+  'feb',
+  'mar',
+  'apr',
+  'jun',
+  'jul',
+  'aug',
+  'sept',
+  'oct', 'nov', 'dec',
 };
+final _weekday = RegExp(r'^(?:Mon|Tues?|Wed|Thu(?:rs?)?|Fri|Sat|Sun)$');
+final _country = RegExp(r'^(?:(?:\p{Lu}\.)+\p{Lu}|Ph\.D)$', unicode: true);
+final _word = RegExp(r"[\p{L}'’]+", unicode: true);
 final _dottedAbbreviation = RegExp(r'^(\p{L}\.)+\p{L}$', unicode: true);
 final _listNumber = RegExp(r'^\d+$');
 final _initial = RegExp(r'^\p{L}$', unicode: true);
 
 /// Dấu câu nằm ở [mark]..[marksEnd], ngoặc đóng ngay sau nó tới [end].
 bool _isSentenceEnd(String text, int start, int mark, int marksEnd, int end) {
-  if (end < text.length && !_isSpace(text.codeUnitAt(end))) return false;
+  final glued = end < text.length && !_isSpace(text.codeUnitAt(end));
+  if (glued && _gluedStart.matchAsPrefix(text, end) == null) return false;
   final next = _nextCharacter(text, end);
   // Hết đoạn: vòng lặp chính tự đóng câu cuối.
   if (next == null) return false;
+  var wordStart = mark;
+  while (wordStart > start &&
+      !_isSpace(text.codeUnitAt(wordStart - 1)) &&
+      // Dấu nháy trong "Tom's", "don't" không mở lời thoại.
+      (!_openers.contains(text.codeUnitAt(wordStart - 1)) ||
+          _isApostrophe(text, wordStart - 1))) {
+    wordStart--;
+  }
+  final word = text.substring(wordStart, mark);
+  if (glued && !_gluedEnd.hasMatch(word)) return false;
   final quoted = end > marksEnd;
+  if (quoted && _reporting.matchAsPrefix(text, end) != null) return false;
   final isPeriod = marksEnd == mark + 1 && text[mark] == '.';
   if (!isPeriod) {
     final isEllipsis = !text.substring(mark, marksEnd).contains(_strongMark);
@@ -100,25 +230,51 @@ bool _isSentenceEnd(String text, int start, int mark, int marksEnd, int end) {
   }
   if (quoted) return !_isLowercase(next);
 
-  var wordStart = mark;
-  while (wordStart > start &&
-      !_isSpace(text.codeUnitAt(wordStart - 1)) &&
-      !_openers.contains(text.codeUnitAt(wordStart - 1))) {
-    wordStart--;
-  }
-  final word = text.substring(wordStart, mark);
   if (_listNumber.hasMatch(word)) {
     return text.substring(start, wordStart).trim().isNotEmpty;
   }
-  if (_initial.hasMatch(word)) return word == 'I';
+  if (_initial.hasMatch(word)) {
+    if (word == 'I') return true;
+    final previous = _word
+        .allMatches(text.substring(start, wordStart))
+        .lastOrNull?[0]
+        ?.toLowerCase();
+    return letterLabels.contains(previous) && !_isLowercase(next) ||
+        const {'is', 'or', 'and'}.contains(previous) &&
+            _startsSentence(text, end);
+  }
   final lower = word.toLowerCase();
+  if (lower == 'st' && _startsSentence(text, end)) return true;
   if (_leadingAbbreviations.contains(lower)) return false;
   if (_numberAbbreviations.contains(lower)) return !_isDigit(next);
+  if (_country.hasMatch(word)) return _startsSentence(text, end);
   if (_otherAbbreviations.contains(lower) ||
+      _weekday.hasMatch(word.split('-').last) ||
       _dottedAbbreviation.hasMatch(word)) {
-    return !_isLowercase(next) && !_isDigit(next);
+    return !_isLowercase(next) &&
+        !_isDigit(next) &&
+        _calendar.matchAsPrefix(text, _skipSpaces(text, end)) == null;
   }
   return true;
+}
+
+bool _isApostrophe(String text, int i) =>
+    i > 0 && "'‘".contains(text[i]) && _isWordCharacter(text.codeUnitAt(i - 1));
+
+bool _startsSentence(String text, int from) => _sentenceStarters.contains(
+  _word
+      .matchAsPrefix(text, _skipSpaces(text, from))?[0]
+      ?.split(RegExp("['’]"))
+      .first,
+);
+
+int _skipSpaces(String text, int from) {
+  var i = from;
+  while (i < text.length &&
+      (_isSpace(text.codeUnitAt(i)) || _openers.contains(text.codeUnitAt(i)))) {
+    i++;
+  }
+  return i;
 }
 
 final _strongMark = RegExp('[!?]');
@@ -137,11 +293,8 @@ bool _breaksAtNewline(String text, int newline) {
 
 /// Ký tự đầu tiên từ [from] mà không phải khoảng trắng hay ngoặc mở.
 String? _nextCharacter(String text, int from) {
-  for (var i = from; i < text.length; i++) {
-    final code = text.codeUnitAt(i);
-    if (!_isSpace(code) && !_openers.contains(code)) return text[i];
-  }
-  return null;
+  final i = _skipSpaces(text, from);
+  return i < text.length ? text[i] : null;
 }
 
 int _skip(String text, int from, Set<int> codes) {

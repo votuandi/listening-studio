@@ -3,11 +3,15 @@ import 'dart:typed_data';
 
 /// Âm thanh của một câu: PCM float 32 bit, 24 kHz, mono, biên độ -1 đến 1.
 class PcmAudio {
-  const PcmAudio(this.samples);
+  const PcmAudio(this.samples, {this.unknownWords = const []});
 
   static const sampleRate = 24000;
 
   final Float32List samples;
+
+  /// Từ lạ trong câu: đọc đoán theo mặt chữ, hoặc bị bỏ khi không phải chữ
+  /// Latinh. Phải báo cho giáo viên nghe lại; không ghi vào log.
+  final List<String> unknownWords;
 
   int get durationMs => (samples.length * 1000 / sampleRate).round();
 }
@@ -48,8 +52,7 @@ class TtsNothingToReadException extends TtsException {
   const TtsNothingToReadException();
 }
 
-/// Có từ không biết cách đọc. Báo lỗi thay vì bỏ qua, vì bài nghe thiếu từ là
-/// sai đề.
+/// Cả câu không có từ nào đọc được, ví dụ câu chữ Hán.
 class TtsUnreadableWordsException extends TtsException {
   const TtsUnreadableWordsException(this.words);
 
@@ -57,7 +60,7 @@ class TtsUnreadableWordsException extends TtsException {
   final List<String> words;
 }
 
-/// Câu dài quá mức model đọc được trong một lần.
+/// Câu thử dài hơn một câu của bài.
 class TtsTextTooLongException extends TtsException {
   const TtsTextTooLongException();
 }

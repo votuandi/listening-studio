@@ -52,6 +52,7 @@ class SettingsScreen extends ConsumerWidget {
               (l10n.devComponentsOpen, AppRoutes.devComponents),
               (l10n.devDatabaseOpen, AppRoutes.devDatabase),
               (l10n.devTtsOpen, AppRoutes.devTts),
+              (l10n.devTextPrepOpen, AppRoutes.devTextPrep),
             ])
               AppButton(
                 label: label,

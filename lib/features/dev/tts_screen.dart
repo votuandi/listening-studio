@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/app_dimensions.dart';
 import '../../core/audio/pcm_player.dart';
+import '../../core/tts/spoken_sample.dart';
 import '../../core/tts/tts_backend.dart';
 import '../../core/tts/tts_engine.dart';
 import '../../core/tts/tts_providers.dart';
@@ -71,7 +72,7 @@ class _TtsScreenState extends ConsumerState<TtsScreen> {
     String result;
     try {
       audio = await _engine.synthesize(
-        _text.text,
+        spokenSample(_text.text),
         voiceId: _voiceId,
         priority: TtsPriority.preview,
       );
@@ -81,6 +82,9 @@ class _TtsScreenState extends ConsumerState<TtsScreen> {
         audio.durationMs,
         (elapsed / audio.durationMs).toStringAsFixed(2),
       );
+      if (audio.unknownWords case final words when words.isNotEmpty) {
+        result = '$result\n${l10n.ttsUnknownWords(words.join(', '))}';
+      }
     } on TtsException catch (error) {
       result = ttsErrorMessage(l10n, error);
     }
