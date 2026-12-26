@@ -43,7 +43,7 @@ Kokoro được chọn vì có cả giọng Anh-Anh lẫn Anh-Mỹ và đủ gi�
 | UI | Flutter, Riverpod, go_router, Material 3 theo `design/tokens.json` | Một codebase Android + iOS |
 | TTS | `sherpa_onnx` | Package Flutter chính thức; chạy Kokoro, Kitten, Piper, VITS qua một API; Android và iOS |
 | Import .docx | `archive` + `xml` | Đọc `word/document.xml`, mỗi `<w:p>` là một đoạn |
-| Import Excel | `excel` (.xlsx), `csv` | Tự nhận dòng tiêu đề, cảnh báo ô trống |
+| Import Excel | `archive` + `xml` (.xlsx), `csv` | Tự nhận dòng tiêu đề, cảnh báo ô trống |
 | Chuẩn hoá văn bản | Module Dart `TextPrep` (US-16) | Số, giờ, tiền, viết tắt, tag |
 | Encode | Platform channel: MediaCodec (Android), AVAudioConverter (iOS) cho AAC; LAME qua `dart:ffi` cho MP3 | Không dùng ffmpeg-kit (nặng, đã ngừng phát triển) |
 | Phát | `just_audio` | Phát nền, điều khiển trên màn hình khoá |
