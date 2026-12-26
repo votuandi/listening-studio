@@ -1,8 +1,34 @@
 {
   "schema_version": 2,
   "repository": "votuandi/listening-studio",
-  "generation": 291,
-  "active": null,
+  "generation": 292,
+  "active": {
+    "run_id": "6d3324c7-cb82-4edb-8ff8-6431904e65b7",
+    "task": {
+      "id": "us-19-736f8b8f13",
+      "title": "[US-19](stories/US-19.md) Import hội thoại từ .xlsx/.csv (5 SP, Must)",
+      "section": "Sprint 3 · Hội thoại (tuần 7–8, 14 SP)",
+      "release": "MVP",
+      "line": 152,
+      "done": false
+    },
+    "base_sha": "9094d91d545a309432441daba26f6f815cbc1ee5",
+    "branch": "agent/us-19-736f8b8f13",
+    "phase": "scope",
+    "pr_number": null,
+    "head_sha": null,
+    "evidence_version": 2,
+    "pending": [],
+    "definition_of_done": false,
+    "flatform": "android",
+    "mode": "auto",
+    "session_ref": "",
+    "lease": {
+      "owner": "5ae00dff-289f-4509-8159-7b874b96bb8b",
+      "expires_at": 1798266502.4591336
+    },
+    "updated_at": 1798264702.4591336
+  },
   "history": [
     {
       "run_id": "adfaedc6-dfcb-4348-bec5-2c4c934eac2e",
