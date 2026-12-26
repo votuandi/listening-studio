@@ -41,7 +41,7 @@ source directory is introduced; never reclassify merely to clear a blocker.
 | --- | --- | --- |
 | logic | analyze, format, unit, invariants (TextPrep property tests) | physical Android/iOS validation may be deferred |
 | audio | analyze, format, unit, audio-vectors (TextPrep vectors, cache key, mixer and timeline tests), Android debug build | physical Android/iOS validation may be deferred; TTS speed/RAM AC still need a real phone before release |
-| shared_ui | analyze, format, unit, widget, Android debug build (android-integration is a release-gate check) | iOS runtime and physical Android/iOS may be deferred if no native iOS/sensitive scope also applies |
+| shared_ui | analyze, format, unit (includes every widget test), Android debug build (android-integration is a release-gate check) | iOS runtime and physical Android/iOS may be deferred if no native iOS/sensitive scope also applies |
 | android_native | analyze, format, unit, Android build (android-integration deferred to release) | physical Android/iOS may be deferred |
 | ios_native | analyze, format, unit, iOS build and iOS native runtime | physical devices may be deferred after required native runtime |
 | device_sensitive | throwaway benchmark apps in `spikes/`, on-device TTS engine, model download, native encoders, background rendering, purchases, sharing require Android and iOS build/runtime | physical-device checks cannot be deferred by this default policy |

@@ -3,8 +3,12 @@ name: App checks
 on:
   workflow_dispatch:
   pull_request:
+  # Not on every merge: the merge gate needs a branch that contains the latest main, so main gets the
+  # tree this PR run already checked (owner, 2026-12-26). The listed files change the caches that PRs
+  # restore from main.
   push:
     branches: [main]
+    paths: ['.fvmrc', 'pubspec.lock', 'android/**/*.gradle*', 'android/gradle/**', '.github/workflows/app-checks.yml']
     tags: ['v*']
 
 concurrency:
