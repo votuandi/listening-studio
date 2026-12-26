@@ -204,6 +204,7 @@ class LessonRenderer {
         [for (final line in lines) line.text],
         [for (final line in lines) line.voice?.accent ?? Accent.us],
         script.settings.tags,
+        script.dictionary,
       ),
     );
     if (tagProblems > 0) throw RenderTagException(tagProblems);
@@ -293,8 +294,13 @@ class LessonRenderer {
     }
 
     if (!take(LessonPart.body)) return null;
+    final reread = script.settings.announcementsIn(
+      DictionaryDifference(audio.dictionary, script.dictionary),
+    );
     for (final part in announcedParts) {
-      if (script.settings.announcesLike(audio.settings, part)) take(part);
+      if (script.settings.announcesLike(audio.settings, part, reread)) {
+        take(part);
+      }
     }
     return (
       path: _store.wavPath(audio.directory),
@@ -660,6 +666,7 @@ Future<(List<_Sentence>, int)> _prepare(
   List<String> lines,
   List<Accent> accents,
   TagOptions options,
+  ReadingDictionary dictionary,
 ) => Isolate.run(
   () => (
     [
@@ -667,7 +674,12 @@ Future<(List<_Sentence>, int)> _prepare(
         for (final sentence in splitSentences(line))
           (
             line: i,
-            read: readSentence(sentence, options: options, accent: accents[i]),
+            read: readSentence(
+              sentence,
+              options: options,
+              accent: accents[i],
+              dictionary: dictionary,
+            ),
           ),
     ],
     lines.fold(0, (sum, line) => sum + countTagProblems(line)),

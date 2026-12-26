@@ -761,6 +761,21 @@ class $SegmentsTable extends Segments with TableInfo<$SegmentsTable, Segment> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _dictionaryStaleMeta = const VerificationMeta(
+    'dictionaryStale',
+  );
+  @override
+  late final GeneratedColumn<bool> dictionaryStale = GeneratedColumn<bool>(
+    'dictionary_stale',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("dictionary_stale" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -771,6 +786,7 @@ class $SegmentsTable extends Segments with TableInfo<$SegmentsTable, Segment> {
     paragraphIndex,
     audioStale,
     renderedSpeed,
+    dictionaryStale,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -846,6 +862,15 @@ class $SegmentsTable extends Segments with TableInfo<$SegmentsTable, Segment> {
         ),
       );
     }
+    if (data.containsKey('dictionary_stale')) {
+      context.handle(
+        _dictionaryStaleMeta,
+        dictionaryStale.isAcceptableOrUnknown(
+          data['dictionary_stale']!,
+          _dictionaryStaleMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -887,6 +912,10 @@ class $SegmentsTable extends Segments with TableInfo<$SegmentsTable, Segment> {
         DriftSqlType.int,
         data['${effectivePrefix}rendered_speed'],
       ),
+      dictionaryStale: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}dictionary_stale'],
+      )!,
     );
   }
 
@@ -905,6 +934,7 @@ class SegmentsCompanion extends UpdateCompanion<Segment> {
   final Value<int> paragraphIndex;
   final Value<bool> audioStale;
   final Value<int?> renderedSpeed;
+  final Value<bool> dictionaryStale;
   const SegmentsCompanion({
     this.id = const Value.absent(),
     this.projectId = const Value.absent(),
@@ -914,6 +944,7 @@ class SegmentsCompanion extends UpdateCompanion<Segment> {
     this.paragraphIndex = const Value.absent(),
     this.audioStale = const Value.absent(),
     this.renderedSpeed = const Value.absent(),
+    this.dictionaryStale = const Value.absent(),
   });
   SegmentsCompanion.insert({
     this.id = const Value.absent(),
@@ -924,6 +955,7 @@ class SegmentsCompanion extends UpdateCompanion<Segment> {
     required int paragraphIndex,
     this.audioStale = const Value.absent(),
     this.renderedSpeed = const Value.absent(),
+    this.dictionaryStale = const Value.absent(),
   }) : projectId = Value(projectId),
        content = Value(content),
        order = Value(order),
@@ -937,6 +969,7 @@ class SegmentsCompanion extends UpdateCompanion<Segment> {
     Expression<int>? paragraphIndex,
     Expression<bool>? audioStale,
     Expression<int>? renderedSpeed,
+    Expression<bool>? dictionaryStale,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -947,6 +980,7 @@ class SegmentsCompanion extends UpdateCompanion<Segment> {
       if (paragraphIndex != null) 'paragraph_index': paragraphIndex,
       if (audioStale != null) 'audio_stale': audioStale,
       if (renderedSpeed != null) 'rendered_speed': renderedSpeed,
+      if (dictionaryStale != null) 'dictionary_stale': dictionaryStale,
     });
   }
 
@@ -959,6 +993,7 @@ class SegmentsCompanion extends UpdateCompanion<Segment> {
     Value<int>? paragraphIndex,
     Value<bool>? audioStale,
     Value<int?>? renderedSpeed,
+    Value<bool>? dictionaryStale,
   }) {
     return SegmentsCompanion(
       id: id ?? this.id,
@@ -969,6 +1004,7 @@ class SegmentsCompanion extends UpdateCompanion<Segment> {
       paragraphIndex: paragraphIndex ?? this.paragraphIndex,
       audioStale: audioStale ?? this.audioStale,
       renderedSpeed: renderedSpeed ?? this.renderedSpeed,
+      dictionaryStale: dictionaryStale ?? this.dictionaryStale,
     );
   }
 
@@ -999,6 +1035,9 @@ class SegmentsCompanion extends UpdateCompanion<Segment> {
     if (renderedSpeed.present) {
       map['rendered_speed'] = Variable<int>(renderedSpeed.value);
     }
+    if (dictionaryStale.present) {
+      map['dictionary_stale'] = Variable<bool>(dictionaryStale.value);
+    }
     return map;
   }
 
@@ -1012,7 +1051,8 @@ class SegmentsCompanion extends UpdateCompanion<Segment> {
           ..write('order: $order, ')
           ..write('paragraphIndex: $paragraphIndex, ')
           ..write('audioStale: $audioStale, ')
-          ..write('renderedSpeed: $renderedSpeed')
+          ..write('renderedSpeed: $renderedSpeed, ')
+          ..write('dictionaryStale: $dictionaryStale')
           ..write(')'))
         .toString();
   }
@@ -1872,8 +1912,23 @@ class $PronunciationsTable extends Pronunciations
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _matchCaseMeta = const VerificationMeta(
+    'matchCase',
+  );
   @override
-  List<GeneratedColumn> get $columns => [word, replacement];
+  late final GeneratedColumn<bool> matchCase = GeneratedColumn<bool>(
+    'match_case',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("match_case" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [word, replacement, matchCase];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1905,6 +1960,12 @@ class $PronunciationsTable extends Pronunciations
     } else if (isInserting) {
       context.missing(_replacementMeta);
     }
+    if (data.containsKey('match_case')) {
+      context.handle(
+        _matchCaseMeta,
+        matchCase.isAcceptableOrUnknown(data['match_case']!, _matchCaseMeta),
+      );
+    }
     return context;
   }
 
@@ -1922,6 +1983,10 @@ class $PronunciationsTable extends Pronunciations
         DriftSqlType.string,
         data['${effectivePrefix}replacement'],
       )!,
+      matchCase: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}match_case'],
+      )!,
     );
   }
 
@@ -1934,12 +1999,20 @@ class $PronunciationsTable extends Pronunciations
 class Pronunciation extends DataClass implements Insertable<Pronunciation> {
   final String word;
   final String replacement;
-  const Pronunciation({required this.word, required this.replacement});
+
+  /// Chỉ khớp khi đúng cả chữ hoa, chữ thường.
+  final bool matchCase;
+  const Pronunciation({
+    required this.word,
+    required this.replacement,
+    required this.matchCase,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['word'] = Variable<String>(word);
     map['replacement'] = Variable<String>(replacement);
+    map['match_case'] = Variable<bool>(matchCase);
     return map;
   }
 
@@ -1947,6 +2020,7 @@ class Pronunciation extends DataClass implements Insertable<Pronunciation> {
     return PronunciationsCompanion(
       word: Value(word),
       replacement: Value(replacement),
+      matchCase: Value(matchCase),
     );
   }
 
@@ -1958,6 +2032,7 @@ class Pronunciation extends DataClass implements Insertable<Pronunciation> {
     return Pronunciation(
       word: serializer.fromJson<String>(json['word']),
       replacement: serializer.fromJson<String>(json['replacement']),
+      matchCase: serializer.fromJson<bool>(json['matchCase']),
     );
   }
   @override
@@ -1966,12 +2041,18 @@ class Pronunciation extends DataClass implements Insertable<Pronunciation> {
     return <String, dynamic>{
       'word': serializer.toJson<String>(word),
       'replacement': serializer.toJson<String>(replacement),
+      'matchCase': serializer.toJson<bool>(matchCase),
     };
   }
 
-  Pronunciation copyWith({String? word, String? replacement}) => Pronunciation(
+  Pronunciation copyWith({
+    String? word,
+    String? replacement,
+    bool? matchCase,
+  }) => Pronunciation(
     word: word ?? this.word,
     replacement: replacement ?? this.replacement,
+    matchCase: matchCase ?? this.matchCase,
   );
   Pronunciation copyWithCompanion(PronunciationsCompanion data) {
     return Pronunciation(
@@ -1979,6 +2060,7 @@ class Pronunciation extends DataClass implements Insertable<Pronunciation> {
       replacement: data.replacement.present
           ? data.replacement.value
           : this.replacement,
+      matchCase: data.matchCase.present ? data.matchCase.value : this.matchCase,
     );
   }
 
@@ -1986,44 +2068,51 @@ class Pronunciation extends DataClass implements Insertable<Pronunciation> {
   String toString() {
     return (StringBuffer('Pronunciation(')
           ..write('word: $word, ')
-          ..write('replacement: $replacement')
+          ..write('replacement: $replacement, ')
+          ..write('matchCase: $matchCase')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(word, replacement);
+  int get hashCode => Object.hash(word, replacement, matchCase);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is Pronunciation &&
           other.word == this.word &&
-          other.replacement == this.replacement);
+          other.replacement == this.replacement &&
+          other.matchCase == this.matchCase);
 }
 
 class PronunciationsCompanion extends UpdateCompanion<Pronunciation> {
   final Value<String> word;
   final Value<String> replacement;
+  final Value<bool> matchCase;
   final Value<int> rowid;
   const PronunciationsCompanion({
     this.word = const Value.absent(),
     this.replacement = const Value.absent(),
+    this.matchCase = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PronunciationsCompanion.insert({
     required String word,
     required String replacement,
+    this.matchCase = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : word = Value(word),
        replacement = Value(replacement);
   static Insertable<Pronunciation> custom({
     Expression<String>? word,
     Expression<String>? replacement,
+    Expression<bool>? matchCase,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (word != null) 'word': word,
       if (replacement != null) 'replacement': replacement,
+      if (matchCase != null) 'match_case': matchCase,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2031,11 +2120,13 @@ class PronunciationsCompanion extends UpdateCompanion<Pronunciation> {
   PronunciationsCompanion copyWith({
     Value<String>? word,
     Value<String>? replacement,
+    Value<bool>? matchCase,
     Value<int>? rowid,
   }) {
     return PronunciationsCompanion(
       word: word ?? this.word,
       replacement: replacement ?? this.replacement,
+      matchCase: matchCase ?? this.matchCase,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2049,6 +2140,9 @@ class PronunciationsCompanion extends UpdateCompanion<Pronunciation> {
     if (replacement.present) {
       map['replacement'] = Variable<String>(replacement.value);
     }
+    if (matchCase.present) {
+      map['match_case'] = Variable<bool>(matchCase.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2060,6 +2154,7 @@ class PronunciationsCompanion extends UpdateCompanion<Pronunciation> {
     return (StringBuffer('PronunciationsCompanion(')
           ..write('word: $word, ')
           ..write('replacement: $replacement, ')
+          ..write('matchCase: $matchCase, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2603,6 +2698,30 @@ class $ProjectAudiosTable extends ProjectAudios
     requiredDuringInsert: false,
     defaultValue: const Constant('{}'),
   );
+  static const VerificationMeta _dictionaryJsonMeta = const VerificationMeta(
+    'dictionaryJson',
+  );
+  @override
+  late final GeneratedColumn<String> dictionaryJson = GeneratedColumn<String>(
+    'dictionary_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _staleAnnouncementsMeta =
+      const VerificationMeta('staleAnnouncements');
+  @override
+  late final GeneratedColumn<String> staleAnnouncements =
+      GeneratedColumn<String>(
+        'stale_announcements',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(''),
+      );
   @override
   List<GeneratedColumn> get $columns => [
     projectId,
@@ -2613,6 +2732,8 @@ class $ProjectAudiosTable extends ProjectAudios
     createdAt,
     positionMs,
     settingsJson,
+    dictionaryJson,
+    staleAnnouncements,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2685,6 +2806,24 @@ class $ProjectAudiosTable extends ProjectAudios
         ),
       );
     }
+    if (data.containsKey('dictionary_json')) {
+      context.handle(
+        _dictionaryJsonMeta,
+        dictionaryJson.isAcceptableOrUnknown(
+          data['dictionary_json']!,
+          _dictionaryJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('stale_announcements')) {
+      context.handle(
+        _staleAnnouncementsMeta,
+        staleAnnouncements.isAcceptableOrUnknown(
+          data['stale_announcements']!,
+          _staleAnnouncementsMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -2726,6 +2865,14 @@ class $ProjectAudiosTable extends ProjectAudios
         DriftSqlType.string,
         data['${effectivePrefix}settings_json'],
       )!,
+      dictionaryJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dictionary_json'],
+      )!,
+      staleAnnouncements: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}stale_announcements'],
+      )!,
     );
   }
 
@@ -2754,6 +2901,13 @@ class ProjectAudioRow extends DataClass implements Insertable<ProjectAudioRow> {
 
   /// Tuỳ chỉnh lúc tạo, cùng dạng với `projects.settings_json`.
   final String settingsJson;
+
+  /// Các mục của từ điển phát âm mà bản này đã dùng, xem `encodeRules`.
+  final String dictionaryJson;
+
+  /// Tên các câu dẫn nghe khác đi vì từ điển phát âm đã đổi, cách nhau dấu phẩy.
+  /// Được tính lại mỗi khi từ điển đổi, nên đổi về như cũ thì lại rỗng.
+  final String staleAnnouncements;
   const ProjectAudioRow({
     required this.projectId,
     required this.directory,
@@ -2763,6 +2917,8 @@ class ProjectAudioRow extends DataClass implements Insertable<ProjectAudioRow> {
     required this.createdAt,
     required this.positionMs,
     required this.settingsJson,
+    required this.dictionaryJson,
+    required this.staleAnnouncements,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2775,6 +2931,8 @@ class ProjectAudioRow extends DataClass implements Insertable<ProjectAudioRow> {
     map['created_at'] = Variable<DateTime>(createdAt);
     map['position_ms'] = Variable<int>(positionMs);
     map['settings_json'] = Variable<String>(settingsJson);
+    map['dictionary_json'] = Variable<String>(dictionaryJson);
+    map['stale_announcements'] = Variable<String>(staleAnnouncements);
     return map;
   }
 
@@ -2788,6 +2946,8 @@ class ProjectAudioRow extends DataClass implements Insertable<ProjectAudioRow> {
       createdAt: Value(createdAt),
       positionMs: Value(positionMs),
       settingsJson: Value(settingsJson),
+      dictionaryJson: Value(dictionaryJson),
+      staleAnnouncements: Value(staleAnnouncements),
     );
   }
 
@@ -2805,6 +2965,10 @@ class ProjectAudioRow extends DataClass implements Insertable<ProjectAudioRow> {
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       positionMs: serializer.fromJson<int>(json['positionMs']),
       settingsJson: serializer.fromJson<String>(json['settingsJson']),
+      dictionaryJson: serializer.fromJson<String>(json['dictionaryJson']),
+      staleAnnouncements: serializer.fromJson<String>(
+        json['staleAnnouncements'],
+      ),
     );
   }
   @override
@@ -2819,6 +2983,8 @@ class ProjectAudioRow extends DataClass implements Insertable<ProjectAudioRow> {
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'positionMs': serializer.toJson<int>(positionMs),
       'settingsJson': serializer.toJson<String>(settingsJson),
+      'dictionaryJson': serializer.toJson<String>(dictionaryJson),
+      'staleAnnouncements': serializer.toJson<String>(staleAnnouncements),
     };
   }
 
@@ -2831,6 +2997,8 @@ class ProjectAudioRow extends DataClass implements Insertable<ProjectAudioRow> {
     DateTime? createdAt,
     int? positionMs,
     String? settingsJson,
+    String? dictionaryJson,
+    String? staleAnnouncements,
   }) => ProjectAudioRow(
     projectId: projectId ?? this.projectId,
     directory: directory ?? this.directory,
@@ -2840,6 +3008,8 @@ class ProjectAudioRow extends DataClass implements Insertable<ProjectAudioRow> {
     createdAt: createdAt ?? this.createdAt,
     positionMs: positionMs ?? this.positionMs,
     settingsJson: settingsJson ?? this.settingsJson,
+    dictionaryJson: dictionaryJson ?? this.dictionaryJson,
+    staleAnnouncements: staleAnnouncements ?? this.staleAnnouncements,
   );
   ProjectAudioRow copyWithCompanion(ProjectAudiosCompanion data) {
     return ProjectAudioRow(
@@ -2857,6 +3027,12 @@ class ProjectAudioRow extends DataClass implements Insertable<ProjectAudioRow> {
       settingsJson: data.settingsJson.present
           ? data.settingsJson.value
           : this.settingsJson,
+      dictionaryJson: data.dictionaryJson.present
+          ? data.dictionaryJson.value
+          : this.dictionaryJson,
+      staleAnnouncements: data.staleAnnouncements.present
+          ? data.staleAnnouncements.value
+          : this.staleAnnouncements,
     );
   }
 
@@ -2870,7 +3046,9 @@ class ProjectAudioRow extends DataClass implements Insertable<ProjectAudioRow> {
           ..write('isStale: $isStale, ')
           ..write('createdAt: $createdAt, ')
           ..write('positionMs: $positionMs, ')
-          ..write('settingsJson: $settingsJson')
+          ..write('settingsJson: $settingsJson, ')
+          ..write('dictionaryJson: $dictionaryJson, ')
+          ..write('staleAnnouncements: $staleAnnouncements')
           ..write(')'))
         .toString();
   }
@@ -2885,6 +3063,8 @@ class ProjectAudioRow extends DataClass implements Insertable<ProjectAudioRow> {
     createdAt,
     positionMs,
     settingsJson,
+    dictionaryJson,
+    staleAnnouncements,
   );
   @override
   bool operator ==(Object other) =>
@@ -2897,7 +3077,9 @@ class ProjectAudioRow extends DataClass implements Insertable<ProjectAudioRow> {
           other.isStale == this.isStale &&
           other.createdAt == this.createdAt &&
           other.positionMs == this.positionMs &&
-          other.settingsJson == this.settingsJson);
+          other.settingsJson == this.settingsJson &&
+          other.dictionaryJson == this.dictionaryJson &&
+          other.staleAnnouncements == this.staleAnnouncements);
 }
 
 class ProjectAudiosCompanion extends UpdateCompanion<ProjectAudioRow> {
@@ -2909,6 +3091,8 @@ class ProjectAudiosCompanion extends UpdateCompanion<ProjectAudioRow> {
   final Value<DateTime> createdAt;
   final Value<int> positionMs;
   final Value<String> settingsJson;
+  final Value<String> dictionaryJson;
+  final Value<String> staleAnnouncements;
   const ProjectAudiosCompanion({
     this.projectId = const Value.absent(),
     this.directory = const Value.absent(),
@@ -2918,6 +3102,8 @@ class ProjectAudiosCompanion extends UpdateCompanion<ProjectAudioRow> {
     this.createdAt = const Value.absent(),
     this.positionMs = const Value.absent(),
     this.settingsJson = const Value.absent(),
+    this.dictionaryJson = const Value.absent(),
+    this.staleAnnouncements = const Value.absent(),
   });
   ProjectAudiosCompanion.insert({
     this.projectId = const Value.absent(),
@@ -2928,6 +3114,8 @@ class ProjectAudiosCompanion extends UpdateCompanion<ProjectAudioRow> {
     required DateTime createdAt,
     this.positionMs = const Value.absent(),
     this.settingsJson = const Value.absent(),
+    this.dictionaryJson = const Value.absent(),
+    this.staleAnnouncements = const Value.absent(),
   }) : directory = Value(directory),
        durationMs = Value(durationMs),
        modelId = Value(modelId),
@@ -2941,6 +3129,8 @@ class ProjectAudiosCompanion extends UpdateCompanion<ProjectAudioRow> {
     Expression<DateTime>? createdAt,
     Expression<int>? positionMs,
     Expression<String>? settingsJson,
+    Expression<String>? dictionaryJson,
+    Expression<String>? staleAnnouncements,
   }) {
     return RawValuesInsertable({
       if (projectId != null) 'project_id': projectId,
@@ -2951,6 +3141,8 @@ class ProjectAudiosCompanion extends UpdateCompanion<ProjectAudioRow> {
       if (createdAt != null) 'created_at': createdAt,
       if (positionMs != null) 'position_ms': positionMs,
       if (settingsJson != null) 'settings_json': settingsJson,
+      if (dictionaryJson != null) 'dictionary_json': dictionaryJson,
+      if (staleAnnouncements != null) 'stale_announcements': staleAnnouncements,
     });
   }
 
@@ -2963,6 +3155,8 @@ class ProjectAudiosCompanion extends UpdateCompanion<ProjectAudioRow> {
     Value<DateTime>? createdAt,
     Value<int>? positionMs,
     Value<String>? settingsJson,
+    Value<String>? dictionaryJson,
+    Value<String>? staleAnnouncements,
   }) {
     return ProjectAudiosCompanion(
       projectId: projectId ?? this.projectId,
@@ -2973,6 +3167,8 @@ class ProjectAudiosCompanion extends UpdateCompanion<ProjectAudioRow> {
       createdAt: createdAt ?? this.createdAt,
       positionMs: positionMs ?? this.positionMs,
       settingsJson: settingsJson ?? this.settingsJson,
+      dictionaryJson: dictionaryJson ?? this.dictionaryJson,
+      staleAnnouncements: staleAnnouncements ?? this.staleAnnouncements,
     );
   }
 
@@ -3003,6 +3199,12 @@ class ProjectAudiosCompanion extends UpdateCompanion<ProjectAudioRow> {
     if (settingsJson.present) {
       map['settings_json'] = Variable<String>(settingsJson.value);
     }
+    if (dictionaryJson.present) {
+      map['dictionary_json'] = Variable<String>(dictionaryJson.value);
+    }
+    if (staleAnnouncements.present) {
+      map['stale_announcements'] = Variable<String>(staleAnnouncements.value);
+    }
     return map;
   }
 
@@ -3016,7 +3218,9 @@ class ProjectAudiosCompanion extends UpdateCompanion<ProjectAudioRow> {
           ..write('isStale: $isStale, ')
           ..write('createdAt: $createdAt, ')
           ..write('positionMs: $positionMs, ')
-          ..write('settingsJson: $settingsJson')
+          ..write('settingsJson: $settingsJson, ')
+          ..write('dictionaryJson: $dictionaryJson, ')
+          ..write('staleAnnouncements: $staleAnnouncements')
           ..write(')'))
         .toString();
   }
@@ -4611,6 +4815,7 @@ typedef $$SegmentsTableCreateCompanionBuilder = SegmentsCompanion Function({
   required int paragraphIndex,
   Value<bool> audioStale,
   Value<int?> renderedSpeed,
+  Value<bool> dictionaryStale,
 });
 typedef $$SegmentsTableUpdateCompanionBuilder = SegmentsCompanion Function({
   Value<int> id,
@@ -4621,6 +4826,7 @@ typedef $$SegmentsTableUpdateCompanionBuilder = SegmentsCompanion Function({
   Value<int> paragraphIndex,
   Value<bool> audioStale,
   Value<int?> renderedSpeed,
+  Value<bool> dictionaryStale,
 });
 
 final class $$SegmentsTableReferences
@@ -4698,6 +4904,11 @@ class $$SegmentsTableFilterComposer
 
   ColumnFilters<int> get renderedSpeed => $composableBuilder(
     column: $table.renderedSpeed,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get dictionaryStale => $composableBuilder(
+    column: $table.dictionaryStale,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4787,6 +4998,11 @@ class $$SegmentsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get dictionaryStale => $composableBuilder(
+    column: $table.dictionaryStale,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ProjectsTableOrderingComposer get projectId {
     final $$ProjectsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -4864,6 +5080,11 @@ class $$SegmentsTableAnnotationComposer
 
   GeneratedColumn<int> get renderedSpeed => $composableBuilder(
     column: $table.renderedSpeed,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get dictionaryStale => $composableBuilder(
+    column: $table.dictionaryStale,
     builder: (column) => column,
   );
 
@@ -4950,6 +5171,7 @@ class $$SegmentsTableTableManager
                 Value<int> paragraphIndex = const Value.absent(),
                 Value<bool> audioStale = const Value.absent(),
                 Value<int?> renderedSpeed = const Value.absent(),
+                Value<bool> dictionaryStale = const Value.absent(),
               }) => SegmentsCompanion(
                 id: id,
                 projectId: projectId,
@@ -4959,6 +5181,7 @@ class $$SegmentsTableTableManager
                 paragraphIndex: paragraphIndex,
                 audioStale: audioStale,
                 renderedSpeed: renderedSpeed,
+                dictionaryStale: dictionaryStale,
               ),
           createCompanionCallback:
               ({
@@ -4970,6 +5193,7 @@ class $$SegmentsTableTableManager
                 required int paragraphIndex,
                 Value<bool> audioStale = const Value.absent(),
                 Value<int?> renderedSpeed = const Value.absent(),
+                Value<bool> dictionaryStale = const Value.absent(),
               }) => SegmentsCompanion.insert(
                 id: id,
                 projectId: projectId,
@@ -4979,6 +5203,7 @@ class $$SegmentsTableTableManager
                 paragraphIndex: paragraphIndex,
                 audioStale: audioStale,
                 renderedSpeed: renderedSpeed,
+                dictionaryStale: dictionaryStale,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -5619,12 +5844,14 @@ typedef $$PronunciationsTableCreateCompanionBuilder =
     PronunciationsCompanion Function({
       required String word,
       required String replacement,
+      Value<bool> matchCase,
       Value<int> rowid,
     });
 typedef $$PronunciationsTableUpdateCompanionBuilder =
     PronunciationsCompanion Function({
       Value<String> word,
       Value<String> replacement,
+      Value<bool> matchCase,
       Value<int> rowid,
     });
 
@@ -5644,6 +5871,11 @@ class $$PronunciationsTableFilterComposer
 
   ColumnFilters<String> get replacement => $composableBuilder(
     column: $table.replacement,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get matchCase => $composableBuilder(
+    column: $table.matchCase,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5666,6 +5898,11 @@ class $$PronunciationsTableOrderingComposer
     column: $table.replacement,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get matchCase => $composableBuilder(
+    column: $table.matchCase,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PronunciationsTableAnnotationComposer
@@ -5684,6 +5921,9 @@ class $$PronunciationsTableAnnotationComposer
     column: $table.replacement,
     builder: (column) => column,
   );
+
+  GeneratedColumn<bool> get matchCase =>
+      $composableBuilder(column: $table.matchCase, builder: (column) => column);
 }
 
 class $$PronunciationsTableTableManager
@@ -5721,20 +5961,24 @@ class $$PronunciationsTableTableManager
               ({
                 Value<String> word = const Value.absent(),
                 Value<String> replacement = const Value.absent(),
+                Value<bool> matchCase = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PronunciationsCompanion(
                 word: word,
                 replacement: replacement,
+                matchCase: matchCase,
                 rowid: rowid,
               ),
           createCompanionCallback:
               ({
                 required String word,
                 required String replacement,
+                Value<bool> matchCase = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PronunciationsCompanion.insert(
                 word: word,
                 replacement: replacement,
+                matchCase: matchCase,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -6258,6 +6502,8 @@ typedef $$ProjectAudiosTableCreateCompanionBuilder =
       required DateTime createdAt,
       Value<int> positionMs,
       Value<String> settingsJson,
+      Value<String> dictionaryJson,
+      Value<String> staleAnnouncements,
     });
 typedef $$ProjectAudiosTableUpdateCompanionBuilder =
     ProjectAudiosCompanion Function({
@@ -6269,6 +6515,8 @@ typedef $$ProjectAudiosTableUpdateCompanionBuilder =
       Value<DateTime> createdAt,
       Value<int> positionMs,
       Value<String> settingsJson,
+      Value<String> dictionaryJson,
+      Value<String> staleAnnouncements,
     });
 
 final class $$ProjectAudiosTableReferences
@@ -6342,6 +6590,16 @@ class $$ProjectAudiosTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get dictionaryJson => $composableBuilder(
+    column: $table.dictionaryJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get staleAnnouncements => $composableBuilder(
+    column: $table.staleAnnouncements,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$ProjectsTableFilterComposer get projectId {
     final $$ProjectsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -6410,6 +6668,16 @@ class $$ProjectAudiosTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get dictionaryJson => $composableBuilder(
+    column: $table.dictionaryJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get staleAnnouncements => $composableBuilder(
+    column: $table.staleAnnouncements,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ProjectsTableOrderingComposer get projectId {
     final $$ProjectsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -6467,6 +6735,16 @@ class $$ProjectAudiosTableAnnotationComposer
 
   GeneratedColumn<String> get settingsJson => $composableBuilder(
     column: $table.settingsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get dictionaryJson => $composableBuilder(
+    column: $table.dictionaryJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get staleAnnouncements => $composableBuilder(
+    column: $table.staleAnnouncements,
     builder: (column) => column,
   );
 
@@ -6530,6 +6808,8 @@ class $$ProjectAudiosTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<int> positionMs = const Value.absent(),
                 Value<String> settingsJson = const Value.absent(),
+                Value<String> dictionaryJson = const Value.absent(),
+                Value<String> staleAnnouncements = const Value.absent(),
               }) => ProjectAudiosCompanion(
                 projectId: projectId,
                 directory: directory,
@@ -6539,6 +6819,8 @@ class $$ProjectAudiosTableTableManager
                 createdAt: createdAt,
                 positionMs: positionMs,
                 settingsJson: settingsJson,
+                dictionaryJson: dictionaryJson,
+                staleAnnouncements: staleAnnouncements,
               ),
           createCompanionCallback:
               ({
@@ -6550,6 +6832,8 @@ class $$ProjectAudiosTableTableManager
                 required DateTime createdAt,
                 Value<int> positionMs = const Value.absent(),
                 Value<String> settingsJson = const Value.absent(),
+                Value<String> dictionaryJson = const Value.absent(),
+                Value<String> staleAnnouncements = const Value.absent(),
               }) => ProjectAudiosCompanion.insert(
                 projectId: projectId,
                 directory: directory,
@@ -6559,6 +6843,8 @@ class $$ProjectAudiosTableTableManager
                 createdAt: createdAt,
                 positionMs: positionMs,
                 settingsJson: settingsJson,
+                dictionaryJson: dictionaryJson,
+                staleAnnouncements: staleAnnouncements,
               ),
           withReferenceMapper: (p0) => p0
               .map(

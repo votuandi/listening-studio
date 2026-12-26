@@ -9,6 +9,7 @@ class Segment {
     required this.paragraphIndex,
     this.audioStale = false,
     this.renderedSpeed,
+    this.dictionaryStale = false,
   });
 
   final int id;
@@ -30,9 +31,14 @@ class Segment {
   /// Tốc độ của lần tạo âm thanh gần nhất, null khi chưa tạo lần nào.
   final int? renderedSpeed;
 
+  /// Từ điển phát âm bây giờ đọc lượt này khác với lần tạo âm thanh gần nhất.
+  /// Đổi từ điển về như cũ thì lại là false.
+  final bool dictionaryStale;
+
   /// Phải đọc lại nếu người nói có tốc độ [speed]. Chỉ có nghĩa khi bài đã có âm
   /// thanh. Đổi tốc độ rồi đổi về như cũ thì không phải đọc lại.
-  bool needsReading(int speed) => audioStale || hasOtherSpeed(speed);
+  bool needsReading(int speed) =>
+      audioStale || dictionaryStale || hasOtherSpeed(speed);
   bool hasOtherSpeed(int speed) => (renderedSpeed ?? speed) != speed;
 
   /// [characterId] là hàm để phân biệt "giữ nguyên" với "bỏ nhân vật".
@@ -51,6 +57,7 @@ class Segment {
     paragraphIndex: paragraphIndex ?? this.paragraphIndex,
     audioStale: audioStale ?? this.audioStale,
     renderedSpeed: renderedSpeed,
+    dictionaryStale: dictionaryStale,
   );
 
   Object get _fields => (
@@ -62,6 +69,7 @@ class Segment {
     paragraphIndex,
     audioStale,
     renderedSpeed,
+    dictionaryStale,
   );
 
   @override

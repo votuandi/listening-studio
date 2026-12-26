@@ -148,6 +148,7 @@ class SegmentRepository {
             paragraphIndex: segment.paragraphIndex,
             audioStale: Value(segment.audioStale),
             renderedSpeed: Value(segment.renderedSpeed),
+            dictionaryStale: Value(segment.dictionaryStale),
           ),
         );
     await _renumber(all..insert(index.clamp(0, all.length), segment));

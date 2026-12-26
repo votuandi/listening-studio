@@ -71,6 +71,10 @@ class Segments extends Table {
 
   /// Tốc độ lúc tạo âm thanh gần nhất, xem `Segment.renderedSpeed`.
   IntColumn get renderedSpeed => integer().nullable()();
+
+  /// Xem `Segment.dictionaryStale`. Được tính lại mỗi khi từ điển phát âm đổi.
+  BoolColumn get dictionaryStale =>
+      boolean().withDefault(const Constant(false))();
 }
 
 /// Lượt thoại đang gõ dở ở thanh soạn, mỗi bài tối đa một dòng. Để riêng nên
@@ -145,6 +149,13 @@ class ProjectAudios extends Table {
   /// Tuỳ chỉnh lúc tạo, cùng dạng với `projects.settings_json`.
   TextColumn get settingsJson => text().withDefault(const Constant('{}'))();
 
+  /// Các mục của từ điển phát âm mà bản này đã dùng, xem `encodeRules`.
+  TextColumn get dictionaryJson => text().withDefault(const Constant('[]'))();
+
+  /// Tên các câu dẫn nghe khác đi vì từ điển phát âm đã đổi, cách nhau dấu phẩy.
+  /// Được tính lại mỗi khi từ điển đổi, nên đổi về như cũ thì lại rỗng.
+  TextColumn get staleAnnouncements => text().withDefault(const Constant(''))();
+
   @override
   Set<Column<Object>> get primaryKey => {projectId};
 }
@@ -183,9 +194,13 @@ class AppSettings extends Table {
   Set<Column<Object>> get primaryKey => {key};
 }
 
+/// Từ điển phát âm dùng chung cho mọi bài.
 class Pronunciations extends Table {
   TextColumn get word => text()();
   TextColumn get replacement => text()();
+
+  /// Chỉ khớp khi đúng cả chữ hoa, chữ thường.
+  BoolColumn get matchCase => boolean().withDefault(const Constant(false))();
 
   @override
   Set<Column<Object>> get primaryKey => {word};

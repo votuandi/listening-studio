@@ -178,7 +178,8 @@ class SentenceAudio {
 /// Đọc từng phần của [sentence] bằng [read] rồi nối lại với đúng khoảng lặng
 /// giữa các phần, và [before] im lặng ở đầu. `[pause N]` ở đầu và cuối câu không
 /// nằm trong kết quả. Phần
-/// không đọc được thì bỏ và báo là từ lạ, trừ khi cả câu không đọc được.
+/// không đọc được thì bỏ và báo là từ lạ, trừ khi cả câu không đọc được. Từ nằm
+/// trong cách đọc của từ điển phát âm thì không báo.
 Future<PcmAudio> readParts(
   ScriptSentence sentence,
   Future<PcmAudio> Function(String text) read, {
@@ -187,7 +188,11 @@ Future<PcmAudio> readParts(
   final parts = sentence.parts;
   if (parts.isEmpty) throw const TtsNothingToReadException();
   if (parts.length == 1 && before == Duration.zero) {
-    return read(parts.single.text);
+    final audio = await read(parts.single.text);
+    final words = sentence.withoutKnown(audio.unknownWords);
+    return words.length == audio.unknownWords.length
+        ? audio
+        : PcmAudio(audio.samples, unknownWords: words);
   }
   final clips = <JoinClip>[];
   final unknownWords = <String>{};
@@ -211,7 +216,10 @@ Future<PcmAudio> readParts(
     }
   }
   if (clips.isEmpty) throw failure!;
-  return PcmAudio(await _join(clips), unknownWords: [...unknownWords]);
+  return PcmAudio(
+    await _join(clips),
+    unknownWords: sentence.withoutKnown([...unknownWords]),
+  );
 }
 
 /// Khoảng nghỉ dài làm đoạn ghép tới cả chục MB, nên không ghép trên main

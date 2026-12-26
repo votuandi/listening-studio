@@ -147,9 +147,10 @@ AudioStatus lessonAudioStatus(
     modelId: audio.modelId,
     activeModelId: pack?.modelId,
     readingChanged:
-        settings.needsAnnouncing(rendered) ||
+        settings.needsAnnouncing(rendered, audio.reread) ||
         turns.any(
           (t) =>
+              t.dictionaryStale ||
               t.hasOtherSpeed(tuning.speedOf(t.characterId)) ||
               readsDifferently(t.content, rendered.tags, settings.tags),
         ),

@@ -54,7 +54,8 @@ void main() {
     await db.customStatement(
       'WITH RECURSIVE n(i) AS '
       '(SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 300000) '
-      "INSERT INTO pronunciations SELECT 'word' || i, 'x' FROM n",
+      'INSERT INTO pronunciations (word, replacement) '
+      "SELECT 'word' || i, 'x' FROM n",
     );
     timer.cancel();
 
