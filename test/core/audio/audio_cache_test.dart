@@ -115,6 +115,13 @@ void main() {
     expect(await entries.find('c'), isNull);
   });
 
+  test('ghi hỏng thì không để lại tệp tạm chiếm chỗ', () async {
+    // Không đổi tên được đè lên một thư mục.
+    Directory(file('a').path).createSync(recursive: true);
+    await expectLater(write('a'), throwsA(isA<FileSystemException>()));
+    expect(store.directory.listSync().whereType<File>(), isEmpty);
+  });
+
   test('dung lượng đo từ đĩa; xoá thì mất cả tệp và bảng tra', () async {
     expect(await store.size(), 0);
     await store.clear();

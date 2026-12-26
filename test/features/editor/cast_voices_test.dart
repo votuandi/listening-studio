@@ -175,6 +175,7 @@ void main() {
     await open(tester);
     expect(await assigned(tester), ['bf_emma', 'bm_george', 'bf_isabella']);
     expect(stale(tester), isEmpty);
+    await runDb(tester, () => saveFakeAudio(db, projectId));
 
     await tap(tester, openButton);
     expect(find.text('Hotel booking · 3 nhân vật'), findsOneWidget);
@@ -221,7 +222,8 @@ void main() {
     expect(picker, findsNothing);
     expect(players.any((player) => player.isPlaying), isFalse);
     expect(shown(tester, 'Guest'), 'Fable');
-    expect(find.text('Đã đổi giọng'), findsOneWidget);
+    // Dấu ở Guest trong bảng và ở hai lượt của Guest phía dưới.
+    expect(find.text('Cần tạo lại'), findsNWidgets(3));
     expect(await assigned(tester), ['bf_emma', 'bm_fable', 'bf_isabella']);
     expect(stale(tester), [
       "I'd like to book a room for two nights. Is that possible?",
@@ -244,10 +246,26 @@ void main() {
     expect(shown(tester, 'Guest'), 'Fenrir');
   });
 
+  testWidgets('bài chưa từng tạo: đổi giọng cũng không báo cần tạo lại', (
+    tester,
+  ) async {
+    await addDialogue(tester);
+    await open(tester);
+    await tap(tester, openButton);
+    await tap(tester, segment('Mỹ'));
+    expect(await assigned(tester), ['af_heart', 'am_michael', 'af_bella']);
+    await tap(tester, find.text('Xong'));
+    expect(find.text('Cần tạo lại'), findsNothing);
+    await tester.tap(find.byType(BackButton));
+    await settle(tester);
+    expect(find.text('Chưa tạo audio'), findsOneWidget);
+  });
+
   testWidgets('giọng người khác đang dùng: ghi rõ của ai, nghe được nhưng '
       'không chọn được', (tester) async {
     await addDialogue(tester);
     await open(tester);
+    await runDb(tester, () => saveFakeAudio(db, projectId));
     await tap(tester, openButton);
     await tap(tester, change('Guest'));
     expect(find.text('Đang dùng cho Receptionist'), findsOneWidget);
@@ -259,7 +277,7 @@ void main() {
 
     // Giữ nguyên giọng thì không có gì phải tạo lại.
     await tap(tester, find.widgetWithText(AppButton, 'Chọn George'));
-    expect(find.text('Đã đổi giọng'), findsNothing);
+    expect(find.text('Cần tạo lại'), findsNothing);
     expect(stale(tester), isEmpty);
   });
 
@@ -299,6 +317,7 @@ void main() {
   testWidgets('đoạn văn: một người đọc, đổi giọng thì thẻ và Thư viện báo cần '
       'tạo lại', (tester) async {
     await addPassage(tester, '\n\nMy name is Tom. I live near York.');
+    await runDb(tester, () => saveFakeAudio(db, projectId));
     await open(tester);
     expect(find.text('Người đọc: Heart'), findsOneWidget);
     expect(find.text('Nữ · Anh-Mỹ'), findsOneWidget);

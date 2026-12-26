@@ -23,6 +23,7 @@ Future<void> pumpApp(
   UiPreferences? preferences,
   VoicePackDownloads? downloads,
   LoadModelManifest loadManifest = _noManifest,
+  Future<void> Function()? askNotificationPermission,
   List<Override> overrides = const [],
 }) async {
   await tester.pumpWidget(
@@ -38,7 +39,9 @@ Future<void> pumpApp(
           downloads ?? FakeVoicePackDownloads(),
         ),
         loadModelManifestProvider.overrideWithValue(loadManifest),
-        requestNotificationPermissionProvider.overrideWithValue(() async {}),
+        requestNotificationPermissionProvider.overrideWithValue(
+          askNotificationPermission ?? () async {},
+        ),
         ...databaseOverrides ?? testDatabaseOverrides(),
         ...overrides,
       ],

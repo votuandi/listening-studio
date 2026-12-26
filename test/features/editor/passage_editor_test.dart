@@ -319,7 +319,10 @@ void main() {
     expect(tester.widget<AppButton>(create).onPressed, isNotNull);
     await tester.tap(create);
     await settle(tester);
-    expect(find.text('Bản này chưa tạo được âm thanh'), findsOneWidget);
+    expect(
+      find.textContaining('Gói giọng đọc chưa có trên máy'),
+      findsOneWidget,
+    );
     await tester.pump(const Duration(seconds: 5));
   });
 

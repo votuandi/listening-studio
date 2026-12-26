@@ -273,7 +273,8 @@ class LessonRenderer {
     }
   }
 
-  /// Đọc một câu; lỗi thì thử lại đúng một lần.
+  /// Đọc một câu; lỗi thì thử lại đúng một lần. Xoá gói giọng làm engine bỏ câu
+  /// đang chờ, khi đó lần thử lại báo không có giọng.
   Future<PcmAudio> _read(
     _Sentence sentence,
     int number,
@@ -288,11 +289,10 @@ class LessonRenderer {
           voice: voice,
           jobId: control.jobId,
         );
-      } on TtsCancelledException {
-        throw const RenderCancelledException();
       } on TtsVoiceUnavailableException {
         throw const RenderNoVoiceException();
       } on TtsException catch (error) {
+        if (control.isCancelled) throw const RenderCancelledException();
         if (!isRetry) continue;
         throw RenderSentenceException(
           number: number,

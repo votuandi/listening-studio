@@ -104,10 +104,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       spacing: AppSpacing.md,
       children: [
         Text(title, style: theme.textTheme.headlineSmall),
-        Text(
-          l10n.playerDuration(minutesSeconds(timeline.duration)),
-          style: theme.textTheme.bodyMedium!.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(
+            l10n.playerDuration(minutesSeconds(timeline.duration)),
+            style: theme.textTheme.bodyMedium!.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
         StreamBuilder(

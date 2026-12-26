@@ -470,8 +470,10 @@ void main() {
     await tap(tester, play(2));
     await finish(tester);
     await finish(tester);
+    // Câu sau đang chờ đọc cũng bị bỏ, không chiếm chỗ của việc khác.
     players.last.interrupt();
     await settle(tester);
+    expect(engine.cancelled, contains(engine.requests.last.jobId));
     expect(isPlaying(), isFalse);
     expect(played(), 1);
     expect(play(2), findsOneWidget);
@@ -579,6 +581,9 @@ void main() {
     );
     openEditor(tester);
     await settle(tester);
+    await tester.tap(find.byTooltip('Nhân vật và giọng'));
+    await tester.pump();
+    // Bấm hai lần vẫn chỉ mở một bảng.
     await tester.tap(find.byTooltip('Nhân vật và giọng'));
     await settle(tester);
     expect(find.text('Xong'), findsNothing);
