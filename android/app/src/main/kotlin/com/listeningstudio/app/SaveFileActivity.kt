@@ -83,8 +83,9 @@ class SaveFileActivity : Activity() {
             }
             return true
         } catch (_: Exception) {
-            // Hết chỗ giữa chừng: không để lại tệp hỏng. Chưa mở được thì chưa đụng tới tệp cũ.
-            if (opened) {
+            // Hết chỗ giữa chừng: không để lại tệp hỏng hay tệp rỗng trình lưu vừa tạo. Chưa mở
+            // được tệp cũ có chữ thì chưa đụng tới nó.
+            if (opened || isEmpty(target)) {
                 try {
                     DocumentsContract.deleteDocument(contentResolver, target)
                 } catch (_: Exception) {
@@ -93,6 +94,12 @@ class SaveFileActivity : Activity() {
             }
             return false
         }
+    }
+
+    private fun isEmpty(file: Uri): Boolean = try {
+        contentResolver.openAssetFileDescriptor(file, "r")?.use { it.length == 0L } ?: false
+    } catch (_: Exception) {
+        false
     }
 
     private fun done(message: Int) {

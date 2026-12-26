@@ -161,8 +161,12 @@ Mục tiêu: giáo viên soạn được hội thoại 2–4 nhân vật, bằng
   - Có tiêu đề "Lời thoại | Nhân vật" thì đọc hai cột theo tiêu đề. Cột đảo mà không có tiêu đề thì không tự đổi; danh sách tên và dòng xem trước cho thấy ngay.
   - Lời thoại trong .csv có đúng dấu phân cách mà không đặt trong nháy kép thì phần sau bị coi là cột thừa và mất; file do Excel lưu luôn có nháy kép.
   - Chưa làm, từ review: nháy kép mở mà không đóng trong .csv làm các dòng sau gộp vào một lượt, không có cảnh báo riêng (chỉ thấy ở màn Xem trước); ô ngày trong .xlsx dùng hệ ngày 1904 (Excel cho Mac cũ) sẽ lệch 1.462 ngày.
-  - Việc cho US-20: mục "Tải file mẫu" đặt vào menu ⋮ của `dialogue_editor.dart` và cạnh thẻ tuỳ chọn của `import_preview_screen.dart`; app chưa nhắc tới file mẫu ở đâu.
 - [ ] [US-20](stories/US-20.md) Tải file Excel mẫu (1 SP, Should)
+  - "Tải file mẫu" có ở menu ⋮ của màn soạn hội thoại và ở màn Xem trước import; file dựng bằng mã trong app (`dialogue_template.dart`), chạy được khi mất mạng. Import lại chính file đó được đủ 6 lượt.
+  - Còn nợ (`before_release`): mở file bằng Excel, WPS và Google Sheets thật (mới đọc thử bằng openpyxl và calamine); share sheet có Zalo, Gmail trên máy Android thật; đi hết journey trên iPhone.
+  - Share sheet của Android không có sẵn lựa chọn lưu vào máy, nên app thêm mục "Lưu vào Tệp" (`SaveFileActivity.kt`), mở trình lưu của hệ thống và không cần quyền bộ nhớ. iOS có sẵn mục này. Mục có ở mọi lần chia sẻ đúng một tệp qua `share_plus`, nên US-33 và US-35 dùng lại được qua `shareSheetProvider`; gửi hai tệp cùng lúc thì chưa có.
+  - Chữ của sheet "Hướng dẫn" nằm ở cột C, vì import chỉ đọc cột A và B: màn Xem trước không hiện sheet đó để chọn nhầm.
+  - Nhánh hết chỗ khi đang ghi vào nơi giáo viên chọn (xoá tệp dở, báo lỗi) chưa thử bằng ổ đầy thật; mới thử bằng cách làm mất tệp nguồn trên máy ảo.
 
 ### Sprint 4 · Gán giọng & tạo âm thanh (tuần 9–10, 20 SP)
 
