@@ -301,6 +301,28 @@ void main() {
         'You have 30 questions and 20 seconds.',
         false,
       ),
+      // Dấu sở hữu, dấu câu dính liền.
+      (
+        "You have 30 seconds' reading time.",
+        "You have 20 seconds' reading time.",
+        false,
+      ),
+      (
+        'You have 30 seconds’ reading time.',
+        'You have 20 seconds’ reading time.',
+        false,
+      ),
+      ('You have thirty seconds’ reading time.', null, true),
+      ('You have one minute’s preparation time.', null, true),
+      ("You have one minute's preparation time.", null, true),
+      ('You have 30 sec\u00ADonds.', 'You have 20 sec\u00ADonds.', false),
+      ('You have 30 seco\u00ADnds.', null, true),
+      ('You have 30 **seconds**.', null, true),
+      ('You have 30,000 seconds.', null, true),
+      ('You have .30 seconds.', null, true),
+      ('Look at Q30 seconds before the end.', null, true),
+      // Từ dài hơn không phải là đơn vị.
+      ('Security: 30 is the minimum in secondary school.', null, false),
       // Số khác không bị đụng tới.
       ('Look at questions 1 to 5.', null, false),
       ('Look at questions 21 to 30.', null, false),
@@ -331,6 +353,113 @@ void main() {
         expect(exam.hasUnclearSeconds, warns);
       });
     }
+
+    test(
+      'ghép mọi kiểu viết: hoặc đổi đúng số, hoặc cảnh báo, không bao giờ im '
+      'lặng khi lệch',
+      () {
+        const numbers = ['30', '{digits:30}', 'thirty', 'half a'];
+        const gaps = [
+          '', 'more', 'full extra', 'very long quiet', 'of your', //
+        ];
+        const spaces = [
+          ' ', '  ', '-', '\u2011', '\u00A0', '\u202F', '\u2009', '\n', '\t', //
+          '\u200B', '\u2060', '',
+        ];
+        const units = [
+          'seconds', 'second', 'secs', 'sec', 'minutes', 'minute', 'mins', //
+          'min', 'SECONDS', 'Minutes', 's',
+        ];
+        const usualTails = [
+          '',
+          "'",
+          '’',
+          '.',
+          ',',
+          '!',
+          '?',
+          ';',
+          ':',
+          ')',
+          ']',
+          '"',
+          '”',
+          '…', //
+          ' to read', "' time", '’ time', ' – go', '\u00A0now',
+        ];
+        const tails = [
+          ...usualTails,
+          "'s",
+          '’s',
+          'ʼ',
+          'ʼs',
+          'ʹ',
+          '`',
+          '´',
+          '*',
+          '**',
+          '_', //
+          '~', '-', '-long', '\u2011long', '–', '—', '/', '|', '}', '>', '%',
+          '\u00AD', '\u200B', '\u200Bnow', '\u2060', '\u0301', '1', '/minute',
+          ' and 5 more', ', 7', ' and a half', ' (max)', '\n',
+        ];
+        const starts = ['You have ', '(', 'Q'];
+        var silent = 0;
+        var total = 0;
+        for (final number in numbers) {
+          for (final gap in gaps) {
+            for (final space in spaces) {
+              for (final unit in units) {
+                for (final tail in tails) {
+                  for (final start in starts) {
+                    // Dính liền chữ với chữ thì không còn là đơn vị.
+                    if (space.isEmpty && (gap.isNotEmpty || number != '30')) {
+                      continue;
+                    }
+                    // "s" chỉ là giây khi viết liền sau số.
+                    if (unit == 's' && (space.isNotEmpty || number != '30')) {
+                      continue;
+                    }
+                    final middle = gap.isEmpty ? space : '$space$gap$space';
+                    String write(String number) =>
+                        '$start$number$middle$unit$tail';
+                    final before = write(number);
+                    final exam = edited(before).copyWith(questionSeconds: 20);
+                    final now = exam.texts[LessonPart.question]!;
+                    total++;
+                    if (now == before) {
+                      if (exam.hasUnclearSeconds) continue;
+                      silent++;
+                      if (silent <= 20) printOnFailure('im lặng: "$before"');
+                      continue;
+                    }
+                    expect(now, write(number.replaceFirst('30', '20')));
+                    expect(unit.toLowerCase(), startsWith('s'), reason: before);
+                  }
+                }
+              }
+            }
+          }
+        }
+        expect(total, greaterThan(100000));
+        expect(silent, 0);
+
+        // Cách viết thường gặp thì phải đổi được, không chỉ cảnh báo.
+        for (final number in ['30', '{digits:30}']) {
+          for (final gap in ['', 'more ', 'full extra ']) {
+            for (final tail in usualTails) {
+              final before = 'You have $number ${gap}seconds$tail';
+              final exam = edited(before).copyWith(questionSeconds: 20);
+              expect(
+                exam.texts[LessonPart.question],
+                before.replaceFirst('30', '20'),
+              );
+              expect(exam.hasUnclearSeconds, isFalse, reason: before);
+            }
+          }
+        }
+      },
+    );
 
     test('chỉ im lặng khi mọi thời gian trong câu đúng bằng thanh trượt', () {
       for (final (text, seconds, warns) in [

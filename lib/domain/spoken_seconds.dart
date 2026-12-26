@@ -1,9 +1,12 @@
 /// Tìm số giây trong câu dẫn tiếng Anh, để câu nói đúng thời gian im lặng thật.
 ///
-/// Mỗi từ "second", "minute" trong câu phải có một con số đi kèm mà app hiểu
-/// chắc chắn. Không hiểu chắc thì coi là chưa rõ, để giáo viên tự kiểm: báo thừa
-/// tốt hơn là để học sinh nghe sai thời gian.
+/// Hai lớp độc lập. [_mentions] tách từ để hiểu con số đi với mỗi đơn vị.
+/// [_countUnits] chỉ đếm chữ "second", "minute" trên câu gốc; chỗ nào lớp đầu
+/// không xác nhận được thì giáo viên thấy cảnh báo. Báo thừa tốt hơn là để học
+/// sinh nghe sai thời gian.
 library;
+
+import 'dart:math';
 
 const _numbers = {
   'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6, //
@@ -29,6 +32,9 @@ const _breaks = {
   'several', 'few', 'some',
 };
 
+/// Dấu dính liền trước chữ số thì là một phần của số.
+const _numberMarks = {'.', ',', ':', '/'};
+
 /// Số từ tối đa giữa con số và đơn vị: "30 more seconds".
 const _maxGap = 3;
 
@@ -37,12 +43,27 @@ const _maxGap = 3;
 final _token = RegExp(
   r'\{\s*digits\s*:\s*(?<tag>\d+)\s*\}'
   r'|(?<number>[\d½¼¾](?:[\d½¼¾:/.,\u2010-\u2015-]*[\d½¼¾])?)'
-  r"|(?<word>[\p{L}\p{M}'’]+)"
+  r"|(?<word>[\p{L}\p{M}]+(?:['’][\p{L}\p{M}]+)*)"
   r'|(?<mark>(?<=\S)[-\u2010\u2011](?=\S)|\S)',
   caseSensitive: false,
   unicode: true,
 );
-final _plainNumber = RegExp(r'^\d+(?:[.,]\d+)?$');
+
+/// "30,000" không phải số thập phân.
+final _plainNumber = RegExp(r'^\d+(?:[.,]\d{1,2})?$');
+final _possessive = RegExp(r"['’]s$");
+
+/// Mọi chữ có thể là đơn vị, không nằm trong từ dài hơn như "minimum" hay
+/// "secondary". Dấu nháy dạng chữ (ʼ) không tính là chữ cái.
+final _anyUnit = RegExp(
+  r'(?<![\p{Lu}\p{Ll}\p{Lt}\p{Lo}])(?:seconds?|secs?|minutes?|mins?|(?<=\d)s)'
+  r'(?![\p{Lu}\p{Ll}\p{Lt}\p{Lo}])',
+  caseSensitive: false,
+  unicode: true,
+);
+
+/// Ký tự ẩn, ví dụ dấu nối mềm khi dán từ Word.
+final _invisible = RegExp(r'\p{Cf}', unicode: true);
 final _joiningHyphen = RegExp(r'^[-\u2010\u2011]$');
 
 class _Token {
@@ -58,10 +79,10 @@ class _Token {
 }
 
 /// [seconds] là null khi không chắc là bao lâu. [digits] là chỗ sửa được số giây
-/// mà không phải viết lại câu.
-typedef _Mention = ({double? seconds, _Token? digits});
+/// mà không phải viết lại câu. [units] là số đơn vị đã gộp vào đây.
+typedef _Mention = ({double? seconds, _Token? digits, int units});
 
-const _Mention _unclear = (seconds: null, digits: null);
+const _Mention _unclear = (seconds: null, digits: null, units: 1);
 
 List<_Token> _tokens(String text) => [
   for (final match in _token.allMatches(text))
@@ -70,7 +91,11 @@ List<_Token> _tokens(String text) => [
     else if (match.namedGroup('number') case final number?)
       _Token(number, match.start, isDigits: true)
     else if (match.namedGroup('word') case final word?)
-      _Token(word.toLowerCase(), match.start, isWord: true)
+      _Token(
+        word.toLowerCase().replaceFirst(_possessive, ''),
+        match.start,
+        isWord: true,
+      )
     else if (match.namedGroup('mark') case final mark?)
       // Dấu nối đứng riêng giữa hai khoảng trắng là gạch ngang của câu.
       if (!_joiningHyphen.hasMatch(mark) || _isAlone(text, match.start))
@@ -111,11 +136,16 @@ List<_Mention> _mentions(String text) {
       mentions.add((
         seconds: minutes == null || seconds == null ? null : minutes + seconds,
         digits: null,
+        units: 2,
       ));
       minuteAt = null;
       continue;
     }
-    mentions.add((seconds: seconds, digits: unit == 1 ? digits : null));
+    mentions.add((
+      seconds: seconds,
+      digits: unit == 1 ? digits : null,
+      units: 1,
+    ));
     minuteAt = unit == 60 ? i : null;
   }
   return mentions;
@@ -164,6 +194,16 @@ List<_Mention> _mentions(String text) {
       _articles.contains(tokens[first - 1].text) &&
       {'half', 'hundred'}.contains(tokens[first].text)) {
     first--;
+  }
+  // "Q30", ".30", "30th": không phải một số đứng riêng.
+  if (first > 0 &&
+          tokens[first - 1].end == tokens[first].start &&
+          (tokens[first - 1].isWord ||
+              _numberMarks.contains(tokens[first - 1].text)) ||
+      last < unitAt - 1 &&
+          tokens[last].isDigits &&
+          tokens[last + 1].start == tokens[last].end) {
+    return (first, null, null);
   }
   final run = tokens.sublist(first, last + 1);
   final amount = _parse([for (final token in run) token.text]);
@@ -225,12 +265,23 @@ bool _isJoined(List<_Token> tokens, int minuteAt, int first) =>
 /// nguyên, để giáo viên tự sửa theo cảnh báo của [hasUnclearSeconds].
 String replaceSeconds(String text, int from, int to) {
   final old = _mentions(text).where((m) => m.seconds == from).toList();
-  if (old case [(seconds: _, :final digits?)]) {
+  if (old case [(seconds: _, :final digits?, units: _)]) {
     return text.replaceRange(digits.start, digits.end, '$to');
   }
   return text;
 }
 
+int _countUnits(String text) => max(
+  _anyUnit.allMatches(text).length,
+  _anyUnit.allMatches(text.replaceAll(_invisible, '')).length,
+);
+
 /// [text] có nhắc tới thời gian mà không chắc là đúng [seconds] giây.
-bool hasUnclearSeconds(String text, int seconds) =>
-    _mentions(text).any((mention) => mention.seconds != seconds);
+bool hasUnclearSeconds(String text, int seconds) {
+  var confirmed = 0;
+  for (final mention in _mentions(text)) {
+    if (mention.seconds != seconds) return true;
+    confirmed += mention.units;
+  }
+  return confirmed < _countUnits(text);
+}
