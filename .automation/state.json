@@ -1,8 +1,34 @@
 {
   "schema_version": 2,
   "repository": "votuandi/listening-studio",
-  "generation": 340,
-  "active": null,
+  "generation": 341,
+  "active": {
+    "run_id": "74f7a45f-a4be-4cf0-bee0-bfdff8069666",
+    "task": {
+      "id": "us-22-0d5b650de6",
+      "title": "[US-22](stories/US-22.md) Nghe thử từng câu / lượt thoại (3 SP, Must)",
+      "section": "Sprint 4 · Gán giọng & tạo âm thanh (tuần 9–10, 20 SP)",
+      "release": "MVP",
+      "line": 183,
+      "done": false
+    },
+    "base_sha": "e5511faeb7c6e9e31e2890db01a8f8a9e283c23f",
+    "branch": "agent/us-22-0d5b650de6",
+    "phase": "scope",
+    "pr_number": null,
+    "head_sha": null,
+    "evidence_version": 2,
+    "pending": [],
+    "definition_of_done": false,
+    "flatform": "android",
+    "mode": "auto",
+    "session_ref": "",
+    "lease": {
+      "owner": "5ae00dff-289f-4509-8159-7b874b96bb8b",
+      "expires_at": 1798280298.3758023
+    },
+    "updated_at": 1798278498.3758023
+  },
   "history": [
     {
       "run_id": "adfaedc6-dfcb-4348-bec5-2c4c934eac2e",
