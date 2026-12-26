@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "repository": "votuandi/listening-studio",
-  "generation": 485,
+  "generation": 486,
   "active": {
     "run_id": "affd2050-96dc-4425-b292-069d3f85e776",
     "task": {
@@ -14,9 +14,9 @@
     },
     "base_sha": "b89bcd394c39c4329d0dfe2ec36f5373ebeb6990",
     "branch": "agent/us-28-a26899b533",
-    "phase": "scope",
-    "pr_number": null,
-    "head_sha": null,
+    "phase": "review",
+    "pr_number": 37,
+    "head_sha": "c91d935a3f1fc8037ecd7a18cb5ac4d37f942726",
     "evidence_version": 2,
     "pending": [],
     "definition_of_done": false,
@@ -25,10 +25,430 @@
     "session_ref": "",
     "lease": {
       "owner": "5ae00dff-289f-4509-8159-7b874b96bb8b",
-      "expires_at": 1798317021.1090326
+      "expires_at": 1798317231.7324634
     },
-    "updated_at": 1798315221.1090324,
-    "unresolved_failures": []
+    "updated_at": 1798315431.7324626,
+    "unresolved_failures": [],
+    "plan": {
+      "policy_version": 2,
+      "changed_files": [
+        "docs/backlog.md",
+        "integration_test/exam_structure_test.dart",
+        "integration_test/tests.json",
+        "lib/core/render/lesson_renderer.dart",
+        "lib/core/render/project_audio_store.dart",
+        "lib/core/tts/voice_assignment.dart",
+        "lib/data/repositories/project_audio_repository.dart",
+        "lib/data/repositories/project_repository.dart",
+        "lib/data/repositories/voice_repository.dart",
+        "lib/domain/exam_settings.dart",
+        "lib/domain/lesson_check.dart",
+        "lib/domain/lesson_settings.dart",
+        "lib/domain/passage.dart",
+        "lib/domain/project_summary.dart",
+        "lib/domain/reading_time.dart",
+        "lib/domain/render_script.dart",
+        "lib/features/editor/dialogue_editor.dart",
+        "lib/features/editor/exam_settings_card.dart",
+        "lib/features/editor/lesson_settings_sheet.dart",
+        "lib/features/editor/project_voices.dart",
+        "lib/features/editor/settings_controls.dart",
+        "lib/features/editor/voice_picker_sheet.dart",
+        "lib/features/player/lesson_controller.dart",
+        "lib/features/player/player_screen.dart",
+        "lib/features/player/transcript_view.dart",
+        "lib/features/player/wave_seek_bar.dart",
+        "lib/features/render/create_audio.dart",
+        "lib/features/render/render_screen.dart",
+        "lib/l10n/app_vi.arb",
+        "lib/l10n/generated/app_localizations.dart",
+        "lib/l10n/generated/app_localizations_vi.dart",
+        "packages/audio_mix/lib/audio_mix.dart",
+        "packages/audio_mix/lib/src/beep.dart",
+        "packages/audio_mix/lib/src/timeline.dart",
+        "packages/audio_mix/test/beep_test.dart",
+        "packages/audio_mix/test/timeline_property_test.dart",
+        "packages/audio_mix/test/timeline_test.dart",
+        "packages/text_prep/lib/src/tags.dart",
+        "packages/text_prep/test/tags_test.dart",
+        "test/core/render/lesson_renderer_test.dart",
+        "test/core/tts/voice_assignment_test.dart",
+        "test/data/repositories/project_audio_repository_test.dart",
+        "test/domain/exam_settings_test.dart",
+        "test/domain/passage_test.dart",
+        "test/domain/reading_time_test.dart",
+        "test/features/editor/lesson_settings_test.dart",
+        "test/features/player/lesson_controller_test.dart",
+        "test/features/player/player_screen_test.dart"
+      ],
+      "scopes": [
+        "audio",
+        "device_sensitive",
+        "logic",
+        "shared_ui",
+        "tooling"
+      ],
+      "ac_ids": [
+        "US-28-AC1",
+        "US-28-AC2",
+        "US-28-AC3",
+        "US-28-AC4"
+      ],
+      "checks": [
+        {
+          "id": "agent-tests",
+          "type": "agent-tests",
+          "gate": "development",
+          "platform": "host",
+          "ac_ids": [
+            "US-28-AC1",
+            "US-28-AC2",
+            "US-28-AC3",
+            "US-28-AC4"
+          ]
+        },
+        {
+          "id": "analyze",
+          "type": "analyze",
+          "gate": "development",
+          "platform": "host",
+          "ac_ids": [
+            "US-28-AC1",
+            "US-28-AC2",
+            "US-28-AC3",
+            "US-28-AC4"
+          ]
+        },
+        {
+          "id": "android-build",
+          "type": "android-build",
+          "gate": "development",
+          "platform": "android",
+          "ac_ids": [
+            "US-28-AC1",
+            "US-28-AC2",
+            "US-28-AC3",
+            "US-28-AC4"
+          ]
+        },
+        {
+          "id": "android-device",
+          "type": "android-device",
+          "gate": "release",
+          "platform": "android",
+          "ac_ids": [
+            "US-28-AC1",
+            "US-28-AC2",
+            "US-28-AC3",
+            "US-28-AC4"
+          ]
+        },
+        {
+          "id": "android-integration",
+          "type": "android-integration",
+          "gate": "release",
+          "platform": "android",
+          "ac_ids": [
+            "US-28-AC1",
+            "US-28-AC2",
+            "US-28-AC3",
+            "US-28-AC4"
+          ]
+        },
+        {
+          "id": "audio-vectors",
+          "type": "audio-vectors",
+          "gate": "development",
+          "platform": "host",
+          "ac_ids": [
+            "US-28-AC1",
+            "US-28-AC2"
+          ]
+        },
+        {
+          "id": "format",
+          "type": "format",
+          "gate": "development",
+          "platform": "host",
+          "ac_ids": [
+            "US-28-AC1",
+            "US-28-AC2",
+            "US-28-AC3",
+            "US-28-AC4"
+          ]
+        },
+        {
+          "id": "invariants",
+          "type": "invariants",
+          "gate": "development",
+          "platform": "host",
+          "ac_ids": [
+            "US-28-AC1"
+          ]
+        },
+        {
+          "id": "ios-build",
+          "type": "ios-build",
+          "gate": "development",
+          "platform": "ios",
+          "ac_ids": [
+            "US-28-AC1",
+            "US-28-AC2",
+            "US-28-AC3",
+            "US-28-AC4"
+          ]
+        },
+        {
+          "id": "ios-device",
+          "type": "ios-device",
+          "gate": "release",
+          "platform": "ios",
+          "ac_ids": [
+            "US-28-AC1",
+            "US-28-AC2",
+            "US-28-AC3",
+            "US-28-AC4"
+          ]
+        },
+        {
+          "id": "ios-native-runtime",
+          "type": "ios-native-runtime",
+          "gate": "development",
+          "platform": "ios",
+          "ac_ids": [
+            "US-28-AC1",
+            "US-28-AC2",
+            "US-28-AC3",
+            "US-28-AC4"
+          ]
+        },
+        {
+          "id": "ios-runtime",
+          "type": "ios-runtime",
+          "gate": "release",
+          "platform": "ios",
+          "ac_ids": [
+            "US-28-AC1",
+            "US-28-AC2",
+            "US-28-AC3",
+            "US-28-AC4"
+          ]
+        },
+        {
+          "id": "unit",
+          "type": "unit",
+          "gate": "development",
+          "platform": "host",
+          "ac_ids": [
+            "US-28-AC1",
+            "US-28-AC2",
+            "US-28-AC3",
+            "US-28-AC4"
+          ]
+        }
+      ]
+    },
+    "verification": {
+      "head_sha": "c91d935a3f1fc8037ecd7a18cb5ac4d37f942726",
+      "checks": [
+        {
+          "id": "android-device",
+          "status": "deferred",
+          "tested_head_sha": "c91d935a3f1fc8037ecd7a18cb5ac4d37f942726",
+          "platform": "android",
+          "command": "not run (deferred)",
+          "summary": "Deferred to release: android-device on a physical device.",
+          "timestamp": 1798315121.6470537,
+          "os": "not run (deferred)",
+          "device": "not run (deferred)",
+          "build": "not run (deferred)",
+          "artifacts": [],
+          "reason": "Release-gate check; development runs on the emulator.",
+          "method": "Run the mapped AC on a physical device with a development build of the recorded head.",
+          "completion_condition": "android-device passed with artifacts for every mapped AC.",
+          "deadline": "before_release"
+        },
+        {
+          "id": "android-integration",
+          "status": "deferred",
+          "tested_head_sha": "c91d935a3f1fc8037ecd7a18cb5ac4d37f942726",
+          "platform": "android",
+          "command": "not run (deferred)",
+          "summary": "Deferred to release: android-integration on android native runtime.",
+          "timestamp": 1798315121.6470606,
+          "os": "not run (deferred)",
+          "device": "not run (deferred)",
+          "build": "not run (deferred)",
+          "artifacts": [],
+          "reason": "Release-gate check; development runs on the emulator.",
+          "method": "Run the mapped AC on android native runtime with a development build of the recorded head.",
+          "completion_condition": "android-integration passed with artifacts for every mapped AC.",
+          "deadline": "before_release"
+        },
+        {
+          "id": "ios-build",
+          "status": "deferred",
+          "tested_head_sha": "c91d935a3f1fc8037ecd7a18cb5ac4d37f942726",
+          "platform": "ios",
+          "command": "not run (deferred)",
+          "summary": "Deferred to release: ios-build on ios native runtime.",
+          "timestamp": 1798315121.647066,
+          "os": "not run (deferred)",
+          "device": "not run (deferred)",
+          "build": "not run (deferred)",
+          "artifacts": [],
+          "reason": "Platform not selected for this development run.",
+          "method": "Run the mapped AC on ios native runtime with a development build of the recorded head.",
+          "completion_condition": "ios-build passed with artifacts for every mapped AC.",
+          "deadline": "before_release",
+          "defer_reason": "platform_not_selected"
+        },
+        {
+          "id": "ios-device",
+          "status": "deferred",
+          "tested_head_sha": "c91d935a3f1fc8037ecd7a18cb5ac4d37f942726",
+          "platform": "ios",
+          "command": "not run (deferred)",
+          "summary": "Deferred to release: ios-device on a physical device.",
+          "timestamp": 1798315121.6470687,
+          "os": "not run (deferred)",
+          "device": "not run (deferred)",
+          "build": "not run (deferred)",
+          "artifacts": [],
+          "reason": "Platform not selected for this development run.",
+          "method": "Run the mapped AC on a physical device with a development build of the recorded head.",
+          "completion_condition": "ios-device passed with artifacts for every mapped AC.",
+          "deadline": "before_release",
+          "defer_reason": "platform_not_selected"
+        },
+        {
+          "id": "ios-native-runtime",
+          "status": "deferred",
+          "tested_head_sha": "c91d935a3f1fc8037ecd7a18cb5ac4d37f942726",
+          "platform": "ios",
+          "command": "not run (deferred)",
+          "summary": "Deferred to release: ios-native-runtime on ios native runtime.",
+          "timestamp": 1798315121.6470706,
+          "os": "not run (deferred)",
+          "device": "not run (deferred)",
+          "build": "not run (deferred)",
+          "artifacts": [],
+          "reason": "Platform not selected for this development run.",
+          "method": "Run the mapped AC on ios native runtime with a development build of the recorded head.",
+          "completion_condition": "ios-native-runtime passed with artifacts for every mapped AC.",
+          "deadline": "before_release",
+          "defer_reason": "platform_not_selected"
+        },
+        {
+          "id": "ios-runtime",
+          "status": "deferred",
+          "tested_head_sha": "c91d935a3f1fc8037ecd7a18cb5ac4d37f942726",
+          "platform": "ios",
+          "command": "not run (deferred)",
+          "summary": "Deferred to release: ios-runtime on ios native runtime.",
+          "timestamp": 1798315121.6470726,
+          "os": "not run (deferred)",
+          "device": "not run (deferred)",
+          "build": "not run (deferred)",
+          "artifacts": [],
+          "reason": "Platform not selected for this development run.",
+          "method": "Run the mapped AC on ios native runtime with a development build of the recorded head.",
+          "completion_condition": "ios-runtime passed with artifacts for every mapped AC.",
+          "deadline": "before_release",
+          "defer_reason": "platform_not_selected"
+        },
+        {
+          "id": "unit",
+          "status": "passed",
+          "tested_head_sha": "c91d935a3f1fc8037ecd7a18cb5ac4d37f942726",
+          "platform": "host",
+          "command": "fvm flutter test --reporter=failures-only && fvm dart test packages/text_prep packages/audio_mix",
+          "summary": "exit 0 in 137s; 713 log lines",
+          "timestamp": 1798315360.9521651,
+          "os": "Linux 6.18.58.1-microsoft-standard-WSL2",
+          "device": "host",
+          "build": "source@c91d935a3f1f",
+          "artifacts": [
+            ".agents/evidence/logs/unit-c91d935a-1798315224.log"
+          ]
+        },
+        {
+          "id": "audio-vectors",
+          "status": "passed",
+          "tested_head_sha": "c91d935a3f1fc8037ecd7a18cb5ac4d37f942726",
+          "platform": "host",
+          "command": "fvm dart test packages/text_prep packages/audio_mix --tags vectors && fvm flutter test test/core/audio test/core/render --reporter=failures-only",
+          "summary": "exit 0 in 15s; 562 log lines",
+          "timestamp": 1798315375.664365,
+          "os": "Linux 6.18.58.1-microsoft-standard-WSL2",
+          "device": "host",
+          "build": "source@c91d935a3f1f",
+          "artifacts": [
+            ".agents/evidence/logs/audio-vectors-c91d935a-1798315361.log"
+          ]
+        },
+        {
+          "id": "invariants",
+          "status": "passed",
+          "tested_head_sha": "c91d935a3f1fc8037ecd7a18cb5ac4d37f942726",
+          "platform": "host",
+          "command": "fvm dart test packages/text_prep packages/audio_mix --tags property && fvm flutter test test/core/tts/voice_assignment_test.dart test/core/tts/tts_property_test.dart --reporter=failures-only",
+          "summary": "exit 0 in 31s; 52 log lines",
+          "timestamp": 1798315406.9737945,
+          "os": "Linux 6.18.58.1-microsoft-standard-WSL2",
+          "device": "host",
+          "build": "source@c91d935a3f1f",
+          "artifacts": [
+            ".agents/evidence/logs/invariants-c91d935a-1798315375.log"
+          ]
+        },
+        {
+          "id": "analyze",
+          "status": "passed",
+          "tested_head_sha": "c91d935a3f1fc8037ecd7a18cb5ac4d37f942726",
+          "platform": "host",
+          "command": "fvm flutter analyze --no-pub && fvm dart analyze packages/text_prep packages/audio_mix",
+          "summary": "exit 0 in 6s; 5 log lines",
+          "timestamp": 1798315229.702653,
+          "os": "Linux 6.18.58.1-microsoft-standard-WSL2",
+          "device": "host",
+          "build": "source@c91d935a3f1f",
+          "artifacts": [
+            ".agents/evidence/logs/analyze-c91d935a-1798315224.log"
+          ]
+        },
+        {
+          "id": "format",
+          "status": "passed",
+          "tested_head_sha": "c91d935a3f1fc8037ecd7a18cb5ac4d37f942726",
+          "platform": "host",
+          "command": "fvm dart format --output=none --set-exit-if-changed lib test integration_test packages",
+          "summary": "exit 0 in 2s; 1 log lines",
+          "timestamp": 1798315226.577058,
+          "os": "Linux 6.18.58.1-microsoft-standard-WSL2",
+          "device": "host",
+          "build": "source@c91d935a3f1f",
+          "artifacts": [
+            ".agents/evidence/logs/format-c91d935a-1798315224.log"
+          ]
+        },
+        {
+          "id": "agent-tests",
+          "status": "passed",
+          "tested_head_sha": "c91d935a3f1fc8037ecd7a18cb5ac4d37f942726",
+          "platform": "host",
+          "command": "python3 scripts/agents/verify.py && python3 scripts/agents/test_setup.py && python3 scripts/agents/test_workflow.py && python3 scripts/agents/test_evidence_tools.py && python3 scripts/agents/test_android.py",
+          "summary": "exit 0 in 17s; 81 log lines",
+          "timestamp": 1798315243.2501197,
+          "os": "Linux 6.18.58.1-microsoft-standard-WSL2",
+          "device": "host",
+          "build": "source@c91d935a3f1f",
+          "artifacts": [
+            ".agents/evidence/logs/agent-tests-c91d935a-1798315226.log"
+          ]
+        }
+      ]
+    }
   },
   "history": [
     {
