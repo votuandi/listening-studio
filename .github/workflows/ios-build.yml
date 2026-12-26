@@ -1,17 +1,13 @@
 name: iOS build
 
-# Máy dev chính không có Mac, nên build iOS không ký được kiểm ở đây.
+# Chỉ chạy khi bấm tay (chủ dự án, 2026-12-26): đang tập trung cho Android, iOS được build
+# và kiểm sau trên máy Mac. Chạy: gh workflow run ios-build.yml --ref <nhánh>
 on:
   workflow_dispatch:
-  pull_request:
-    paths: ['ios/**', 'pubspec.yaml', 'pubspec.lock', '.fvmrc', '.github/workflows/ios-build.yml']
-  push:
-    branches: [main]
-    paths: ['ios/**', 'pubspec.yaml', 'pubspec.lock', '.fvmrc', '.github/workflows/ios-build.yml']
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 permissions:
   contents: read

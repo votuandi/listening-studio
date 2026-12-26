@@ -62,9 +62,10 @@ H() { python3 scripts/agents/herdr_agent.py "$@"; }   # hàm, chạy được c�
 | 9. Đóng | `H close --name <tên>` cho reviewer khi có verdict, cho worker khi task kết thúc hoặc dừng |
 
 - `<us>` viết thường, ví dụ `us-24`. Helper chỉ đóng pane có tên bắt đầu bằng `ls-`, tức pane do runner tạo.
-- Agent chạy với `--agent story-worker|story-reviewer --permission-mode auto` (Claude Code); Codex nhận lời dặn đọc `.codex/agents/<vai>.toml`. Thêm `--kind codex` khi phiên điều phối là Codex.
-- `wait` trả mã 0 và nội dung tệp kết quả, hoặc JSON: `blocked_ui` (mã 2: agent đang chờ duyệt hay hỏi; chủ dự án trả lời trong pane đó, điều phối không tự gửi phím), `no_result` (mã 4: agent dừng mà chưa ghi tệp; `send` nhắc ghi tệp một lần, lặp lại thì dừng như bước 3), `timeout` (mã 3).
-- Điều phối vẫn không đọc pane của agent (`agent read`); chỉ đọc tệp kết quả, đúng như quy tắc đọc ở trên.
+- Agent chạy với `--agent story-worker|story-reviewer --permission-mode auto` (Claude Code); Codex (`--kind codex`) và Google Antigravity (`--kind agy`) nhận lời dặn đọc tệp vai của mình.
+- **Reviewer** (chủ dự án, 2026-12-26): gọi `--kind codex` trước; Codex hết hạn mức hoặc không chạy được thì `--kind agy`; cuối cùng mới `--kind claude`. Mỗi lần review thử lại từ Codex. Đổi loại giữa chừng thì đóng pane cũ, dùng lại đúng brief. Verdict chỉ tính khi tệp kết quả ghi đúng head.
+- `wait` trả mã 0 và nội dung tệp kết quả, hoặc JSON: `blocked_ui` (mã 2: agent đang chờ duyệt hay hỏi; điều phối đọc câu hỏi trong pane và tự trả lời theo phương án mình đề xuất; chỉ hỏi chủ dự án các việc trong mục "Hỏi chủ dự án trước khi" của `AGENTS.md`), `no_result` (mã 4: agent dừng mà chưa ghi tệp; `send` nhắc ghi tệp một lần, lặp lại thì dừng như bước 3), `timeout` (mã 3).
+- Ngoài lúc trả lời câu hỏi hoặc tìm lý do agent dừng, điều phối không đọc pane của agent (`agent read`); chỉ đọc tệp kết quả, đúng như quy tắc đọc ở trên.
 - Đặt tiêu đề pane điều phối theo bước đang chạy: `herdr pane report-metadata "$HERDR_PANE_ID" --source ls-runner --title "US-24 <tên> · <bước>"`.
 
 ## Lease khi subagent chạy lâu

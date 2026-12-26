@@ -77,7 +77,20 @@ class HerdrAgentTests(unittest.TestCase):
     def test_codex_prompt_points_at_its_agent_definition(self):
         text = herdr_agent.prompt_text("codex", "reviewer", "round: 1", "r.md")
         self.assertIn(".codex/agents/story-reviewer.toml", text)
-        self.assertEqual(herdr_agent.agent_args("codex", "reviewer"), [])
+        self.assertIn("không sửa tệp", text)
+
+    def test_codex_stays_sandboxed_and_can_write_its_result(self):
+        cache = self.dir / "cache"
+        cache.mkdir()
+        with mock.patch.object(herdr_agent, "CODEX_WRITABLE", [cache, self.dir / "missing"]):
+            args = herdr_agent.agent_args("codex", "reviewer")
+        self.assertEqual(args[args.index("--sandbox") + 1], "workspace-write")
+        self.assertEqual(args[args.index("--ask-for-approval") + 1], "never")
+        self.assertEqual([args[i + 1] for i, a in enumerate(args) if a == "--add-dir"], [str(cache)])
+
+    def test_agy_reviewer_gets_its_role_file(self):
+        self.assertIn(".agents/agents/story-reviewer.md", herdr_agent.prompt_text("agy", "reviewer", "round: 1", "r.md"))
+        self.assertEqual(herdr_agent.agent_args("agy", "reviewer"), ["--mode", "auto"])
 
     def test_tall_pane_splits_down(self):
         self.assertEqual(herdr_agent.split_direction({"result": {"layout": {"area": {"width": 90, "height": 50}}}}), "down")
