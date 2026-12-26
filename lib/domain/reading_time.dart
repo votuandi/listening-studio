@@ -1,17 +1,17 @@
+import 'dart:isolate';
+
 import 'package:text_prep/text_prep.dart';
 
 import 'lesson_settings.dart';
 
-final _readable = RegExp(r'[\p{L}\p{N}]', unicode: true);
-
-/// Câu có chữ hoặc số để đọc, không chỉ có dấu câu hay `[pause N]`.
-bool isReadable(String sentence) =>
-    _readable.hasMatch(transcriptText(sentence));
+/// Số ký tự tối đa để tách câu và đo ngay mà không làm chậm khung hình. Dài hơn
+/// thì làm ở isolate khác.
+const maxInstantLength = 2000;
 
 /// Các câu có chữ để đọc của một lượt thoại hoặc một đoạn, đúng thứ tự, còn
 /// nguyên tag.
-List<String> readableSentences(String text) =>
-    splitSentences(text).where(isReadable).toList();
+Iterable<String> readableSentences(String text) =>
+    splitSentences(text).where(isReadable);
 
 final _whitespace = RegExp(r'\s');
 
@@ -63,8 +63,6 @@ class TextSize {
   /// [pauseBeforeMs].
   final int pauseBeforeMs;
   final int pauseAfterMs;
-
-  bool get isReadable => sentences > 0;
 }
 
 /// Đo một lượt thoại hoặc một đoạn khi tag được đọc theo [tags].
@@ -123,6 +121,10 @@ int _extraWords(String text, TagOptions options) {
   }
   return extra;
 }
+
+/// Như [measureText], ngoài main isolate.
+Future<TextSize> measureLater(String text, TagOptions tags) =>
+    Isolate.run(() => measureText(text, tags: tags));
 
 const _wordsPerMinute = 150;
 

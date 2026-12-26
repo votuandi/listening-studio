@@ -4,7 +4,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:text_prep/text_prep.dart'
-    show TagOptions, countTagProblems, parseTags;
+    show TagOptions, countTagProblems, isReadable, parseTags;
 
 import '../../app/theme/app_dimensions.dart';
 import '../../app/theme/app_theme_extensions.dart';
@@ -82,7 +82,6 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
   /// Các lượt đang hiện, đi trước DB trong lúc [_writes] còn việc chưa ghi
   /// xong. Null khi chưa đọc xong.
   List<Segment>? _turns;
-  int _wordCount = 0;
 
   /// Số tag sai của từng lượt theo id, chỉ gồm lượt có tag sai.
   Map<int, int> _tagProblems = const {};
@@ -164,10 +163,18 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
       await edit.save.flush();
       if (!mounted) return;
       heard = turn.copyWith(content: edit.content);
-      _show([for (final t in _turns!) t.id == turn.id ? heard : t]);
+      _showEdited(edit);
+      // Chữ gõ thêm trong lúc lưu có thể không còn gì để đọc, nút đã ẩn.
+      if (!isReadable(heard.content)) return;
     }
     await toggleTextPreview(_previewOf(heard));
   }
+
+  /// Đưa chữ đang sửa vào danh sách, không chờ stream.
+  void _showEdited(_TurnEdit edit) => _show([
+    for (final turn in _turns!)
+      turn.id == edit.turnId ? turn.copyWith(content: edit.content) : turn,
+  ]);
 
   void _onAutosave() => setState(() {});
 
@@ -269,7 +276,6 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
     _turns = [...turns];
     final known = _sizes;
     _sizes = {for (final turn in turns) turn.id: ?known[turn.id]};
-    _wordCount = turns.fold(0, (sum, turn) => sum + _sizeOf(turn).words);
     _tagProblems = {
       for (final turn in turns)
         if (countTagProblems(turn.content) case final count when count > 0)
@@ -385,6 +391,14 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
         (content) => _segments.setContent(turnId, content),
       )..save.addListener(_onAutosave),
     );
+    // Nút nghe của lượt này theo chữ đang gõ.
+    final edit = _edit!;
+    var canHear = isReadable(edit.content);
+    edit.line.addListener(() {
+      final now = isReadable(edit.content);
+      if (now == canHear || _edit != edit) return;
+      setState(() => canHear = now);
+    });
   }
 
   Future<void> _create() async {
@@ -400,6 +414,10 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
       save: () async {
         await _settings;
         return _flush();
+      },
+      onTagProblem: () {
+        if (_edit case final edit?) _showEdited(edit);
+        unawaited(_showTagProblem());
       },
     );
   }
@@ -454,10 +472,7 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
     if (saved && _edit == edit) {
       _closeEdit();
       // Không chờ stream, để vuốt xoá ngay vẫn hoàn tác được chữ vừa sửa.
-      _show([
-        for (final turn in _turns!)
-          turn.id == edit.turnId ? turn.copyWith(content: edit.content) : turn,
-      ]);
+      _showEdited(edit);
     }
     return saved;
   }
@@ -676,40 +691,58 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
     ),
   );
 
-  Widget _info(AppLocalizations l10n, List<Segment> turns) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: AppSpacing.sm,
-    children: [
-      Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: AppSpacing.xs,
-        runSpacing: AppSpacing.xs,
-        children: [
-          EditorStats(
-            countLabel: l10n.dialogueTurnCount(turns.length),
-            wordCount: _wordCount,
-            duration: estimateDuration([
-              for (final turn in turns)
-                (_sizeOf(turn), _tuning.speedOf(turn.characterId)),
-            ], _tuning.settings),
-            audioStatus: ref.watch(projectAudioStatusProvider(_projectId)),
-          ),
-          CreateAudioButton(
-            isEmpty: !turns.any((turn) => _sizeOf(turn).isReadable),
-            wordCount: _wordCount,
-            tagProblems: _tagProblems.values.fold(0, (sum, n) => sum + n),
-            onShowTagProblem: _showTagProblem,
-            onCreate: _create,
-            variant: AppButtonVariant.secondary,
-            size: AppButtonSize.small,
-          ),
-        ],
-      ),
-      if (_wordCount > maxPassageWords)
-        WarningBox(tooLongMessage(l10n, _wordCount)),
-    ],
-  );
+  Widget _info(AppLocalizations l10n, List<Segment> turns) {
+    final wordCount = turns.fold(0, (sum, t) => sum + _sizeOf(t).words);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.sm,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppSpacing.xs,
+          runSpacing: AppSpacing.xs,
+          children: [
+            EditorStats(
+              countLabel: l10n.dialogueTurnCount(turns.length),
+              wordCount: wordCount,
+              duration: estimateDuration([
+                for (final turn in turns)
+                  (_sizeOf(turn), _tuning.speedOf(turn.characterId)),
+              ], _tuning.settings),
+              audioStatus: ref.watch(projectAudioStatusProvider(_projectId)),
+            ),
+            CreateAudioButton(
+              isEmpty: !turns.any(_canHear),
+              wordCount: wordCount,
+              tagProblems: _tagProblems.values.fold(0, (sum, n) => sum + n),
+              onShowTagProblem: _showTagProblem,
+              onCreate: _create,
+              variant: AppButtonVariant.secondary,
+              size: AppButtonSize.small,
+            ),
+          ],
+        ),
+        if (wordCount > maxPassageWords)
+          WarningBox(tooLongMessage(l10n, wordCount)),
+      ],
+    );
+  }
+
+  /// Các lượt đang được đo ở isolate khác.
+  final _measuring = <int>{};
+
+  Future<void> _measureLater(Segment turn, TagOptions tags) async {
+    if (!_measuring.add(turn.id)) return;
+    final size = await measureLater(turn.content, tags);
+    _measuring.remove(turn.id);
+    if (!mounted || !_sizes.containsKey(turn.id)) return;
+    setState(() => _sizes[turn.id] = (turn.content, tags, size));
+  }
+
+  /// Lượt có gì để nghe không, theo chữ đang gõ nếu lượt đang được sửa.
+  bool _canHear(Segment turn) =>
+      isReadable(_edit?.turnId == turn.id ? _edit!.content : turn.content);
 
   /// Chỉ đo lại lượt vừa đổi chữ, hoặc cả bài khi đổi cách đọc tag.
   TextSize _sizeOf(Segment turn) {
@@ -717,6 +750,13 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
     if (_sizes[turn.id] case (final text, final known, final size)
         when text == turn.content && known == tags) {
       return size;
+    }
+    // Lượt rất dài thì tạm hiện số cũ và đo ở isolate khác.
+    if (turn.content.length > maxInstantLength) {
+      if (_sizes[turn.id] case (_, _, final old)) {
+        unawaited(_measureLater(turn, tags));
+        return old;
+      }
     }
     final size = measureText(turn.content, tags: tags);
     _sizes[turn.id] = (turn.content, tags, size);
@@ -751,7 +791,7 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
             ),
             bubbleKey: editing ? _editKey : null,
             preview: _previewOf(turn),
-            onPlay: _sizeOf(turn).isReadable ? () => _play(turn) : null,
+            onPlay: _canHear(turn) ? () => _play(turn) : null,
             onEdit: () => _startEdit(turn.id),
             onDelete: () => _delete(turn),
           );

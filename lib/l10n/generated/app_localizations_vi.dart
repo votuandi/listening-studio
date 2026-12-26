@@ -1839,6 +1839,11 @@ class AppLocalizationsVi extends AppLocalizations {
       'Ghi số giây muốn nghỉ, ví dụ [pause 3] hoặc [pause 1.5]';
 
   @override
+  String tagProblemPauseTotal(int max) {
+    return 'Các khoảng nghỉ trong một câu cộng lại tối đa $max giây';
+  }
+
+  @override
   String tagProblemPauseRange(int max) {
     return 'Khoảng nghỉ phải từ 0.1 đến $max giây';
   }

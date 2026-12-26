@@ -959,6 +959,8 @@
   "@tagProblemTooLong": {"description": "Giải thích tag sai", "placeholders": {"max": {"type": "int"}}},
   "tagProblemPauseSeconds": "Ghi số giây muốn nghỉ, ví dụ [pause 3] hoặc [pause 1.5]",
   "@tagProblemPauseSeconds": {"description": "Giải thích tag sai"},
+  "tagProblemPauseTotal": "Các khoảng nghỉ trong một câu cộng lại tối đa {max} giây",
+  "@tagProblemPauseTotal": {"description": "Giải thích tag sai", "placeholders": {"max": {"type": "int"}}},
   "tagProblemPauseRange": "Khoảng nghỉ phải từ 0.1 đến {max} giây",
   "@tagProblemPauseRange": {"description": "Giải thích tag sai", "placeholders": {"max": {"type": "int"}}},
   "tagProblemSpell": "Chỉ đánh vần được chữ cái Latinh và chữ số",

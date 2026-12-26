@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:isolate';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,6 +14,7 @@ import '../../core/tts/tts_engine.dart';
 import '../../core/tts/tts_providers.dart';
 import '../../core/tts/tts_voices.dart';
 import '../../domain/lesson_settings.dart';
+import '../../domain/reading_time.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/tts_error_message.dart';
 
@@ -74,66 +76,57 @@ class VoicePreview extends Notifier<VoicePreviewState?> {
     String text, {
     int speed = normalSpeed,
     TagOptions tags = const TagOptions(),
-  }) => _toggle(voiceId, [
-    (jobId) async => readParts(
-      spokenSample(
-        text,
-        options: tags,
-        accent: findTtsVoice(voiceId)?.accent ?? Accent.us,
+  }) => _toggle(
+    voiceId,
+    () => [
+      (jobId) async => readParts(
+        spokenSample(
+          text,
+          options: tags,
+          accent: findTtsVoice(voiceId)?.accent ?? Accent.us,
+        ),
+        (spoken) => _engine.synthesize(
+          spoken,
+          voiceId: voiceId,
+          speed: speed / normalSpeed,
+          jobId: jobId,
+          priority: TtsPriority.preview,
+        ),
       ),
-      (spoken) => _engine.synthesize(
-        spoken,
-        voiceId: voiceId,
-        speed: speed / normalSpeed,
-        jobId: jobId,
-        priority: TtsPriority.preview,
-      ),
-    ),
-  ]);
+    ],
+  );
 
   /// Như [toggle], nhưng đọc trọn [target] của bài, từng câu một, dùng chung
   /// cache với lúc tạo cả bài. `[pause N]` ở đầu và cuối đoạn chữ thì bỏ qua:
   /// không ai muốn chờ im lặng khi nghe thử. Chữ có tag sai thì ném
   /// [TtsTagException], không đọc cú pháp.
-  Future<void> toggleText(PreviewText target, TtsVoice voice) async {
-    checkTags(target.text);
-    final sentences = <(Duration, ScriptSentence)>[];
-    var pause = Duration.zero;
-    for (final text in splitSentences(target.text)) {
-      final sentence = readSentence(
-        text,
-        options: target.tags,
-        accent: voice.accent,
-      );
-      if (sentence.parts.isNotEmpty) {
-        pause += sentence.parts.first.before;
-        sentences.add((sentences.isEmpty ? Duration.zero : pause, sentence));
-        pause = Duration.zero;
-      }
-      pause += sentence.pauseAfter;
-    }
-    if (sentences.isEmpty) throw const TtsNothingToReadException();
-    final keys = [
-      for (final (_, sentence) in sentences)
-        ..._sentences.keysOf(sentence, voice: voice, speed: target.speed),
-    ];
-    return _toggle(target, hold: () => _sentences.hold(keys), [
-      for (final (pause, sentence) in sentences)
-        (jobId) => _sentences.load(
-          sentence,
-          voice: voice,
-          speed: target.speed,
-          jobId: jobId,
-          priority: TtsPriority.preview,
-          before: pause,
-        ),
-    ]);
+  Future<void> toggleText(PreviewText target, TtsVoice voice) {
+    var keys = const <String>[];
+    return _toggle(target, hold: () => _sentences.hold(keys), () async {
+      final sentences = await _prepare(target, voice.accent);
+      if (sentences.isEmpty) throw const TtsNothingToReadException();
+      keys = [
+        for (final (_, sentence) in sentences)
+          ..._sentences.keysOf(sentence, voice: voice, speed: target.speed),
+      ];
+      return [
+        for (final (pause, sentence) in sentences)
+          (jobId) => _sentences.load(
+            sentence,
+            voice: voice,
+            speed: target.speed,
+            jobId: jobId,
+            priority: TtsPriority.preview,
+            before: pause,
+          ),
+      ];
+    });
   }
 
   /// [hold] giữ các câu trong cache cho tới khi nghe xong hoặc bị dừng.
   Future<void> _toggle(
     Object target,
-    List<_LoadClip> clips, {
+    FutureOr<List<_LoadClip>> Function() prepare, {
     Future<void Function()> Function()? hold,
   }) async {
     final stopping = state?.target == target;
@@ -146,6 +139,8 @@ class VoicePreview extends Notifier<VoicePreviewState?> {
     void Function()? release;
     try {
       await stopped;
+      if (!_isCurrent(turn)) return;
+      final clips = await prepare();
       if (!_isCurrent(turn)) return;
       release = await hold?.call();
       if (!_isCurrent(turn)) return;
@@ -211,6 +206,38 @@ class VoicePreview extends Notifier<VoicePreviewState?> {
   bool _isCurrent(int turn) => ref.mounted && _turn == turn;
 
   static String _job(int turn) => 'voice-preview-$turn';
+}
+
+/// Các câu đọc được của [target], kèm khoảng nghỉ trước từng câu. Lượt dài được
+/// tách và chuẩn hoá ở isolate khác.
+Future<List<(Duration, ScriptSentence)>> _prepare(
+  PreviewText target,
+  Accent accent,
+) async {
+  final (:text, :tags, id: _, voiceId: _, speed: _) = target;
+  return text.length <= maxInstantLength
+      ? _readText(text, tags, accent)
+      : Isolate.run(() => _readText(text, tags, accent));
+}
+
+List<(Duration, ScriptSentence)> _readText(
+  String text,
+  TagOptions options,
+  Accent accent,
+) {
+  checkTags(text);
+  final sentences = <(Duration, ScriptSentence)>[];
+  var pause = Duration.zero;
+  for (final part in splitSentences(text)) {
+    final sentence = readSentence(part, options: options, accent: accent);
+    if (sentence.parts.isNotEmpty) {
+      pause += sentence.parts.first.before;
+      sentences.add((sentences.isEmpty ? Duration.zero : pause, sentence));
+      pause = Duration.zero;
+    }
+    pause += sentence.pauseAfter;
+  }
+  return sentences;
 }
 
 final voicePreviewProvider =

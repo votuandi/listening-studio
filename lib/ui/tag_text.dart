@@ -91,6 +91,9 @@ String tagProblemMessage(AppLocalizations l10n, InlineTag tag) =>
       TagProblem.empty => l10n.tagProblemEmpty,
       TagProblem.tooLong => l10n.tagProblemTooLong(maxTagLength),
       TagProblem.pauseSeconds => l10n.tagProblemPauseSeconds,
+      TagProblem.pauseTotal => l10n.tagProblemPauseTotal(
+        maxSentencePause.inSeconds,
+      ),
       TagProblem.pauseRange => l10n.tagProblemPauseRange(maxTagPause.inSeconds),
       TagProblem.spellLetters => l10n.tagProblemSpell,
       TagProblem.digitsOnly => l10n.tagProblemDigits,

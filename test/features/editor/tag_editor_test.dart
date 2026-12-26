@@ -370,7 +370,108 @@ void main() {
     await tester.pump(const Duration(milliseconds: 10));
     await settle(tester);
     await tap(tester, find.text('Xem trước dạng câu'));
-    expect(find.text('Start here.'), findsOneWidget);
+    await settleUntil(tester, find.text('Start here.'));
+  });
+
+  testWidgets('đang sửa lượt thành chỉ còn [pause N]: nút nghe ẩn ngay, gõ chữ '
+      'lại thì hiện', (tester) async {
+    await addDialogue(tester, ['Hello.', 'Bye.']);
+    await open(tester);
+    await tap(tester, find.text('Hello.'));
+    await tester.enterText(line, '[pause 3]');
+    await tester.pump();
+    expect(find.byTooltip('Nghe lượt 1'), findsNothing);
+    await tester.enterText(line, '[pause 3] {say:♥|love}');
+    await tester.pump();
+    await tap(tester, find.byTooltip('Nghe lượt 1'));
+    await settle(tester);
+    expect(engine.requests.single.text, 'love');
+  });
+
+  testWidgets('nghe lượt rất dài: chuẩn bị ở isolate khác rồi mới đọc', (
+    tester,
+  ) async {
+    await addDialogue(tester, [
+      'My name is {spell:TOM} and I live near York today. ' * 300,
+    ]);
+    await open(tester);
+    await tap(tester, find.byTooltip('Nghe lượt 1'));
+    // Đồng hồ giả không làm isolate chạy, nên tới đây chưa thể có câu nào.
+    expect(engine.requests, isEmpty);
+    for (var i = 0; i < 300 && engine.requests.isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump();
+    }
+    expect(engine.requests.single.text, 'My name is');
+  });
+
+  testWidgets('đoạn văn: vừa gõ quá 5.000 từ hay hỏng tag mà bấm Tạo ngay thì '
+      'không tạo', (tester) async {
+    final full = 'word ' * 5000;
+    await addPassage(tester, full);
+    await open(tester);
+    final create = find.widgetWithText(AppButton, 'Tạo âm thanh');
+    for (final (text, seen) in [
+      ('${full}more', find.textContaining('Hãy bớt 1 từ')),
+      ('word [pause ${full.substring(100)}', find.textContaining('lỗi tag')),
+      ('[pause 3] ${'. ' * 2000}', find.textContaining('nhập nội dung')),
+    ]) {
+      await tester.enterText(body, full);
+      await settle(tester);
+      await settleUntil(tester, find.text('5.000 từ'));
+      await tester.enterText(body, text);
+      await tester.pump(const Duration(milliseconds: 20));
+      // Thông báo của lần trước có thể còn che nút.
+      tester.widget<AppButton>(create).onPressed!();
+      await settle(tester);
+      await settleUntil(tester, seen);
+      expect(queue.calls, isEmpty);
+    }
+  });
+
+  testWidgets('đoạn văn dài: gõ liên tục vẫn được đo lại', (tester) async {
+    final text = 'word ' * 1000;
+    await addPassage(tester, text);
+    await open(tester);
+    for (var i = 1; i <= 8; i++) {
+      await tester.enterText(body, '$text${'x ' * i}');
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 60)),
+      );
+    }
+    expect(find.text('1.000 từ'), findsNothing);
+  });
+
+  testWidgets('hội thoại: vừa gõ quá 5.000 từ mà bấm Tạo ngay thì không tạo', (
+    tester,
+  ) async {
+    await addDialogue(tester, ['Hi there.', ('word ' * 4997).trim()]);
+    await open(tester);
+    final state = tester.widget<AppButton>(
+      find.widgetWithText(AppButton, 'Tạo âm thanh'),
+    );
+    expect(state.onPressed, isNotNull);
+    await tap(tester, find.text('Hi there.'));
+    await tester.enterText(line, 'Hi there my friends.');
+    await tester.pump();
+    state.onPressed!();
+    await settle(tester);
+    await settleUntil(tester, find.textContaining('Hãy bớt'));
+    expect(queue.calls, isEmpty);
+  });
+
+  testWidgets('câu chỉ có ký hiệu nhưng đọc thành chữ vẫn nghe được', (
+    tester,
+  ) async {
+    await addPassage(tester, '{say:♥|love}');
+    await open(tester);
+    await tap(tester, find.byTooltip('Lựa chọn khác'));
+    await tap(tester, find.text('Xem trước dạng câu'));
+    await tap(tester, find.byTooltip('Nghe câu 1'));
+    expect(engine.requests.single.text, 'love');
   });
 
   testWidgets('hội thoại: thanh tag ở ô soạn, bọc chữ, thêm lượt, nghe cả '

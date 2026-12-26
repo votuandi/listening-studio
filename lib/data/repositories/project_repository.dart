@@ -122,17 +122,25 @@ class ProjectRepository {
             OrderingTerm.desc(projects.updatedAt),
             OrderingTerm.desc(projects.id),
           ]);
+    final live = <int>{};
     return query
         .map(
           (row) => _summarize(
             row.readTable(projects),
+            live: live,
             lines: row.read(lines)!,
             cast: row.read(cast)!,
             audio: row.readTableOrNull(audios),
             activeModelId: activeModelId,
           ),
         )
-        .watch();
+        .watch()
+        .map((projects) {
+          // Lượt đã xoá thì thôi nhớ số đo của nó.
+          _sizes.removeWhere((id, _) => !live.contains(id));
+          live.clear();
+          return projects;
+        });
   }
 
   static Expression<String> _jsonArray(List<Expression> values) =>
@@ -140,6 +148,7 @@ class ProjectRepository {
 
   ProjectSummary _summarize(
     Project project, {
+    required Set<int> live,
     required String lines,
     required String cast,
     required ProjectAudioRow? audio,
@@ -156,8 +165,9 @@ class ProjectRepository {
     var readingChanged = false;
     for (final row in jsonDecode(lines) as List<Object?>) {
       final [id!, characterId, renderedSpeed, text!] = row! as List<Object?>;
+      live.add(id as int);
       final speed = settings.speedOf(offsets[characterId] ?? 0);
-      final size = _sizeOf(id as int, text as String, settings.tags);
+      final size = _sizeOf(id, text as String, settings.tags);
       wordCount += size.words;
       sizes.add((size, speed));
       readingChanged |=

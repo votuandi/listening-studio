@@ -12,6 +12,7 @@ import '../../core/import/passage_import.dart';
 import '../../data/providers.dart';
 import '../../domain/passage.dart';
 import '../../domain/project.dart';
+import '../../domain/reading_time.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_toast.dart';
 import '../../ui/confirm_dialog.dart';
@@ -109,18 +110,23 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
 
   static const _measureDelay = Duration(milliseconds: 250);
 
-  /// Đo lại sau khi chữ đổi. Bài dài mất nhiều khung hình, nên chờ ngừng gõ rồi
-  /// đo ở isolate khác; trong lúc đó màn còn hiện số cũ.
+  /// Đo lại sau khi chữ đổi. Bài dài mất nhiều khung hình, nên đo ở isolate khác
+  /// và cách nhau một quãng; trong lúc đó màn còn hiện số cũ. Vì vậy nút Tạo âm
+  /// thanh và Xem trước tự kiểm lại chữ đang có.
   void _measure() {
-    _measuring?.cancel();
-    if (_text.length <= Passage.maxInstantLength) {
+    if (_text.length <= maxInstantLength) {
+      _measuring?.cancel();
+      _measuring = null;
       setState(() => _passage = Passage(_text, tags: _tags));
       return;
     }
-    _measuring = Timer(_measureDelay, () async {
-      final text = _text;
-      final passage = await Passage.measure(text, _tags);
-      if (mounted && text == _text) setState(() => _passage = passage);
+    // Không dời hẹn khi gõ tiếp, để gõ liên tục vẫn thấy số mới.
+    _measuring ??= Timer(_measureDelay, () async {
+      final passage = await Passage.measure(_text, _tags);
+      if (!mounted) return;
+      _measuring = null;
+      if (_text.length > maxInstantLength) setState(() => _passage = passage);
+      if (_passage.text != _text) _measure();
     });
     // Nút hoàn tác và trạng thái lưu vẫn phải đổi ngay.
     setState(() {});
@@ -207,17 +213,18 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
     await (_settings = showLessonSettingsSheet(context, widget.project.id));
   }
 
-  void _openPreview() => unawaited(
-    Navigator.of(context).push(
+  Future<void> _openPreview() async {
+    // Bài dài vừa gõ có thể chưa đo xong.
+    final passage = _passage.text == _text
+        ? _passage
+        : await Passage.measure(_text, _tags);
+    if (!mounted || passage.isEmpty) return;
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => SentencePreviewScreen(
-          widget.project.id,
-          // Bài dài vừa gõ có thể chưa đo xong.
-          _passage.text == _text ? _passage : Passage(_text, tags: _tags),
-        ),
+        builder: (_) => SentencePreviewScreen(widget.project.id, passage),
       ),
-    ),
-  );
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -416,6 +423,7 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
                 await _settings;
                 return _autosave.flush();
               },
+              onTagProblem: () => showTagProblem(_body, _bodyFocus),
             ),
           ),
         ],

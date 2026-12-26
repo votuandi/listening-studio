@@ -12,6 +12,7 @@ import '../../domain/lesson_settings.dart';
 import '../../domain/project.dart';
 import '../../domain/project_summary.dart';
 import '../../domain/reading_time.dart';
+import '../../domain/segment.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_button.dart';
 import '../../ui/app_filter_chip.dart';
@@ -34,13 +35,19 @@ Future<void> showLessonSettingsSheet(
   final l10n = AppLocalizations.of(context);
   final container = ProviderScope.containerOf(context, listen: false);
   final voices = await loadProjectVoices(container, projectId);
+  // Đọc thẳng từ máy: stream của bài có thể chưa kịp có chữ vừa lưu.
+  final turns = await container
+      .read(segmentRepositoryProvider)
+      .getByProject(projectId)
+      .then<List<Segment>?>((turns) => turns, onError: (Object _) => null);
   if (!context.mounted) return;
-  if (voices == null) return showAppToast(context, l10n.libraryErrorMessage);
+  if (voices == null || turns == null) {
+    return showAppToast(context, l10n.libraryErrorMessage);
+  }
   // Bấm hai lần trong lúc chờ thì chỉ mở một bảng.
   if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
 
   final projects = container.read(projectRepositoryProvider);
-  final turns = container.read(projectTurnsProvider(projectId)).value!;
   // Kéo thanh trượt không được đo lại chữ; chỉ đổi cách đọc tag mới phải đo.
   final sizes = <TagOptions, List<(int?, TextSize)>>{};
   List<(int?, TextSize)> sizesFor(TagOptions tags) => sizes[tags] ??= [

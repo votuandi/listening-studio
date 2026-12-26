@@ -2970,6 +2970,12 @@ abstract class AppLocalizations {
   /// Giải thích tag sai
   ///
   /// In vi, this message translates to:
+  /// **'Các khoảng nghỉ trong một câu cộng lại tối đa {max} giây'**
+  String tagProblemPauseTotal(int max);
+
+  /// Giải thích tag sai
+  ///
+  /// In vi, this message translates to:
   /// **'Khoảng nghỉ phải từ 0.1 đến {max} giây'**
   String tagProblemPauseRange(int max);
 

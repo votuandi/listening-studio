@@ -1,6 +1,7 @@
 import 'dart:isolate';
 
 import 'package:text_prep/text_prep.dart';
+import 'package:text_prep/text_prep.dart' as text_prep;
 
 import 'lesson_settings.dart';
 import 'reading_time.dart';
@@ -23,12 +24,9 @@ class Passage {
     _sizes[tags] = _measure(tags);
   }
 
-  /// Đo ngoài main isolate, cho bài dài hơn [maxInstantLength].
+  /// Đo ngoài main isolate, cho bài dài hơn `maxInstantLength`.
   static Future<Passage> measure(String text, TagOptions tags) =>
       Isolate.run(() => Passage(text, tags: tags));
-
-  /// Số ký tự tối đa để đo ngay khi gõ mà không làm chậm khung hình.
-  static const maxInstantLength = 2000;
 
   static List<String> _sentences(String paragraph) => [
     for (final sentence in splitSentences(paragraph))
@@ -51,7 +49,7 @@ class Passage {
   bool get isTooLong => wordCount > maxPassageWords;
 
   /// Có câu nào để đọc, không chỉ có `[pause N]` và dấu câu.
-  bool get isReadable => _sizes.values.first.any((size) => size.isReadable);
+  late final bool isReadable = text_prep.isReadable(text);
 
   /// Đo từng đoạn như lúc đã lưu, để màn soạn, bảng cài đặt và Thư viện cùng ra
   /// một số.
