@@ -12,13 +12,11 @@ import '../../data/providers.dart';
 import '../../domain/passage.dart';
 import '../../domain/project.dart';
 import '../../l10n/generated/app_localizations.dart';
-import '../../ui/app_button.dart';
-import '../../ui/app_pill.dart';
 import '../../ui/app_toast.dart';
 import '../../ui/confirm_dialog.dart';
 import '../import/import_messages.dart';
-import '../library/library_labels.dart';
 import 'autosave.dart';
+import 'editor_parts.dart';
 import 'sentence_preview_screen.dart';
 import 'text_history.dart';
 import 'title_field.dart';
@@ -49,7 +47,7 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
   late final _body = TextEditingController(text: widget.text);
   final _bodyFocus = FocusNode();
   late final _history = TextHistory(_body.value);
-  late final Autosave _autosave;
+  late final Autosave<String> _autosave;
   late final AppLifecycleListener _lifecycle;
   late String _text = widget.text;
   late Passage _passage = Passage(_text);
@@ -152,21 +150,9 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
     if (_leaving) return;
     _leaving = true;
     try {
-      while (!await _autosave.flush()) {
-        if (!mounted) return;
-        final l10n = AppLocalizations.of(context);
-        final retry = await showChoiceDialog(
-          context,
-          icon: Icons.warning_amber_outlined,
-          title: l10n.editorNotSaved,
-          message: l10n.editorLeaveMessage,
-          primary: (label: l10n.actionRetry, value: true),
-          secondary: (label: l10n.editorLeave, value: false),
-        );
-        if (retry == null) return;
-        if (!retry) break;
+      if (await saveBeforeLeaving(context, _autosave.flush) && mounted) {
+        Navigator.of(context).pop();
       }
-      if (mounted) Navigator.of(context).pop();
     } finally {
       _leaving = false;
     }
@@ -240,8 +226,15 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
             spacing: AppSpacing.sm,
             children: [
               TitleField(widget.project, isNew: widget.isNew),
-              _PassageInfo(_passage),
-              if (_passage.isTooLong) _Warning(_tooLongMessage(l10n)),
+              EditorStats(
+                countLabel: l10n.editorSentenceCount(
+                  _passage.paragraphs.length,
+                  _passage.sentenceCount,
+                ),
+                wordCount: _passage.wordCount,
+              ),
+              if (_passage.isTooLong)
+                EditorWarning(tooLongMessage(l10n, _passage.wordCount)),
             ],
           ),
         ),
@@ -305,12 +298,9 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
             children: [
               Expanded(
                 child: Text(
-                  switch (_autosave.status) {
-                    AutosaveStatus.saved when _importing => l10n.importReading,
-                    AutosaveStatus.saved => l10n.editorSaved,
-                    AutosaveStatus.pending => l10n.editorSaving,
-                    AutosaveStatus.failed => l10n.editorNotSaved,
-                  },
+                  _autosave.status == AutosaveStatus.saved && _importing
+                      ? l10n.importReading
+                      : autosaveLabel(l10n, _autosave.status),
                   style: theme.textTheme.bodySmall!.copyWith(
                     color: failed
                         ? theme.colorScheme.error
@@ -336,112 +326,11 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
               ),
             ],
           ),
-          _createButton(l10n),
+          CreateAudioButton(
+            isEmpty: _passage.isEmpty,
+            wordCount: _passage.wordCount,
+          ),
         ],
-      ),
-    );
-  }
-
-  Widget _createButton(AppLocalizations l10n) {
-    final blocked = _passage.isEmpty
-        ? l10n.editorCreateEmpty
-        : _passage.isTooLong
-        ? _tooLongMessage(l10n)
-        : null;
-    final button = AppButton(
-      label: l10n.editorCreateAudio,
-      icon: Icons.graphic_eq,
-      size: AppButtonSize.large,
-      onPressed: blocked == null
-          ? () => showAppToast(context, l10n.editorCreateUnavailable)
-          : null,
-    );
-    if (blocked == null) return button;
-    return Tooltip(
-      message: blocked,
-      triggerMode: TooltipTriggerMode.tap,
-      child: button,
-    );
-  }
-
-  String _tooLongMessage(AppLocalizations l10n) =>
-      l10n.editorTooLong(maxPassageWords, _passage.wordCount - maxPassageWords);
-}
-
-/// Số đoạn, câu, từ và thời lượng ước tính.
-class _PassageInfo extends StatelessWidget {
-  const _PassageInfo(this.passage);
-
-  final Passage passage;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final colors = AppColors.of(context);
-    return Wrap(
-      spacing: AppSpacing.xs,
-      runSpacing: AppSpacing.xxs,
-      children: [
-        AppPill(
-          label: l10n.editorSentenceCount(
-            passage.paragraphs.length,
-            passage.sentenceCount,
-          ),
-          background: scheme.primaryContainer,
-          foreground: scheme.onPrimaryContainer,
-        ),
-        AppPill(
-          label: l10n.editorWordCount(passage.wordCount),
-          background: passage.isTooLong
-              ? scheme.errorContainer
-              : scheme.primaryContainer,
-          foreground: passage.isTooLong
-              ? scheme.onErrorContainer
-              : scheme.onPrimaryContainer,
-        ),
-        AppPill(
-          label: l10n.editorDuration(minutesSeconds(passage.estimatedDuration)),
-          background: colors.audioReady,
-          foreground: colors.onAudioReady,
-        ),
-      ],
-    );
-  }
-}
-
-class _Warning extends StatelessWidget {
-  const _Warning(this.message);
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    return Semantics(
-      liveRegion: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: colors.warning,
-          borderRadius: BorderRadius.circular(AppRadius.button),
-          border: Border.all(color: colors.warningBorder, width: 2),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.sm),
-          child: Row(
-            spacing: AppSpacing.sm,
-            children: [
-              Icon(Icons.warning_amber_outlined, color: colors.onWarning),
-              Expanded(
-                child: Text(
-                  message,
-                  style: Theme.of(context).textTheme.bodySmall!
-                      .copyWith(color: colors.onWarning),
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

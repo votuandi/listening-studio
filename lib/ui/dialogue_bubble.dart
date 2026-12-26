@@ -12,7 +12,10 @@ class DialogueBubble extends StatelessWidget {
     required this.colorIndex,
     required this.number,
     required this.text,
+    required this.duration,
     this.alignRight = false,
+    this.selected = false,
+    this.onTap,
     super.key,
   });
 
@@ -22,58 +25,74 @@ class DialogueBubble extends StatelessWidget {
   /// Số thứ tự của lượt, từ 1.
   final int number;
   final String text;
+
+  /// Thời lượng ước tính, ví dụ "~0:04".
+  final String duration;
   final bool alignRight;
+
+  /// Đang được sửa.
+  final bool selected;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final detail = theme.textTheme.bodySmall!.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
     const corner = Radius.circular(AppRadius.card);
     const tail = Radius.circular(6);
     final avatar = CharacterAvatar(name: characterName, colorIndex: colorIndex);
+    final radius = BorderRadius.only(
+      topLeft: corner,
+      topRight: corner,
+      bottomLeft: alignRight ? corner : tail,
+      bottomRight: alignRight ? tail : corner,
+    );
+    final content = Padding(
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppSpacing.xxs,
+        children: [
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppSpacing.xs,
+            children: [
+              Text(
+                characterName,
+                style: theme.textTheme.labelMedium!.copyWith(
+                  color: CharacterColors.of(context).colors[colorIndex].text,
+                ),
+              ),
+              Text(l10n.dialogueTurnNumber(number), style: detail),
+              Text(duration, style: detail),
+            ],
+          ),
+          Text(text, style: theme.textTheme.bodyMedium),
+        ],
+      ),
+    );
     final bubble = DecoratedBox(
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
-        border: Border.all(color: AppColors.of(context).cardBorder),
-        borderRadius: BorderRadius.only(
-          topLeft: corner,
-          topRight: corner,
-          bottomLeft: alignRight ? corner : tail,
-          bottomRight: alignRight ? tail : corner,
-        ),
+        border: selected
+            ? Border.all(color: theme.colorScheme.primary, width: 2)
+            : Border.all(color: AppColors.of(context).cardBorder),
+        borderRadius: radius,
         boxShadow: AppElevation.of(context).card,
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.sm),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: AppSpacing.xxs,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: AppSpacing.xs,
-              children: [
-                Flexible(
-                  child: Text(
-                    characterName,
-                    style: theme.textTheme.labelMedium!.copyWith(
-                      color: CharacterColors.of(context)
-                          .colors[colorIndex]
-                          .text,
-                    ),
-                  ),
-                ),
-                Text(
-                  AppLocalizations.of(context).dialogueTurnNumber(number),
-                  style: theme.textTheme.bodySmall!.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
+      child: onTap == null
+          ? content
+          : Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                onTap: onTap,
+                borderRadius: radius,
+                child: content,
+              ),
             ),
-            Text(text, style: theme.textTheme.bodyMedium),
-          ],
-        ),
-      ),
     );
     return MergeSemantics(
       child: Row(

@@ -2036,6 +2036,275 @@ class FavoriteVoicesCompanion extends UpdateCompanion<FavoriteVoice> {
   }
 }
 
+class $TurnDraftsTable extends TurnDrafts
+    with TableInfo<$TurnDraftsTable, TurnDraftRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TurnDraftsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _projectIdMeta = const VerificationMeta(
+    'projectId',
+  );
+  @override
+  late final GeneratedColumn<int> projectId = GeneratedColumn<int>(
+    'project_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES projects (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _characterIdMeta = const VerificationMeta(
+    'characterId',
+  );
+  @override
+  late final GeneratedColumn<int> characterId = GeneratedColumn<int>(
+    'character_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES characters (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _contentMeta = const VerificationMeta(
+    'content',
+  );
+  @override
+  late final GeneratedColumn<String> content = GeneratedColumn<String>(
+    'text',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [projectId, characterId, content];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'turn_drafts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TurnDraftRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('project_id')) {
+      context.handle(
+        _projectIdMeta,
+        projectId.isAcceptableOrUnknown(data['project_id']!, _projectIdMeta),
+      );
+    }
+    if (data.containsKey('character_id')) {
+      context.handle(
+        _characterIdMeta,
+        characterId.isAcceptableOrUnknown(
+          data['character_id']!,
+          _characterIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('text')) {
+      context.handle(
+        _contentMeta,
+        content.isAcceptableOrUnknown(data['text']!, _contentMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_contentMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {projectId};
+  @override
+  TurnDraftRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TurnDraftRow(
+      projectId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}project_id'],
+      )!,
+      characterId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}character_id'],
+      ),
+      content: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}text'],
+      )!,
+    );
+  }
+
+  @override
+  $TurnDraftsTable createAlias(String alias) {
+    return $TurnDraftsTable(attachedDatabase, alias);
+  }
+}
+
+class TurnDraftRow extends DataClass implements Insertable<TurnDraftRow> {
+  final int projectId;
+
+  /// Người nói giáo viên tự chọn.
+  final int? characterId;
+  final String content;
+  const TurnDraftRow({
+    required this.projectId,
+    this.characterId,
+    required this.content,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['project_id'] = Variable<int>(projectId);
+    if (!nullToAbsent || characterId != null) {
+      map['character_id'] = Variable<int>(characterId);
+    }
+    map['text'] = Variable<String>(content);
+    return map;
+  }
+
+  TurnDraftsCompanion toCompanion(bool nullToAbsent) {
+    return TurnDraftsCompanion(
+      projectId: Value(projectId),
+      characterId: characterId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(characterId),
+      content: Value(content),
+    );
+  }
+
+  factory TurnDraftRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TurnDraftRow(
+      projectId: serializer.fromJson<int>(json['projectId']),
+      characterId: serializer.fromJson<int?>(json['characterId']),
+      content: serializer.fromJson<String>(json['content']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'projectId': serializer.toJson<int>(projectId),
+      'characterId': serializer.toJson<int?>(characterId),
+      'content': serializer.toJson<String>(content),
+    };
+  }
+
+  TurnDraftRow copyWith({
+    int? projectId,
+    Value<int?> characterId = const Value.absent(),
+    String? content,
+  }) => TurnDraftRow(
+    projectId: projectId ?? this.projectId,
+    characterId: characterId.present ? characterId.value : this.characterId,
+    content: content ?? this.content,
+  );
+  TurnDraftRow copyWithCompanion(TurnDraftsCompanion data) {
+    return TurnDraftRow(
+      projectId: data.projectId.present ? data.projectId.value : this.projectId,
+      characterId: data.characterId.present
+          ? data.characterId.value
+          : this.characterId,
+      content: data.content.present ? data.content.value : this.content,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TurnDraftRow(')
+          ..write('projectId: $projectId, ')
+          ..write('characterId: $characterId, ')
+          ..write('content: $content')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(projectId, characterId, content);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TurnDraftRow &&
+          other.projectId == this.projectId &&
+          other.characterId == this.characterId &&
+          other.content == this.content);
+}
+
+class TurnDraftsCompanion extends UpdateCompanion<TurnDraftRow> {
+  final Value<int> projectId;
+  final Value<int?> characterId;
+  final Value<String> content;
+  const TurnDraftsCompanion({
+    this.projectId = const Value.absent(),
+    this.characterId = const Value.absent(),
+    this.content = const Value.absent(),
+  });
+  TurnDraftsCompanion.insert({
+    this.projectId = const Value.absent(),
+    this.characterId = const Value.absent(),
+    required String content,
+  }) : content = Value(content);
+  static Insertable<TurnDraftRow> custom({
+    Expression<int>? projectId,
+    Expression<int>? characterId,
+    Expression<String>? content,
+  }) {
+    return RawValuesInsertable({
+      if (projectId != null) 'project_id': projectId,
+      if (characterId != null) 'character_id': characterId,
+      if (content != null) 'text': content,
+    });
+  }
+
+  TurnDraftsCompanion copyWith({
+    Value<int>? projectId,
+    Value<int?>? characterId,
+    Value<String>? content,
+  }) {
+    return TurnDraftsCompanion(
+      projectId: projectId ?? this.projectId,
+      characterId: characterId ?? this.characterId,
+      content: content ?? this.content,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (projectId.present) {
+      map['project_id'] = Variable<int>(projectId.value);
+    }
+    if (characterId.present) {
+      map['character_id'] = Variable<int>(characterId.value);
+    }
+    if (content.present) {
+      map['text'] = Variable<String>(content.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TurnDraftsCompanion(')
+          ..write('projectId: $projectId, ')
+          ..write('characterId: $characterId, ')
+          ..write('content: $content')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2046,6 +2315,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ExportsTable exports = $ExportsTable(this);
   late final $PronunciationsTable pronunciations = $PronunciationsTable(this);
   late final $FavoriteVoicesTable favoriteVoices = $FavoriteVoicesTable(this);
+  late final $TurnDraftsTable turnDrafts = $TurnDraftsTable(this);
   late final Index charactersByProject = Index(
     'characters_by_project',
     'CREATE INDEX characters_by_project ON characters (project_id, "order")',
@@ -2074,6 +2344,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     exports,
     pronunciations,
     favoriteVoices,
+    turnDrafts,
     charactersByProject,
     segmentsByProject,
     segmentsByCharacter,
@@ -2101,6 +2372,20 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('exports', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'projects',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('turn_drafts', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'characters',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('turn_drafts', kind: UpdateKind.update)],
     ),
   ]);
 }
@@ -2178,6 +2463,24 @@ final class $$ProjectsTableReferences
     ).filter((f) => f.projectId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_exportsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$TurnDraftsTable, List<TurnDraftRow>>
+  _turnDraftsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.turnDrafts,
+    aliasName: 'projects__id__turn_drafts__project_id',
+  );
+
+  $$TurnDraftsTableProcessedTableManager get turnDraftsRefs {
+    final manager = $$TurnDraftsTableTableManager(
+      $_db,
+      $_db.turnDrafts,
+    ).filter((f) => f.projectId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_turnDraftsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -2296,6 +2599,31 @@ class $$ProjectsTableFilterComposer
           }) => $$ExportsTableFilterComposer(
             $db: $db,
             $table: $db.exports,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> turnDraftsRefs(
+    Expression<bool> Function($$TurnDraftsTableFilterComposer f) f,
+  ) {
+    final $$TurnDraftsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.turnDrafts,
+      getReferencedColumn: (t) => t.projectId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TurnDraftsTableFilterComposer(
+            $db: $db,
+            $table: $db.turnDrafts,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -2457,6 +2785,31 @@ class $$ProjectsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> turnDraftsRefs<T extends Object>(
+    Expression<T> Function($$TurnDraftsTableAnnotationComposer a) f,
+  ) {
+    final $$TurnDraftsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.turnDrafts,
+      getReferencedColumn: (t) => t.projectId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TurnDraftsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.turnDrafts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ProjectsTableTableManager
@@ -2476,6 +2829,7 @@ class $$ProjectsTableTableManager
             bool charactersRefs,
             bool segmentsRefs,
             bool exportsRefs,
+            bool turnDraftsRefs,
           })
         > {
   $$ProjectsTableTableManager(_$AppDatabase db, $ProjectsTable table)
@@ -2538,6 +2892,7 @@ class $$ProjectsTableTableManager
                 charactersRefs = false,
                 segmentsRefs = false,
                 exportsRefs = false,
+                turnDraftsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -2545,6 +2900,7 @@ class $$ProjectsTableTableManager
                     if (charactersRefs) db.characters,
                     if (segmentsRefs) db.segments,
                     if (exportsRefs) db.exports,
+                    if (turnDraftsRefs) db.turnDrafts,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -2609,6 +2965,26 @@ class $$ProjectsTableTableManager
                           referencedColumn: 'project_id',
                           typedResults: items,
                         ),
+                      if (turnDraftsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Project,
+                          $ProjectsTable,
+                          TurnDraftRow,
+                          $TurnDraftsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ProjectsTableReferences
+                              ._turnDraftsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ProjectsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).turnDraftsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'project_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -2633,6 +3009,7 @@ typedef $$ProjectsTableProcessedTableManager =
         bool charactersRefs,
         bool segmentsRefs,
         bool exportsRefs,
+        bool turnDraftsRefs,
       })
     >;
 typedef $$CharactersTableCreateCompanionBuilder = CharactersCompanion Function({
@@ -2687,6 +3064,24 @@ final class $$CharactersTableReferences
     ).filter((f) => f.characterId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_segmentsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$TurnDraftsTable, List<TurnDraftRow>>
+  _turnDraftsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.turnDrafts,
+    aliasName: 'characters__id__turn_drafts__character_id',
+  );
+
+  $$TurnDraftsTableProcessedTableManager get turnDraftsRefs {
+    final manager = $$TurnDraftsTableTableManager(
+      $_db,
+      $_db.turnDrafts,
+    ).filter((f) => f.characterId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_turnDraftsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -2766,6 +3161,31 @@ class $$CharactersTableFilterComposer
           }) => $$SegmentsTableFilterComposer(
             $db: $db,
             $table: $db.segments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> turnDraftsRefs(
+    Expression<bool> Function($$TurnDraftsTableFilterComposer f) f,
+  ) {
+    final $$TurnDraftsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.turnDrafts,
+      getReferencedColumn: (t) => t.characterId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TurnDraftsTableFilterComposer(
+            $db: $db,
+            $table: $db.turnDrafts,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -2907,6 +3327,31 @@ class $$CharactersTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> turnDraftsRefs<T extends Object>(
+    Expression<T> Function($$TurnDraftsTableAnnotationComposer a) f,
+  ) {
+    final $$TurnDraftsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.turnDrafts,
+      getReferencedColumn: (t) => t.characterId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TurnDraftsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.turnDrafts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$CharactersTableTableManager
@@ -2922,7 +3367,11 @@ class $$CharactersTableTableManager
           $$CharactersTableUpdateCompanionBuilder,
           (Character, $$CharactersTableReferences),
           Character,
-          PrefetchHooks Function({bool projectId, bool segmentsRefs})
+          PrefetchHooks Function({
+            bool projectId,
+            bool segmentsRefs,
+            bool turnDraftsRefs,
+          })
         > {
   $$CharactersTableTableManager(_$AppDatabase db, $CharactersTable table)
     : super(
@@ -2975,66 +3424,94 @@ class $$CharactersTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({projectId = false, segmentsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (segmentsRefs) db.segments],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (projectId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.projectId,
-                        referencedTable: $$CharactersTableReferences
-                            ._projectIdTable(db),
-                        referencedColumn: $$CharactersTableReferences
-                            ._projectIdTable(db)
-                            .id,
-                      ) as T;
-                    }
+          prefetchHooksCallback:
+              ({
+                projectId = false,
+                segmentsRefs = false,
+                turnDraftsRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (segmentsRefs) db.segments,
+                    if (turnDraftsRefs) db.turnDrafts,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (projectId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.projectId,
+                            referencedTable: $$CharactersTableReferences
+                                ._projectIdTable(db),
+                            referencedColumn: $$CharactersTableReferences
+                                ._projectIdTable(db)
+                                .id,
+                          ) as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (segmentsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Character,
+                          $CharactersTable,
+                          Segment,
+                          $SegmentsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CharactersTableReferences
+                              ._segmentsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CharactersTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).segmentsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'character_id',
+                          typedResults: items,
+                        ),
+                      if (turnDraftsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Character,
+                          $CharactersTable,
+                          TurnDraftRow,
+                          $TurnDraftsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CharactersTableReferences
+                              ._turnDraftsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CharactersTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).turnDraftsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'character_id',
+                          typedResults: items,
+                        ),
+                    ];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (segmentsRefs)
-                    await $_getPrefetchedDataByColumns<
-                      Character,
-                      $CharactersTable,
-                      Segment,
-                      $SegmentsTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$CharactersTableReferences
-                          ._segmentsRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$CharactersTableReferences(
-                            db,
-                            table,
-                            p0,
-                          ).segmentsRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'character_id',
-                      typedResults: items,
-                    ),
-                ];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -3051,7 +3528,11 @@ typedef $$CharactersTableProcessedTableManager =
       $$CharactersTableUpdateCompanionBuilder,
       (Character, $$CharactersTableReferences),
       Character,
-      PrefetchHooks Function({bool projectId, bool segmentsRefs})
+      PrefetchHooks Function({
+        bool projectId,
+        bool segmentsRefs,
+        bool turnDraftsRefs,
+      })
     >;
 typedef $$SegmentsTableCreateCompanionBuilder = SegmentsCompanion Function({
   Value<int> id,
@@ -4281,6 +4762,359 @@ typedef $$FavoriteVoicesTableProcessedTableManager =
       FavoriteVoice,
       PrefetchHooks Function()
     >;
+typedef $$TurnDraftsTableCreateCompanionBuilder = TurnDraftsCompanion Function({
+  Value<int> projectId,
+  Value<int?> characterId,
+  required String content,
+});
+typedef $$TurnDraftsTableUpdateCompanionBuilder = TurnDraftsCompanion Function({
+  Value<int> projectId,
+  Value<int?> characterId,
+  Value<String> content,
+});
+
+final class $$TurnDraftsTableReferences
+    extends BaseReferences<_$AppDatabase, $TurnDraftsTable, TurnDraftRow> {
+  $$TurnDraftsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ProjectsTable _projectIdTable(_$AppDatabase db) =>
+      db.projects.createAlias('turn_drafts__project_id__projects__id');
+
+  $$ProjectsTableProcessedTableManager get projectId {
+    final $_column = $_itemColumn<int>('project_id')!;
+
+    final manager = $$ProjectsTableTableManager(
+      $_db,
+      $_db.projects,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_projectIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $CharactersTable _characterIdTable(_$AppDatabase db) =>
+      db.characters.createAlias('turn_drafts__character_id__characters__id');
+
+  $$CharactersTableProcessedTableManager? get characterId {
+    final $_column = $_itemColumn<int>('character_id');
+    if ($_column == null) return null;
+    final manager = $$CharactersTableTableManager(
+      $_db,
+      $_db.characters,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_characterIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$TurnDraftsTableFilterComposer
+    extends Composer<_$AppDatabase, $TurnDraftsTable> {
+  $$TurnDraftsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ProjectsTableFilterComposer get projectId {
+    final $$ProjectsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.projectId,
+      referencedTable: $db.projects,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectsTableFilterComposer(
+            $db: $db,
+            $table: $db.projects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CharactersTableFilterComposer get characterId {
+    final $$CharactersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.characterId,
+      referencedTable: $db.characters,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CharactersTableFilterComposer(
+            $db: $db,
+            $table: $db.characters,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TurnDraftsTableOrderingComposer
+    extends Composer<_$AppDatabase, $TurnDraftsTable> {
+  $$TurnDraftsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ProjectsTableOrderingComposer get projectId {
+    final $$ProjectsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.projectId,
+      referencedTable: $db.projects,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectsTableOrderingComposer(
+            $db: $db,
+            $table: $db.projects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CharactersTableOrderingComposer get characterId {
+    final $$CharactersTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.characterId,
+      referencedTable: $db.characters,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CharactersTableOrderingComposer(
+            $db: $db,
+            $table: $db.characters,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TurnDraftsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TurnDraftsTable> {
+  $$TurnDraftsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get content =>
+      $composableBuilder(column: $table.content, builder: (column) => column);
+
+  $$ProjectsTableAnnotationComposer get projectId {
+    final $$ProjectsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.projectId,
+      referencedTable: $db.projects,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.projects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CharactersTableAnnotationComposer get characterId {
+    final $$CharactersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.characterId,
+      referencedTable: $db.characters,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CharactersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.characters,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TurnDraftsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TurnDraftsTable,
+          TurnDraftRow,
+          $$TurnDraftsTableFilterComposer,
+          $$TurnDraftsTableOrderingComposer,
+          $$TurnDraftsTableAnnotationComposer,
+          $$TurnDraftsTableCreateCompanionBuilder,
+          $$TurnDraftsTableUpdateCompanionBuilder,
+          (TurnDraftRow, $$TurnDraftsTableReferences),
+          TurnDraftRow,
+          PrefetchHooks Function({bool projectId, bool characterId})
+        > {
+  $$TurnDraftsTableTableManager(_$AppDatabase db, $TurnDraftsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TurnDraftsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TurnDraftsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TurnDraftsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> projectId = const Value.absent(),
+                Value<int?> characterId = const Value.absent(),
+                Value<String> content = const Value.absent(),
+              }) => TurnDraftsCompanion(
+                projectId: projectId,
+                characterId: characterId,
+                content: content,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> projectId = const Value.absent(),
+                Value<int?> characterId = const Value.absent(),
+                required String content,
+              }) => TurnDraftsCompanion.insert(
+                projectId: projectId,
+                characterId: characterId,
+                content: content,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TurnDraftsTable, TurnDraftRow>(table),
+                  $$TurnDraftsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({projectId = false, characterId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (projectId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.projectId,
+                        referencedTable: $$TurnDraftsTableReferences
+                            ._projectIdTable(db),
+                        referencedColumn: $$TurnDraftsTableReferences
+                            ._projectIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (characterId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.characterId,
+                        referencedTable: $$TurnDraftsTableReferences
+                            ._characterIdTable(db),
+                        referencedColumn: $$TurnDraftsTableReferences
+                            ._characterIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$TurnDraftsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TurnDraftsTable,
+      TurnDraftRow,
+      $$TurnDraftsTableFilterComposer,
+      $$TurnDraftsTableOrderingComposer,
+      $$TurnDraftsTableAnnotationComposer,
+      $$TurnDraftsTableCreateCompanionBuilder,
+      $$TurnDraftsTableUpdateCompanionBuilder,
+      (TurnDraftRow, $$TurnDraftsTableReferences),
+      TurnDraftRow,
+      PrefetchHooks Function({bool projectId, bool characterId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4299,4 +5133,6 @@ class $AppDatabaseManager {
       $$PronunciationsTableTableManager(_db, _db.pronunciations);
   $$FavoriteVoicesTableTableManager get favoriteVoices =>
       $$FavoriteVoicesTableTableManager(_db, _db.favoriteVoices);
+  $$TurnDraftsTableTableManager get turnDrafts =>
+      $$TurnDraftsTableTableManager(_db, _db.turnDrafts);
 }

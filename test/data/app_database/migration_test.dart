@@ -4,12 +4,14 @@ import 'package:drift_dev/api/migrations_native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:listening_studio/data/database.dart';
 import 'package:listening_studio/data/repositories/favorite_voice_repository.dart';
+import 'package:listening_studio/data/repositories/segment_repository.dart';
 
 import 'generated/schema.dart';
 import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
 import 'generated/schema_v3.dart' as v3;
 import 'generated/schema_v4.dart' as v4;
+import 'generated/schema_v5.dart' as v5;
 
 void main() {
   final verifier = SchemaVerifier(GeneratedHelper());
@@ -142,6 +144,37 @@ void main() {
     });
     final broken = await newDb.customSelect('PRAGMA foreign_key_check').get();
     expect(broken, isEmpty);
+  });
+
+  test('nâng v4 lên v5 giữ nguyên dữ liệu, lưu được lượt gõ dở', () async {
+    final schema = await verifier.schemaAt(4);
+    final oldDb = v4.DatabaseAtV4(schema.newConnection());
+    for (final statement in const [
+      "INSERT INTO projects VALUES (1, 'Hotel', 'dialogue', 'uk', '{}', 1, 1)",
+      "INSERT INTO characters VALUES (2, 1, 'Guest', NULL, 0, 0)",
+      "INSERT INTO segments VALUES (3, 1, 2, 'Hello.', 0, 0)",
+    ]) {
+      await oldDb.customStatement(statement);
+    }
+    final before = await _dump(oldDb);
+    await oldDb.close();
+
+    final db = AppDatabase(schema.newConnection());
+    await verifier.migrateAndValidate(db, 5);
+    await SegmentRepository(
+      db,
+      clock: () => DateTime.utc(1970, 1, 1, 0, 0, 1),
+    ).saveDraft(1, (speakerId: 2, text: 'Bye'));
+    await db.close();
+
+    final newDb = v5.DatabaseAtV5(schema.newConnection());
+    addTearDown(newDb.close);
+    expect(await _dump(newDb), {
+      ...before,
+      'turn_drafts': [
+        {'project_id': 1, 'character_id': 2, 'text': 'Bye'},
+      ],
+    });
   });
 }
 

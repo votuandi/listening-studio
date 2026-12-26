@@ -4,10 +4,10 @@ import 'package:flutter/foundation.dart';
 
 enum AutosaveStatus { saved, pending, failed }
 
-/// Lưu văn bản một giây sau lần gõ đầu tiên chưa được lưu. Gõ liên tục cũng
+/// Lưu nội dung một giây sau lần gõ đầu tiên chưa được lưu. Gõ liên tục cũng
 /// không dời hẹn, nên app bị dừng đột ngột chỉ mất chữ của giây cuối.
-class Autosave extends ChangeNotifier {
-  Autosave({required String saved, required this._save})
+class Autosave<T> extends ChangeNotifier {
+  Autosave({required T saved, required this._save})
     : _saved = saved,
       _current = saved;
 
@@ -15,10 +15,10 @@ class Autosave extends ChangeNotifier {
   static const retryDelay = Duration(seconds: 5);
 
   /// Trả về false hoặc ném lỗi khi không ghi được.
-  final Future<bool> Function(String text) _save;
+  final Future<bool> Function(T value) _save;
 
-  String _saved;
-  String _current;
+  T _saved;
+  T _current;
   Timer? _timer;
   Timer? _retry;
   Future<bool>? _running;
@@ -27,8 +27,8 @@ class Autosave extends ChangeNotifier {
   AutosaveStatus _status = AutosaveStatus.saved;
   AutosaveStatus get status => _status;
 
-  void change(String text) {
-    _current = text;
+  void change(T value) {
+    _current = value;
     if (_running == null && _current == _saved) {
       _cancelTimers();
       _setStatus(AutosaveStatus.saved);
@@ -47,10 +47,10 @@ class Autosave extends ChangeNotifier {
   /// Ghi lần lượt, chữ gõ thêm trong lúc ghi được ghi tiếp ngay sau đó.
   Future<bool> _saveAll() async {
     while (_current != _saved) {
-      final text = _current;
+      final value = _current;
       var saved = false;
       try {
-        saved = await _save(text);
+        saved = await _save(value);
       } on Object {
         // Lỗi nào cũng là chưa lưu, báo qua [status].
       }
@@ -59,7 +59,7 @@ class Autosave extends ChangeNotifier {
         if (!_disposed) _retry = Timer(retryDelay, flush);
         return false;
       }
-      _saved = text;
+      _saved = value;
     }
     _cancelTimers();
     _setStatus(AutosaveStatus.saved);

@@ -66,7 +66,7 @@ void main() {
       await waitFor(tester, chip('D'));
       expect(find.byTooltip('Thêm nhân vật'), findsNothing);
 
-      // Chưa có thanh soạn (US-18) nên ghi lượt thoại qua repository.
+      // Thanh soạn có test riêng, ở đây ghi thẳng qua repository cho nhanh.
       final container = ProviderScope.containerOf(
         tester.element(find.byType(App)),
       );

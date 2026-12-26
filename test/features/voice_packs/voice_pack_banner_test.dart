@@ -41,7 +41,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.textContaining('Bạn có thể soạn đoạn văn ngay'),
+      find.textContaining('Bạn có thể soạn đoạn văn hoặc hội thoại ngay'),
       findsOneWidget,
     );
     expect(

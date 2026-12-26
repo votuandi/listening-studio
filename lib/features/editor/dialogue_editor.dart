@@ -1,139 +1,679 @@
+import 'dart:async';
+
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/app_dimensions.dart';
 import '../../app/theme/app_theme_extensions.dart';
+import '../../data/providers.dart';
+import '../../data/repositories/segment_repository.dart';
 import '../../domain/character.dart';
+import '../../domain/dialogue.dart';
+import '../../domain/passage.dart';
 import '../../domain/project.dart';
+import '../../domain/project_summary.dart';
 import '../../domain/segment.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_button.dart';
+import '../../ui/app_toast.dart';
 import '../../ui/dialogue_bubble.dart';
 import '../../ui/empty_state.dart';
+import '../library/library_labels.dart';
+import 'autosave.dart';
 import 'character_strip.dart';
+import 'dialogue_composer.dart';
 import 'dialogue_controller.dart';
+import 'editor_parts.dart';
 import 'title_field.dart';
 
-/// Màn soạn hội thoại: tiêu đề, dải nhân vật và các lượt thoại. Lượt thoại mới
-/// chỉ đọc; US-18 thêm thanh soạn, sửa, kéo thả và vuốt xoá.
-class DialogueEditor extends ConsumerWidget {
-  const DialogueEditor(this.project, {this.isNew = false, super.key});
+const _undoDuration = Duration(seconds: 5);
+
+/// Màn soạn hội thoại: tiêu đề, dải nhân vật, số liệu, các lượt thoại và thanh
+/// soạn ở đáy. Thêm, xoá, đổi chỗ, đổi người nói được ghi ngay; chữ đang gõ thì
+/// tự lưu như màn soạn đoạn văn.
+class DialogueEditor extends ConsumerStatefulWidget {
+  const DialogueEditor(
+    this.project, {
+    this.draft = emptyTurnDraft,
+    this.isNew = false,
+    super.key,
+  });
 
   final Project project;
+
+  /// Lượt gõ dở từ lần mở trước.
+  final TurnDraft draft;
   final bool isNew;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DialogueEditor> createState() => _DialogueEditorState();
+}
+
+class _DialogueEditorState extends ConsumerState<DialogueEditor> {
+  late final SegmentRepository _segments;
+  late final Autosave<TurnDraft> _draftSave;
+  late final AppLifecycleListener _lifecycle;
+  late final _line = TextEditingController(text: widget.draft.text);
+  final _lineFocus = FocusNode();
+  final _scroll = ScrollController();
+  double _viewport = 0;
+
+  /// Các lượt đang hiện, đi trước DB trong lúc [_writes] còn việc chưa ghi
+  /// xong. Null khi chưa đọc xong.
+  List<Segment>? _turns;
+  int _wordCount = 0;
+  int _writes = 0;
+
+  /// Đổi mỗi lần ghi hỏng, để lượt vừa bị vuốt đi hiện lại được.
+  int _failures = 0;
+
+  /// Người nói giáo viên tự chọn cho lượt kế tiếp.
+  late int? _speakerId = widget.draft.speakerId;
+
+  /// Người nói của lượt vừa thêm mà [_turns] chưa có.
+  int? _addedSpeakerId;
+  Future<void>? _adding;
+
+  _TurnEdit? _edit;
+  final _editKey = GlobalKey();
+  bool _leaving = false;
+
+  int get _projectId => widget.project.id;
+
+  @override
+  void initState() {
+    super.initState();
+    _segments = ref.read(segmentRepositoryProvider);
+    _draftSave = Autosave(
+      saved: widget.draft,
+      save: (draft) => _segments.saveDraft(_projectId, draft),
+    )..addListener(_onAutosave);
+    _line.addListener(_onDraftChanged);
+    // Hệ điều hành có thể dừng app bất cứ lúc nào sau khi rời màn hình.
+    _lifecycle = AppLifecycleListener(
+      onStateChange: (state) {
+        if (state != AppLifecycleState.resumed) unawaited(_flush());
+      },
+    );
+    ref.listenManual(projectTurnsProvider(_projectId), (_, turns) {
+      if (turns.value case final turns? when _writes == 0) _show(turns);
+    }, fireImmediately: true);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    _edit?.dispose();
+    _draftSave.dispose();
+    _line.dispose();
+    _lineFocus.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _onAutosave() => setState(() {});
+
+  void _onDraftChanged() =>
+      _draftSave.change((speakerId: _speakerId, text: _line.text));
+
+  AutosaveStatus get _status {
+    final all = {_draftSave.status, ?_edit?.save.status};
+    return [
+      AutosaveStatus.failed,
+      AutosaveStatus.pending,
+    ].firstWhere(all.contains, orElse: () => AutosaveStatus.saved);
+  }
+
+  /// Lưu mọi chữ đang gõ. Lượt đang thêm mà hỏng thì chữ quay lại ô nhập, nên
+  /// chờ nó xong trước.
+  Future<bool> _flush() async {
+    await _adding;
+    final saved = await Future.wait([_draftSave.flush(), ?_edit?.save.flush()]);
+    return !saved.contains(false);
+  }
+
+  Future<void> _leave() async {
+    if (_leaving) return;
+    _leaving = true;
+    try {
+      if (await saveBeforeLeaving(context, _flush) && mounted) {
+        Navigator.of(context).pop();
+      }
+    } finally {
+      _leaving = false;
+    }
+  }
+
+  void _show(List<Segment> turns) => setState(() {
+    _turns = [...turns];
+    _wordCount = turns.fold(0, (sum, turn) => sum + countWords(turn.content));
+    // Lượt đang sửa mất theo nhân vật vừa xoá.
+    if (_edit case final edit? when !turns.any((t) => t.id == edit.turnId)) {
+      _closeEdit();
+    }
+  });
+
+  /// Ghi một thay đổi đã hiện trên màn. Hỏng thì báo và trả màn về đúng những
+  /// gì đang có trong máy. Vẫn chạy được sau khi rời màn.
+  Future<bool> _write(Future<void> Function() change) async {
+    _writes++;
+    var written = false;
+    List<Segment>? turns;
+    try {
+      await change();
+      written = true;
+    } on Exception {
+      _failures++;
+      if (mounted) {
+        showAppToast(context, AppLocalizations.of(context).dialogueNotSaved);
+      }
+    }
+    try {
+      turns = await _segments.getByProject(_projectId);
+    } on Exception {
+      // Danh sách tự cập nhật ở lần phát kế tiếp của stream.
+    }
+    _writes--;
+    if (mounted && _writes == 0) {
+      _addedSpeakerId = null;
+      if (turns != null) _show(turns);
+    }
+    return written;
+  }
+
+  Character _draftSpeaker(List<Character> cast) =>
+      cast.where((c) => c.id == _speakerId).firstOrNull ??
+      nextSpeaker(cast, _addedSpeakerId ?? _turns?.lastOrNull?.characterId);
+
+  Future<void> _add(Character speaker) async {
+    final text = _line.text.trim();
+    setState(() {
+      _speakerId = null;
+      _addedSpeakerId = speaker.id;
+    });
+    _line.clear();
+    _lineFocus.requestFocus();
+    final added = await _write(
+      () => _segments.addTurn(
+        projectId: _projectId,
+        speakerId: speaker.id,
+        content: text,
+      ),
+    );
+    if (!mounted) return;
+    if (added) {
+      unawaited(_draftSave.flush());
+      return _scrollToEnd();
+    }
+    final typed = _line.text;
+    setState(() => _speakerId = speaker.id);
+    final restored = typed.isEmpty ? text : '$text\n$typed';
+    _line.value = TextEditingValue(
+      text: restored,
+      selection: TextSelection.collapsed(offset: restored.length),
+    );
+  }
+
+  void _move(int from, int to) {
+    final turn = _turns![from];
+    setState(() => _turns!.insert(to, _turns!.removeAt(from)));
+    unawaited(_write(() => _segments.move(turn.id, to)));
+  }
+
+  void _delete(Segment turn) {
     final l10n = AppLocalizations.of(context);
-    final characters = ref.watch(projectCharactersProvider(project.id));
-    final turns = ref.watch(projectTurnsProvider(project.id));
-    return DecoratedBox(
-      decoration: BoxDecoration(gradient: AppBackgrounds.of(context).purple),
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          title: Text(l10n.editorDialogueTitle),
-        ),
-        body: SafeArea(
-          top: false,
-          child: CustomScrollView(
-            slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.screen,
-                  AppSpacing.xxs,
-                  AppSpacing.screen,
-                  AppSpacing.sm,
-                ),
-                sliver: SliverToBoxAdapter(
-                  child: TitleField(project, isNew: isNew, autofocus: isNew),
-                ),
-              ),
-              if (characters.hasError || turns.hasError)
-                SliverToBoxAdapter(
-                  child: EmptyState(
-                    icon: Icons.error_outline,
-                    title: l10n.editorErrorTitle,
-                    message: l10n.libraryErrorMessage,
-                    action: AppButton(
-                      label: l10n.actionRetry,
-                      onPressed: () {
-                        ref
-                          ..invalidate(projectCharactersProvider(project.id))
-                          ..invalidate(projectTurnsProvider(project.id));
-                      },
-                    ),
-                  ),
-                )
-              else if ((characters.value, turns.value) case (
-                final characters?,
-                final turns?,
-              )) ...[
-                SliverToBoxAdapter(
-                  child: CharacterStrip(
-                    projectId: project.id,
-                    characters: characters,
-                  ),
-                ),
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.screen,
-                    AppSpacing.md,
-                    AppSpacing.screen,
-                    AppSpacing.xxl,
-                  ),
-                  sliver: turns.isEmpty
-                      ? const SliverToBoxAdapter(child: _NoTurns())
-                      : _Turns(characters: characters, turns: turns),
-                ),
-              ],
-            ],
-          ),
-        ),
+    final index = _turns!.indexWhere((t) => t.id == turn.id);
+    if (index < 0) return;
+    // Hoàn tác trả lại cả chữ vừa sửa mà chưa kịp lưu.
+    final edit = _edit?.turnId == turn.id ? _edit : null;
+    final removed = turn.copyWith(content: edit?.content);
+    _show([..._turns!]..removeAt(index));
+    final deleted = _write(() => _segments.delete(turn.id));
+    showAppToast(
+      context,
+      l10n.dialogueDeleted,
+      duration: _undoDuration,
+      action: (
+        label: l10n.editorUndo,
+        onPressed: () async {
+          if (await deleted) {
+            await _write(() => _segments.restore(removed, index));
+          }
+        },
       ),
     );
   }
-}
 
-class _NoTurns extends StatelessWidget {
-  const _NoTurns();
+  Future<void> _startEdit(int turnId) async {
+    if (_edit?.turnId == turnId) return _edit!.focus.requestFocus();
+    while (_edit != null) {
+      if (!await _finishEdit()) return;
+    }
+    final turn = _turns?.where((t) => t.id == turnId).firstOrNull;
+    if (!mounted || turn == null) return;
+    setState(
+      () => _edit = _TurnEdit(
+        turn,
+        (content) => _segments.setContent(turnId, content),
+      )..save.addListener(_onAutosave),
+    );
+  }
+
+  /// Lưu xong mới đóng phần sửa. Trả về false khi chưa lưu được.
+  Future<bool> _finishEdit() async {
+    final edit = _edit;
+    if (edit == null) return true;
+    final saved = await edit.save.flush();
+    if (!mounted) return false;
+    if (saved && _edit == edit) {
+      _closeEdit();
+      // Không chờ stream, để vuốt xoá ngay vẫn hoàn tác được chữ vừa sửa.
+      _show([
+        for (final turn in _turns!)
+          turn.id == edit.turnId ? turn.copyWith(content: edit.content) : turn,
+      ]);
+    }
+    return saved;
+  }
+
+  void _closeEdit() {
+    final edit = _edit!;
+    _edit = null;
+    // Ô nhập còn trên màn tới hết khung hình này.
+    WidgetsBinding.instance.addPostFrameCallback((_) => edit.dispose());
+  }
+
+  void _setSpeaker(int turnId, Character speaker) {
+    setState(() {
+      _turns = [
+        for (final turn in _turns!)
+          turn.id == turnId
+              ? turn.copyWith(characterId: () => speaker.id)
+              : turn,
+      ];
+    });
+    unawaited(_write(() => _segments.setSpeaker(turnId, speaker.id)));
+  }
+
+  /// Chiều dài danh sách là ước lượng cho đến khi vẽ tới cuối, nên cuộn lại vài
+  /// khung hình.
+  void _scrollToEnd([int tries = 5]) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_scroll.hasClients || tries == 0) return;
+        if (_scroll.position.extentAfter <= 0) return;
+        _scroll.jumpTo(_scroll.position.maxScrollExtent);
+        _scrollToEnd(tries - 1);
+      });
+
+  /// Bàn phím mở làm danh sách ngắn lại: giữ lượt đang sửa, hoặc lượt cuối nếu
+  /// đang ở cuối, không bị che.
+  bool _onMetrics(ScrollMetricsNotification notification) {
+    final metrics = notification.metrics;
+    if (metrics.axis != Axis.vertical) return false;
+    final lost = _viewport - metrics.viewportDimension;
+    _viewport = metrics.viewportDimension;
+    if (lost <= 0) return false;
+    if (_edit != null) {
+      if (_editKey.currentContext case final turn?) {
+        unawaited(
+          Scrollable.ensureVisible(
+            turn,
+            alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+          ),
+        );
+      }
+    } else if (_lineFocus.hasFocus && metrics.extentAfter <= lost + 1) {
+      _scrollToEnd();
+    }
+    return false;
+  }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    return Text(
-      AppLocalizations.of(context).editorContentUnavailable,
-      style: theme.textTheme.bodyMedium!.copyWith(
-        color: theme.colorScheme.onSurfaceVariant,
+    final characters = ref.watch(projectCharactersProvider(_projectId));
+    final hasError =
+        characters.hasError ||
+        ref.watch(projectTurnsProvider(_projectId)).hasError;
+    final failed = _status == AutosaveStatus.failed;
+    final (cast, turns) = (characters.value, _turns);
+    final ready = !hasError && cast != null && cast.isNotEmpty && turns != null;
+    return PopScope(
+      canPop: _status == AutosaveStatus.saved,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_leave());
+      },
+      child: DecoratedBox(
+        decoration: BoxDecoration(gradient: AppBackgrounds.of(context).purple),
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            toolbarHeight: AppSize.editorToolbar,
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.editorDialogueTitle),
+                Text(
+                  autosaveLabel(l10n, _status),
+                  style: theme.textTheme.bodySmall!.copyWith(
+                    color: failed
+                        ? theme.colorScheme.error
+                        : theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              if (failed)
+                IconButton(
+                  onPressed: _flush,
+                  tooltip: l10n.actionRetry,
+                  icon: const Icon(Icons.refresh),
+                ),
+            ],
+          ),
+          body: SafeArea(
+            top: false,
+            bottom: false,
+            child: NotificationListener<ScrollMetricsNotification>(
+              onNotification: _onMetrics,
+              child: CustomScrollView(
+                controller: _scroll,
+                slivers: [
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.screen,
+                      AppSpacing.xxs,
+                      AppSpacing.screen,
+                      AppSpacing.sm,
+                    ),
+                    sliver: SliverToBoxAdapter(
+                      child: TitleField(
+                        widget.project,
+                        isNew: widget.isNew,
+                        autofocus: widget.isNew,
+                      ),
+                    ),
+                  ),
+                  if (hasError)
+                    SliverToBoxAdapter(child: _error(l10n))
+                  else if (ready) ...[
+                    SliverToBoxAdapter(
+                      child: CharacterStrip(
+                        projectId: _projectId,
+                        characters: cast,
+                      ),
+                    ),
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.screen,
+                        vertical: AppSpacing.sm,
+                      ),
+                      sliver: SliverToBoxAdapter(child: _info(l10n, turns)),
+                    ),
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.screen,
+                      ),
+                      sliver: turns.isEmpty
+                          ? SliverToBoxAdapter(
+                              child: Text(
+                                l10n.dialogueEmpty,
+                                style: theme.textTheme.bodyMedium!.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            )
+                          : _list(cast, turns),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          // Đặt ở đây để thông báo Hoàn tác nổi phía trên, không che ô nhập.
+          bottomNavigationBar: ready ? _composer(l10n, cast, turns) : null,
+        ),
       ),
+    );
+  }
+
+  Widget _error(AppLocalizations l10n) => EmptyState(
+    icon: Icons.error_outline,
+    title: l10n.editorErrorTitle,
+    message: l10n.libraryErrorMessage,
+    action: AppButton(
+      label: l10n.actionRetry,
+      onPressed: () => ref
+        ..invalidate(projectCharactersProvider(_projectId))
+        ..invalidate(projectTurnsProvider(_projectId)),
+    ),
+  );
+
+  Widget _info(AppLocalizations l10n, List<Segment> turns) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: AppSpacing.sm,
+    children: [
+      Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: AppSpacing.xs,
+        runSpacing: AppSpacing.xs,
+        children: [
+          EditorStats(
+            countLabel: l10n.dialogueTurnCount(turns.length),
+            wordCount: _wordCount,
+          ),
+          CreateAudioButton(
+            isEmpty: turns.isEmpty,
+            wordCount: _wordCount,
+            variant: AppButtonVariant.secondary,
+            size: AppButtonSize.small,
+          ),
+        ],
+      ),
+      if (_wordCount > maxPassageWords)
+        EditorWarning(tooLongMessage(l10n, _wordCount)),
+    ],
+  );
+
+  Widget _list(List<Character> cast, List<Segment> turns) =>
+      SliverReorderableList(
+        itemCount: turns.length,
+        onReorderItem: _move,
+        proxyDecorator: (child, _, _) =>
+            Material(type: MaterialType.transparency, child: child),
+        itemBuilder: (_, i) {
+          final turn = turns[i];
+          final speaker = cast
+              .where((c) => c.id == turn.characterId)
+              .firstOrNull;
+          // Vừa xoá nhân vật: danh sách nhân vật tới trước danh sách lượt.
+          if (speaker == null) return SizedBox.shrink(key: ValueKey(turn.id));
+          final editing = _edit?.turnId == turn.id;
+          return _Turn(
+            key: ValueKey((turn.id, _failures)),
+            turn: turn,
+            index: i,
+            speaker: speaker,
+            alignRight: isOnRight(speaker, cast),
+            bubbleKey: editing ? _editKey : null,
+            onEdit: () => _startEdit(turn.id),
+            onDelete: () => _delete(turn),
+          );
+        },
+      );
+
+  Widget _composer(
+    AppLocalizations l10n,
+    List<Character> cast,
+    List<Segment> turns,
+  ) {
+    final edit = _edit;
+    final index = turns.indexWhere((t) => t.id == edit?.turnId);
+    if (edit != null && index >= 0) {
+      return DialogueComposer(
+        key: ObjectKey(edit),
+        label: l10n.dialogueEditTurn(index + 1),
+        characters: cast,
+        speaker: cast.firstWhere(
+          (c) => c.id == turns[index].characterId,
+          orElse: () => cast.first,
+        ),
+        onSpeakerChanged: (speaker) => _setSpeaker(edit.turnId, speaker),
+        controller: edit.line,
+        focusNode: edit.focus,
+        autofocus: true,
+        submitIcon: Icons.check,
+        submitLabel: l10n.dialogueEditDone,
+        onSubmit: _finishEdit,
+        emptyError: l10n.dialogueLineEmpty,
+      );
+    }
+    final speaker = _draftSpeaker(cast);
+    return DialogueComposer(
+      key: const ValueKey('draft'),
+      label: l10n.dialogueNextTurn,
+      characters: cast,
+      speaker: speaker,
+      onSpeakerChanged: (speaker) {
+        setState(() => _speakerId = speaker.id);
+        _onDraftChanged();
+      },
+      controller: _line,
+      focusNode: _lineFocus,
+      submitIcon: Icons.add,
+      submitLabel: l10n.dialogueAdd,
+      onSubmit: () => _adding = _add(speaker),
     );
   }
 }
 
-class _Turns extends StatelessWidget {
-  const _Turns({required this.characters, required this.turns});
+/// Một lần sửa chữ của lượt đã có, tự lưu trong lúc gõ.
+class _TurnEdit {
+  _TurnEdit(Segment turn, Future<bool> Function(String content) save)
+    : turnId = turn.id,
+      _original = turn.content,
+      line = TextEditingController(text: turn.content),
+      save = Autosave(saved: turn.content, save: save) {
+    line.addListener(() => this.save.change(content));
+  }
 
-  final List<Character> characters;
-  final List<Segment> turns;
+  final int turnId;
+  final String _original;
+  final TextEditingController line;
+  final FocusNode focus = FocusNode();
+  final Autosave<String> save;
+
+  /// Chữ sẽ được lưu. Xoá trống thì trả lại chữ lúc bắt đầu sửa, vì không có
+  /// lượt thoại rỗng.
+  String get content {
+    final text = line.text.trim();
+    return text.isEmpty || line.text == _original ? _original : text;
+  }
+
+  void dispose() {
+    save.dispose();
+    line.dispose();
+    focus.dispose();
+  }
+}
+
+/// Một dòng của danh sách: bong bóng và tay cầm ≡ ở phía đối diện. Chạm để sửa,
+/// vuốt trái để xoá.
+class _Turn extends StatelessWidget {
+  const _Turn({
+    required this.turn,
+    required this.index,
+    required this.speaker,
+    required this.alignRight,
+    required this.bubbleKey,
+    required this.onEdit,
+    required this.onDelete,
+    super.key,
+  });
+
+  final Segment turn;
+  final int index;
+  final Character speaker;
+  final bool alignRight;
+
+  /// Khác null khi lượt đang được sửa.
+  final Key? bubbleKey;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
 
   @override
-  Widget build(BuildContext context) => SliverList.separated(
-    itemCount: turns.length,
-    separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
-    itemBuilder: (_, i) {
-      final position = characters.indexWhere(
-        (c) => c.id == turns[i].characterId,
-      );
-      // Vừa xoá nhân vật: danh sách nhân vật tới trước danh sách lượt thoại.
-      if (position < 0) return const SizedBox.shrink();
-      return DialogueBubble(
-        characterName: characters[position].name,
-        colorIndex: characters[position].colorIndex,
-        number: i + 1,
-        text: turns[i].content,
-        alignRight: position.isOdd,
-      );
-    },
-  );
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    const gap = EdgeInsets.only(bottom: AppSpacing.sm);
+    final duration = estimateDuration(countWords(turn.content));
+    const shortest = Duration(seconds: 1);
+    final handle = ReorderableDragStartListener(
+      index: index,
+      child: SizedBox.square(
+        dimension: AppSize.iconTile,
+        child: Icon(
+          Icons.reorder,
+          color: scheme.onSurfaceVariant,
+          semanticLabel: l10n.dialogueMove(index + 1),
+        ),
+      ),
+    );
+    final bubble = MergeSemantics(
+      child: Semantics(
+        customSemanticsActions: {
+          CustomSemanticsAction(label: l10n.dialogueDelete): onDelete,
+        },
+        child: DialogueBubble(
+          key: bubbleKey,
+          characterName: speaker.name,
+          colorIndex: speaker.colorIndex,
+          number: index + 1,
+          text: turn.content,
+          duration: l10n.editorDuration(
+            minutesSeconds(duration < shortest ? shortest : duration),
+          ),
+          alignRight: alignRight,
+          selected: bubbleKey != null,
+          onTap: onEdit,
+        ),
+      ),
+    );
+    return Dismissible(
+      key: ValueKey(turn.id),
+      direction: DismissDirection.endToStart,
+      onDismissed: (_) => onDelete(),
+      background: Padding(
+        padding: gap,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: scheme.errorContainer,
+            borderRadius: BorderRadius.circular(AppRadius.card),
+          ),
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Icon(Icons.delete_outline, color: scheme.onErrorContainer),
+            ),
+          ),
+        ),
+      ),
+      child: Padding(
+        padding: gap,
+        child: Row(
+          children: [
+            if (alignRight) handle,
+            Expanded(child: bubble),
+            if (!alignRight) handle,
+          ],
+        ),
+      ),
+    );
+  }
 }

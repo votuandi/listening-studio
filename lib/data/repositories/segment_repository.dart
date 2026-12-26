@@ -1,10 +1,12 @@
 import 'package:drift/drift.dart';
 import 'package:text_prep/text_prep.dart';
 
+import '../../domain/dialogue.dart';
 import '../../domain/passage.dart';
 import '../../domain/project.dart';
 import '../../domain/segment.dart';
 import '../database.dart';
+import 'character_repository.dart';
 import 'project_repository.dart';
 
 /// Mọi thay đổi ở đây cũng đặt lại thời gian sửa của bài.
@@ -49,22 +51,34 @@ class SegmentRepository {
       _byProject(projectId).get();
 
   /// Trả về false khi lượt thoại không còn.
-  Future<bool> update(Segment segment) => _db.transaction(() async {
-    final rows =
-        await (_db.update(
+  Future<bool> update(Segment segment) => _updateFields(
+    segment.id,
+    SegmentsCompanion(
+      characterId: Value(segment.characterId),
+      content: Value(segment.content),
+      order: Value(segment.order),
+      paragraphIndex: Value(segment.paragraphIndex),
+    ),
+  );
+
+  /// Chỉ đổi chữ, để lần tự lưu không ghi đè người nói hay thứ tự vừa đổi. Trả
+  /// về false khi lượt thoại không còn.
+  Future<bool> setContent(int id, String content) =>
+      _updateFields(id, SegmentsCompanion(content: Value(content)));
+
+  /// Trả về false khi lượt thoại không còn.
+  Future<bool> setSpeaker(int id, int characterId) =>
+      _updateFields(id, SegmentsCompanion(characterId: Value(characterId)));
+
+  Future<bool> _updateFields(int id, SegmentsCompanion fields) =>
+      _db.transaction(() async {
+        final rows = await (_db.update(
           _db.segments,
-        )..where((s) => s.id.equals(segment.id))).write(
-          SegmentsCompanion(
-            characterId: Value(segment.characterId),
-            content: Value(segment.content),
-            order: Value(segment.order),
-            paragraphIndex: Value(segment.paragraphIndex),
-          ),
-        );
-    if (rows == 0) return false;
-    await touchProject(_db, segment.projectId, _clock());
-    return true;
-  });
+        )..where((s) => s.id.equals(id))).writeReturning(fields);
+        if (rows.isEmpty) return false;
+        await touchProject(_db, rows.single.projectId, _clock());
+        return true;
+      });
 
   Future<void> delete(int id) => _db.transaction(() async {
     final deleted = await (_db.delete(
@@ -74,6 +88,110 @@ class SegmentRepository {
       await touchProject(_db, segment.projectId, _clock());
     }
   });
+
+  /// Chuyển một lượt tới vị trí [index] của bài, tính từ 0.
+  Future<void> move(int id, int index) => _db.transaction(() async {
+    final segment = await (_db.select(
+      _db.segments,
+    )..where((s) => s.id.equals(id))).getSingleOrNull();
+    if (segment == null) return;
+    final others = await getByProject(segment.projectId)
+      ..removeWhere((s) => s.id == id);
+    await _renumber(others..insert(index.clamp(0, others.length), segment));
+    await touchProject(_db, segment.projectId, _clock());
+  });
+
+  /// Đưa lượt vừa xoá về vị trí [index]. Người nói đã bị xoá trong lúc đó thì
+  /// lượt thuộc về nhân vật đầu tiên. Bài không còn thì không làm gì.
+  Future<void> restore(Segment segment, int index) => _db.transaction(() async {
+    final projectId = segment.projectId;
+    if (!await touchProject(_db, projectId, _clock())) return;
+    final cast = await CharacterRepository(_db).getByProject(projectId);
+    final speaker = cast.any((c) => c.id == segment.characterId)
+        ? segment.characterId
+        : cast.firstOrNull?.id;
+    final all = await getByProject(projectId);
+    await _db
+        .into(_db.segments)
+        .insert(
+          SegmentsCompanion.insert(
+            id: Value(segment.id),
+            projectId: projectId,
+            characterId: Value(speaker),
+            content: segment.content,
+            order: segment.order,
+            paragraphIndex: segment.paragraphIndex,
+          ),
+        );
+    await _renumber(all..insert(index.clamp(0, all.length), segment));
+  });
+
+  /// Đánh lại thứ tự theo [segments], chỉ ghi những dòng đã đổi chỗ.
+  Future<void> _renumber(List<Segment> segments) => _db.batch((batch) {
+    for (final (i, segment) in segments.indexed) {
+      if (segment.order == i) continue;
+      batch.update(
+        _db.segments,
+        SegmentsCompanion(order: Value(i)),
+        where: (s) => s.id.equals(segment.id),
+      );
+    }
+  });
+
+  /// Lượt đang gõ dở của bài.
+  Future<TurnDraft> readDraft(int projectId) async {
+    final row = await (_db.select(
+      _db.turnDrafts,
+    )..where((d) => d.projectId.equals(projectId))).getSingleOrNull();
+    return row == null
+        ? emptyTurnDraft
+        : (speakerId: row.characterId, text: row.content);
+  }
+
+  /// Lưu lượt đang gõ dở; trống thì xoá. Trả về false khi bài không còn.
+  Future<bool> saveDraft(int projectId, TurnDraft draft) =>
+      _db.transaction(() async {
+        if (!await touchProject(_db, projectId, _clock())) return false;
+        if (draft.text.trim().isEmpty) {
+          await _deleteDraft(projectId);
+          return true;
+        }
+        // Người được chọn có thể vừa bị xoá.
+        final cast = await CharacterRepository(_db).getByProject(projectId);
+        final speakerId = cast.any((c) => c.id == draft.speakerId)
+            ? draft.speakerId
+            : null;
+        await _db
+            .into(_db.turnDrafts)
+            .insertOnConflictUpdate(
+              TurnDraftsCompanion.insert(
+                projectId: Value(projectId),
+                characterId: Value(speakerId),
+                content: draft.text,
+              ),
+            );
+        return true;
+      });
+
+  /// Thêm lượt vào cuối hội thoại và bỏ bản gõ dở trong cùng một lần ghi, nên
+  /// app bị tắt lúc nào cũng không mất hay lặp lượt.
+  Future<Segment> addTurn({
+    required int projectId,
+    required int speakerId,
+    required String content,
+  }) => _db.transaction(() async {
+    final segment = await create(
+      projectId: projectId,
+      characterId: speakerId,
+      content: content,
+    );
+    await _deleteDraft(projectId);
+    return segment;
+  });
+
+  Future<void> _deleteDraft(int projectId) => (_db.delete(
+    _db.turnDrafts,
+  )..where((d) => d.projectId.equals(projectId))).go();
 
   /// Văn bản của một bài đoạn văn, đúng từng ký tự như lúc lưu.
   Future<String> readPassage(int projectId) async => joinParagraphs([

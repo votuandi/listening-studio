@@ -87,7 +87,6 @@ Mục tiêu: giáo viên tạo được bài nghe dạng đoạn văn bằng cá
   - Danh sách, tìm, lọc theo loại, sắp xếp, tạo bài và màn soạn tối thiểu (chỉ sửa tiêu đề) đã có. Còn nợ máy thật (`before_release`): cuộn 200 bài trên máy Android và iOS thật.
   - Nhãn audio luôn là "Chưa tạo audio" vì chưa có pipeline; US-23 điền `ProjectSummary.audioStatus`, lúc đó thẻ mới có nút nghe. Menu ⋮ trên thẻ chờ US-38.
   - Bảng ＋ chưa có hai nút "bắt đầu từ file" và mô tả chưa nhắc tới import như mockup B01, L02; thêm lại cùng US-19. US-13 và US-14 không có AC nào đòi nút này.
-  - US-18 hoàn thiện `DialogueEditor` (`lib/features/editor/dialogue_editor.dart`), bỏ chuỗi `editorContentUnavailable` và cho `libraryEmptyDownloadingMessage` nhắc cả hội thoại.
   - Thời lượng trên thẻ và ở màn soạn tính 150 từ/phút ở tốc độ 1×, chưa trừ tag (US-27). Bài chưa có tuỳ chỉnh tốc độ; US-26 thêm tốc độ vào `estimateDuration`, dùng chung hai chỗ.
   - Sửa nhân vật hay lượt thoại nay đổi `projects.updated_at` ngay trong repository.
 - [ ] [US-12](stories/US-12.md) Editor đoạn văn (5 SP, Must)
@@ -141,8 +140,15 @@ Mục tiêu: giáo viên soạn được hội thoại 2–4 nhân vật, bằng
   - Màu đầu tiên là tím theo `design/tokens.json` và mockup; journey của story ghi "xanh".
   - Giới hạn 2–4 nhân vật và quy tắc tên nằm trong `CharacterRepository`, báo `CharacterException`. US-19 import phải xử lý lỗi này, và cần cách thay cả nhóm nhân vật khi import đè.
   - Trình phát (US-25) lấy màu bằng `CharacterColors.of(context).colors[character.colorIndex]` hoặc dùng `CharacterAvatar`; phần trình phát của AC5 kiểm khi có màn đó.
+  - Góp ý từ review, chưa sửa: "Hoà" và "Hòa" (hai kiểu đặt dấu) đang được coi là hai tên khác nhau.
 - [ ] [US-18](stories/US-18.md) Editor hội thoại (5 SP, Must)
-  - Từ US-17: `DialogueEditor` đã hiện lượt thoại bằng `DialogueBubble` (chỉ đọc); còn thanh soạn, sửa, kéo thả, vuốt xoá, thời lượng từng lượt, thanh thông tin.
+  - Thanh soạn, sửa, kéo đổi thứ tự, vuốt xoá có Hoàn tác, thời lượng từng lượt, thanh thông tin và tự lưu đã có. Còn nợ máy thật (`before_release`): cuộn và kéo trong bài 300 lượt trên máy Android và iOS; bàn phím ngoài thật; đi hết journey trên iPhone.
+  - Chạm vào một lượt thì thanh soạn chuyển sang "Sửa lượt n", chữ tự lưu như US-12; xoá trống thì giữ chữ cũ. Sửa xong thì chữ đang gõ dở của lượt mới hiện lại.
+  - Chữ gõ dở chưa bấm Thêm nằm ở bảng `turn_drafts` (schema v5), không tính vào số lượt, số từ và không được tạo âm thanh. US-38 nhân bản bài thì quyết định có chép dòng này không.
+  - Bong bóng trái hay phải theo màu của nhân vật nên không đổi khi xoá người khác. Ngoại lệ: chỉ còn hai người vốn cùng một bên thì người có màu sau sang bên kia.
+  - Dán nhiều dòng thành một lượt có xuống dòng, không tách thành nhiều lượt; tách lượt từ file là việc của US-19.
+  - Chừa chỗ: nút nghe thử từng lượt (US-22) đặt trong `_Turn`, giữa bong bóng và tay cầm; nút "Nhân vật và giọng" (US-21) đặt ở `AppBar.actions`.
+  - Chưa làm vì không có trong AC: nút hoàn tác/làm lại khi gõ và Xem trước dạng câu cho hội thoại.
 - [ ] [US-19](stories/US-19.md) Import hội thoại từ .xlsx/.csv (5 SP, Must)
 - [ ] [US-20](stories/US-20.md) Tải file Excel mẫu (1 SP, Should)
 

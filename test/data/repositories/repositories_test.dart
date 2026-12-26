@@ -11,7 +11,9 @@ import 'package:listening_studio/data/repositories/pronunciation_repository.dart
 import 'package:listening_studio/data/repositories/segment_repository.dart';
 import 'package:listening_studio/data/tables.dart';
 import 'package:listening_studio/domain/character.dart';
+import 'package:listening_studio/domain/dialogue.dart';
 import 'package:listening_studio/domain/project.dart';
+import 'package:listening_studio/domain/segment.dart';
 
 import '../../support/test_database.dart';
 
@@ -580,6 +582,154 @@ void main() {
     await segments.delete(first.id);
     expect(await segments.getByProject(projectId), [editedSecond]);
     expect(await segments.update(editedFirst), isFalse);
+  });
+
+  group('Lượt thoại', () {
+    late SegmentRepository segments;
+    late CharacterRepository characters;
+    late int projectId;
+    late List<Character> cast;
+
+    setUp(() async {
+      segments = SegmentRepository(db, clock: clock);
+      characters = CharacterRepository(db, clock: clock);
+      projectId = (await newProject()).id;
+      cast = [
+        for (final name in ['A', 'B', 'C'])
+          await characters.create(projectId: projectId, name: name),
+      ];
+    });
+
+    Future<List<Segment>> addTurns(int count) async => [
+      for (var i = 0; i < count; i++)
+        await segments.addTurn(
+          projectId: projectId,
+          speakerId: cast[i % 3].id,
+          content: '$i',
+        ),
+    ];
+    Future<String> order() async =>
+        [for (final s in await segments.getByProject(projectId)) s.content]
+            .join();
+
+    test('đổi chỗ mọi cặp vị trí, không đụng bài khác', () async {
+      final otherId = (await newProject('Farm')).id;
+      await segments.create(projectId: otherId, content: 'other');
+      final before = await segments.getByProject(otherId);
+      final turns = await addTurns(4);
+      for (var from = 0; from < 4; from++) {
+        for (var to = 0; to < 4; to++) {
+          final expected = (await order()).split('');
+          final moved = expected.removeAt(from);
+          expected.insert(to, moved);
+          await segments.move(turns[int.parse(moved)].id, to);
+          expect(await order(), expected.join(), reason: '$from → $to');
+        }
+      }
+      expect(await segments.getByProject(otherId), before);
+      await segments.move(999, 0);
+    });
+
+    test('xoá rồi hoàn tác: về đúng chỗ, kể cả khi đã thêm hoặc đổi chỗ '
+        'lượt khác', () async {
+      final turns = await addTurns(4);
+      await segments.delete(turns[1].id);
+      await segments.restore(turns[1], 1);
+      expect(await segments.getByProject(projectId), turns);
+
+      await segments.delete(turns[1].id);
+      await segments.addTurn(
+        projectId: projectId,
+        speakerId: cast.first.id,
+        content: '4',
+      );
+      await segments.move(turns[3].id, 0);
+      expect(await order(), '3024');
+      await segments.restore(turns[1], 1);
+      expect(await order(), '31024');
+    });
+
+    test(
+      'hoàn tác sau khi người nói đã bị xoá thì lượt về nhân vật đầu',
+      () async {
+        final turns = await addTurns(3);
+        await segments.delete(turns[2].id);
+        await characters.delete(cast[2].id);
+        await segments.restore(turns[2], 2);
+        final restored = (await segments.getByProject(projectId)).last;
+        expect((restored.content, restored.characterId), ('2', cast.first.id));
+      },
+    );
+
+    test('hoàn tác khi bài đã bị xoá thì không làm gì', () async {
+      final turns = await addTurns(1);
+      await ProjectRepository(db).delete(projectId);
+      await segments.restore(turns.single, 0);
+      expect(await segments.getByProject(projectId), isEmpty);
+    });
+
+    test(
+      'sửa chữ, đổi người nói không ghi đè nhau và đổi thời gian sửa',
+      () async {
+        final turn = (await addTurns(1)).single;
+        now = now.add(const Duration(minutes: 5));
+        expect(await segments.setSpeaker(turn.id, cast[1].id), isTrue);
+        expect(await segments.setContent(turn.id, 'Hi.'), isTrue);
+        expect(await segments.getByProject(projectId), [
+          turn.copyWith(characterId: () => cast[1].id, content: 'Hi.'),
+        ]);
+        final project = await ProjectRepository(db).findById(projectId);
+        expect(project!.updatedAt, now);
+        await segments.delete(turn.id);
+        expect(await segments.setContent(turn.id, 'x'), isFalse);
+        expect(await segments.setSpeaker(turn.id, cast[1].id), isFalse);
+      },
+    );
+
+    test(
+      'lượt gõ dở: lưu, ghi đè, không tính vào bài, trống thì xoá',
+      () async {
+        expect(await segments.readDraft(projectId), emptyTurnDraft);
+        final draft = (speakerId: cast[1].id, text: ' Hello th');
+        expect(await segments.saveDraft(projectId, draft), isTrue);
+        expect(await segments.readDraft(projectId), draft);
+        const second = (speakerId: null, text: 'Hello there');
+        await segments.saveDraft(projectId, second);
+        expect(await segments.readDraft(projectId), second);
+        expect(await segments.getByProject(projectId), isEmpty);
+        final summary = (await ProjectRepository(db).watchAll().first).single;
+        expect(summary.wordCount, 0);
+
+        await segments.saveDraft(projectId, (speakerId: cast[1].id, text: ' '));
+        expect(await segments.readDraft(projectId), emptyTurnDraft);
+        expect(await segments.saveDraft(999, second), isFalse);
+      },
+    );
+
+    test('người được chọn cho lượt gõ dở bị xoá thì chữ vẫn còn', () async {
+      final draft = (speakerId: cast[2].id, text: 'Hello');
+      await segments.saveDraft(projectId, draft);
+      await characters.delete(cast[2].id);
+      const kept = (speakerId: null, text: 'Hello');
+      expect(await segments.readDraft(projectId), kept);
+      expect(await segments.saveDraft(projectId, draft), isTrue);
+      expect(await segments.readDraft(projectId), kept);
+    });
+
+    test(
+      'thêm lượt thì bỏ bản gõ dở; không thêm được thì bản đó còn',
+      () async {
+        const draft = (speakerId: null, text: 'Hello');
+        await segments.saveDraft(projectId, draft);
+        await expectLater(
+          segments.addTurn(projectId: projectId, speakerId: 999, content: 'x'),
+          _foreignKeyError,
+        );
+        expect(await segments.readDraft(projectId), draft);
+        await addTurns(1);
+        expect(await segments.readDraft(projectId), emptyTurnDraft);
+      },
+    );
   });
 
   test('AudioCacheRepository: ghi, tra, ghi đè cùng khoá, xoá', () async {

@@ -58,6 +58,25 @@ class Segments extends Table {
   IntColumn get paragraphIndex => integer()();
 }
 
+/// Lượt thoại đang gõ dở ở thanh soạn, mỗi bài tối đa một dòng. Để riêng nên
+/// không bị tính là lượt thoại của bài.
+@DataClassName('TurnDraftRow')
+class TurnDrafts extends Table {
+  IntColumn get projectId =>
+      integer().references(Projects, #id, onDelete: KeyAction.cascade)();
+
+  /// Người nói giáo viên tự chọn.
+  IntColumn get characterId => integer().nullable().references(
+    Characters,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+  TextColumn get content => text().named('text')();
+
+  @override
+  Set<Column<Object>> get primaryKey => {projectId};
+}
+
 @DataClassName('AudioCacheEntry')
 class AudioCache extends Table {
   TextColumn get hash => text()();

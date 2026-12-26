@@ -928,7 +928,7 @@ abstract class AppLocalizations {
   /// Mô tả khi thư viện chưa có bài và đang tải giọng
   ///
   /// In vi, this message translates to:
-  /// **'Tạo bài nghe đầu tiên. Bạn có thể soạn đoạn văn ngay trong lúc giọng đọc đang tải.'**
+  /// **'Tạo bài nghe đầu tiên. Bạn có thể soạn đoạn văn hoặc hội thoại ngay trong lúc giọng đọc đang tải.'**
   String get libraryEmptyDownloadingMessage;
 
   /// Nút mở mẫu
@@ -1459,12 +1459,6 @@ abstract class AppLocalizations {
   /// **'Chưa lưu được tiêu đề, hãy sửa lại'**
   String get editorTitleNotSaved;
 
-  /// Tạm thời ở hội thoại chưa có lượt nào, bỏ khi có khung soạn (US-18)
-  ///
-  /// In vi, this message translates to:
-  /// **'Bản này mới đặt được tiêu đề và nhân vật, chưa soạn được lời thoại.'**
-  String get editorContentUnavailable;
-
   /// Chữ trên nút + ở dải chip nhân vật
   ///
   /// In vi, this message translates to:
@@ -1572,6 +1566,90 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Nhân vật và lượt thoại'**
   String get devDialogue;
+
+  /// Chỗ của các lượt thoại khi hội thoại còn trống
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có lượt thoại nào. Gõ lời thoại ở ô bên dưới rồi bấm Thêm.'**
+  String get dialogueEmpty;
+
+  /// Tổng số lượt thoại của bài
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} lượt'**
+  String dialogueTurnCount(int count);
+
+  /// Nhãn trên thanh soạn, theo sau là nút chọn người nói
+  ///
+  /// In vi, this message translates to:
+  /// **'Lượt tiếp theo:'**
+  String get dialogueNextTurn;
+
+  /// Nhãn trên thanh soạn khi đang sửa một lượt, theo sau là nút chọn người nói
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa lượt {number}:'**
+  String dialogueEditTurn(int number);
+
+  /// Nhãn trợ năng của nút chọn người nói
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn người nói'**
+  String get dialogueSpeaker;
+
+  /// Nhãn trợ năng của ô nhập lời thoại
+  ///
+  /// In vi, this message translates to:
+  /// **'Lời thoại'**
+  String get dialogueLineLabel;
+
+  /// Gợi ý trong ô nhập lời thoại
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập lời thoại…'**
+  String get dialogueLineHint;
+
+  /// Lỗi khi xoá hết chữ của một lượt đang sửa
+  ///
+  /// In vi, this message translates to:
+  /// **'Lời thoại không được để trống'**
+  String get dialogueLineEmpty;
+
+  /// Nhãn nút Thêm ở thanh soạn
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm lượt thoại'**
+  String get dialogueAdd;
+
+  /// Nhãn nút đóng phần sửa một lượt
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa xong'**
+  String get dialogueEditDone;
+
+  /// Nhãn trợ năng của tay cầm ≡
+  ///
+  /// In vi, this message translates to:
+  /// **'Kéo để đổi thứ tự lượt {number}'**
+  String dialogueMove(int number);
+
+  /// Hành động cho trình đọc màn hình, thay cho vuốt trái
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá lượt'**
+  String get dialogueDelete;
+
+  /// Thông báo ngắn sau khi xoá một lượt, kèm nút Hoàn tác
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xoá'**
+  String get dialogueDeleted;
+
+  /// Lỗi khi thêm, xoá, đổi chỗ hoặc đổi người nói của một lượt
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa lưu được lượt thoại, hãy thử lại'**
+  String get dialogueNotSaved;
 
   /// Nhãn trợ năng của khung soạn
   ///
