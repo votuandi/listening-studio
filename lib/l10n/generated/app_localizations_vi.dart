@@ -1998,7 +1998,7 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String examUnclearSeconds(int seconds) {
-    return 'Kiểm lại thời gian trong câu này: sau câu, bài im lặng tổng cộng $seconds giây.';
+  String examOwnQuestion(int seconds) {
+    return 'Sau câu này máy im lặng $seconds giây. Hãy kiểm lại thời gian trong câu bạn tự viết.';
   }
 }

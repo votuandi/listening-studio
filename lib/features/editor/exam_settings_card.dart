@@ -12,7 +12,6 @@ import '../../domain/lesson_settings.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_text_field.dart';
 import '../../ui/tag_text.dart';
-import '../../ui/warning_box.dart';
 import '../voices/voice_tile.dart';
 import 'project_voices.dart';
 import 'settings_controls.dart';
@@ -20,7 +19,7 @@ import 'tag_editing.dart';
 import 'voice_picker_sheet.dart';
 
 /// Nhóm "Cấu trúc bài thi": beep, câu dẫn, thời gian đọc câu hỏi, số lần phát.
-class ExamSettingsCard extends ConsumerStatefulWidget {
+class ExamSettingsCard extends ConsumerWidget {
   const ExamSettingsCard(
     this.voices, {
     required this.tuning,
@@ -37,17 +36,7 @@ class ExamSettingsCard extends ConsumerStatefulWidget {
   final bool showProblem;
 
   @override
-  ConsumerState<ExamSettingsCard> createState() => _ExamSettingsCardState();
-}
-
-class _ExamSettingsCardState extends ConsumerState<ExamSettingsCard> {
-  /// Cấu trúc lúc bắt đầu kéo thời gian. Mỗi nấc tính lại từ đây, để số giây kéo
-  /// ngang qua không bị nhầm với số khác có sẵn trong câu.
-  ExamSettings? _beforeDrag;
-
-  @override
-  Widget build(BuildContext context) {
-    final ExamSettingsCard(:voices, :tuning, :onChanged, :showProblem) = widget;
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -60,14 +49,16 @@ class _ExamSettingsCardState extends ConsumerState<ExamSettingsCard> {
               .where((entry) => countTagProblems(entry.value) > 0)
               .firstOrNull
               ?.key;
-    Widget field(LessonPart part, String label) => _AnnouncementField(
-      key: ValueKey(part),
-      label: label,
-      edited: exam.texts[part],
-      template: exam.template(part, voices.characterCount),
-      showProblem: part == wrong,
-      onChanged: (text) => onChanged(exam.withText(part, text)),
-    );
+    Widget field(LessonPart part, String label, {String? note}) =>
+        _AnnouncementField(
+          key: ValueKey(part),
+          label: label,
+          edited: exam.texts[part],
+          template: exam.template(part, voices.characterCount),
+          showProblem: part == wrong,
+          note: note,
+          onChanged: (text) => onChanged(exam.withText(part, text)),
+        );
     return SettingsCard(
       children: [
         SwitchListTile(
@@ -101,11 +92,8 @@ class _ExamSettingsCardState extends ConsumerState<ExamSettingsCard> {
             color: scheme.primary,
             textColor: scheme.primary,
             format: l10n.examQuestionTimeValue,
-            onChangeStart: () => _beforeDrag = exam,
-            onChanged: (seconds) => onChanged(
-              (_beforeDrag ?? exam).copyWith(questionSeconds: seconds),
-            ),
-            onChangeEnd: () => _beforeDrag = null,
+            onChanged: (seconds) =>
+                onChanged(exam.copyWith(questionSeconds: seconds)),
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
@@ -116,19 +104,22 @@ class _ExamSettingsCardState extends ConsumerState<ExamSettingsCard> {
           field(LessonPart.intro, l10n.examIntro),
           // Không có thời gian hay không nghe lại thì cũng không có câu báo.
           if (exam.questionSeconds > 0)
-            field(LessonPart.question, l10n.examQuestion),
-          if (exam.hasUnclearSeconds)
-            WarningBox(l10n.examUnclearSeconds(exam.questionSeconds)),
+            field(
+              LessonPart.question,
+              l10n.examQuestion,
+              note: exam.hasOwnQuestion
+                  ? l10n.examOwnQuestion(exam.questionSeconds)
+                  : null,
+            ),
           if (exam.plays > 1) field(LessonPart.again, l10n.examAgain),
-          if (spoken.isNotEmpty) _voice(context, spoken.values),
+          if (spoken.isNotEmpty) _voice(context, ref, spoken.values),
         ],
       ],
     );
   }
 
-  Widget _voice(BuildContext context, Iterable<String> texts) {
+  Widget _voice(BuildContext context, WidgetRef ref, Iterable<String> texts) {
     final l10n = AppLocalizations.of(context);
-    final ExamSettingsCard(:voices, :tuning, :onChanged) = widget;
     final settings = tuning.settings;
     final voice = voices.announcer(settings.exam.voiceId);
     final hasPack = ref.watch(activeVoicePackProvider) != null;
@@ -216,6 +207,7 @@ class _AnnouncementField extends StatefulWidget {
     required this.template,
     required this.showProblem,
     required this.onChanged,
+    this.note,
     super.key,
   });
 
@@ -225,6 +217,9 @@ class _AnnouncementField extends StatefulWidget {
   final String? edited;
   final String template;
   final bool showProblem;
+
+  /// Dòng nhắc dưới ô.
+  final String? note;
 
   /// Null là dùng lại câu mẫu.
   final ValueChanged<String?> onChanged;
@@ -283,6 +278,11 @@ class _AnnouncementFieldState extends State<_AnnouncementField> {
           onChanged: (text) =>
               widget.onChanged(text == widget.template ? null : text),
         ),
+        if (widget.note case final note?)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.xs),
+            child: Text(note, style: Theme.of(context).textTheme.bodySmall),
+          ),
         if (widget.edited != null)
           Align(
             alignment: AlignmentDirectional.centerStart,

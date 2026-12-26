@@ -1,7 +1,5 @@
 import 'package:audio_mix/audio_mix.dart' show LessonPart;
 
-import 'spoken_seconds.dart' as seconds;
-
 const minPlays = 1;
 const maxPlays = 3;
 const maxQuestionSeconds = 120;
@@ -92,14 +90,11 @@ class ExamSettings {
   /// Giọng giáo viên đã chọn, khi còn câu dẫn để đọc: chỉ lúc đó mới giữ chỗ.
   String? get reservedVoiceId => announcements(0).isEmpty ? null : voiceId;
 
-  /// Câu báo giáo viên tự viết có nhắc tới thời gian mà không chắc là đúng
-  /// [questionSeconds].
-  bool get hasUnclearSeconds =>
+  /// Câu báo thời gian do giáo viên tự viết. App không đọc hiểu và không bao giờ
+  /// sửa câu này, nên giáo viên cần tự kiểm khi [questionSeconds] đổi.
+  bool get hasOwnQuestion =>
       _has(LessonPart.question) &&
-      seconds.hasUnclearSeconds(
-        texts[LessonPart.question] ?? '',
-        questionSeconds,
-      );
+      (texts[LessonPart.question]?.trim().isNotEmpty ?? false);
 
   int get playCount => enabled ? plays : 1;
   int get questionTime => enabled ? questionSeconds : 0;
@@ -155,8 +150,6 @@ class ExamSettings {
     );
   }
 
-  /// Đổi [questionSeconds] thì số giây trong câu báo đã sửa đổi theo khi làm được,
-  /// xem [seconds.replaceSeconds]. Câu mẫu thì luôn đúng.
   ExamSettings copyWith({
     bool? enabled,
     int? plays,
@@ -168,17 +161,7 @@ class ExamSettings {
     plays: plays ?? this.plays,
     questionSeconds: questionSeconds ?? this.questionSeconds,
     beep: beep ?? this.beep,
-    texts: switch (texts[LessonPart.question]) {
-      final text? when questionSeconds != null => {
-        ...texts,
-        LessonPart.question: seconds.replaceSeconds(
-          text,
-          this.questionSeconds,
-          questionSeconds,
-        ),
-      },
-      _ => texts,
-    },
+    texts: texts,
     voiceId: voiceId ?? this.voiceId,
   );
 
