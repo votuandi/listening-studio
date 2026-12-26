@@ -1,8 +1,34 @@
 {
   "schema_version": 2,
   "repository": "votuandi/listening-studio",
-  "generation": 325,
-  "active": null,
+  "generation": 326,
+  "active": {
+    "run_id": "b14ca4f5-5957-447b-a6a4-3c76e1aae2bc",
+    "task": {
+      "id": "us-21-6a57db5782",
+      "title": "[US-21](stories/US-21.md) Gán giọng cho nhân vật và đoạn văn (3 SP, Must)",
+      "section": "Sprint 4 · Gán giọng & tạo âm thanh (tuần 9–10, 20 SP)",
+      "release": "MVP",
+      "line": 175,
+      "done": false
+    },
+    "base_sha": "1c2db5689cd7562a89f194b3025e39e54aa111bf",
+    "branch": "agent/us-21-6a57db5782",
+    "phase": "scope",
+    "pr_number": null,
+    "head_sha": null,
+    "evidence_version": 2,
+    "pending": [],
+    "definition_of_done": false,
+    "flatform": "android",
+    "mode": "auto",
+    "session_ref": "",
+    "lease": {
+      "owner": "5ae00dff-289f-4509-8159-7b874b96bb8b",
+      "expires_at": 1798276219.2251518
+    },
+    "updated_at": 1798274419.2251518
+  },
   "history": [
     {
       "run_id": "adfaedc6-dfcb-4348-bec5-2c4c934eac2e",
