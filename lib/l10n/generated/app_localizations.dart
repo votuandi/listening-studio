@@ -1420,13 +1420,13 @@ abstract class AppLocalizations {
   /// Mô tả lựa chọn Đoạn văn
   ///
   /// In vi, this message translates to:
-  /// **'Một người đọc từ đầu đến cuối'**
+  /// **'Một người đọc. Gõ tay hoặc import .txt, .docx'**
   String get newProjectPassageDescription;
 
   /// Mô tả lựa chọn Hội thoại
   ///
   /// In vi, this message translates to:
-  /// **'2–4 nhân vật nói chuyện với nhau'**
+  /// **'2–4 nhân vật. Thêm từng lượt hoặc import Excel'**
   String get newProjectDialogueDescription;
 
   /// Tiêu đề màn soạn đoạn văn
@@ -1879,10 +1879,10 @@ abstract class AppLocalizations {
   /// **'Chưa hỗ trợ file .xls'**
   String get importXlsTitle;
 
-  /// Nội dung hộp thoại khi import file Excel 97–2003. US-19 thêm "rồi import lại" khi app đọc được .xlsx và .csv
+  /// Nội dung hộp thoại khi import file Excel 97–2003
   ///
   /// In vi, this message translates to:
-  /// **'Định dạng .xls cũ chưa được hỗ trợ. Mở file trong Excel/WPS → Lưu thành → .xlsx hoặc .csv.'**
+  /// **'Định dạng .xls cũ chưa được hỗ trợ. Mở file trong Excel/WPS → Lưu thành → .xlsx hoặc .csv rồi import lại.'**
   String get importXlsMessage;
 
   /// Nút mở bảng hướng dẫn chuyển định dạng file
@@ -1930,7 +1930,7 @@ abstract class AppLocalizations {
   /// Bước 3 khi chuyển .xls
   ///
   /// In vi, this message translates to:
-  /// **'Chọn loại tệp .xlsx hoặc .csv rồi bấm Lưu.'**
+  /// **'Chọn loại tệp .xlsx hoặc .csv, bấm Lưu rồi import lại file mới.'**
   String get importGuideXlsStep3;
 
   /// Tên file trong hình minh hoạ
@@ -1962,6 +1962,198 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Loại tệp'**
   String get importGuideFileType;
+
+  /// Lỗi import bảng tính
+  ///
+  /// In vi, this message translates to:
+  /// **'File có hơn {max} dòng nên không import được. Hãy chia thành nhiều file.'**
+  String importTooManyRows(int max);
+
+  /// Mục trong menu ⋮ ở màn soạn hội thoại
+  ///
+  /// In vi, this message translates to:
+  /// **'Import Excel/CSV'**
+  String get importSpreadsheet;
+
+  /// Nội dung hộp thoại khi import vào hội thoại đã có lượt thoại
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn muốn đưa lời thoại trong file {name} vào thế nào?'**
+  String importDialogueChoiceMessage(String name);
+
+  /// Thông báo ngắn khi import hội thoại xong
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã import {turns} lượt'**
+  String importDialogueDone(int turns);
+
+  /// Tiêu đề màn xem trước
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem trước import'**
+  String get importPreviewTitle;
+
+  /// Tên file và tên sheet, dưới tiêu đề màn xem trước
+  ///
+  /// In vi, this message translates to:
+  /// **'{name} · {sheet}'**
+  String importPreviewSource(String name, String sheet);
+
+  /// Dưới số lượt thoại sẽ được import
+  ///
+  /// In vi, this message translates to:
+  /// **'lượt hợp lệ'**
+  String get importPreviewTurns;
+
+  /// Dưới số nhân vật tìm thấy
+  ///
+  /// In vi, this message translates to:
+  /// **'nhân vật'**
+  String get importPreviewCharacters;
+
+  /// Dưới số dòng không được import
+  ///
+  /// In vi, this message translates to:
+  /// **'dòng bỏ qua'**
+  String get importPreviewSkipped;
+
+  /// Nhãn công tắc
+  ///
+  /// In vi, this message translates to:
+  /// **'Dòng đầu là tiêu đề'**
+  String get importPreviewHeader;
+
+  /// Nhãn chọn sheet
+  ///
+  /// In vi, this message translates to:
+  /// **'Sheet'**
+  String get importPreviewSheet;
+
+  /// Tiêu đề danh sách dòng
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem trước {count} dòng'**
+  String importPreviewRows(int count);
+
+  /// Nhãn trợ năng của số dòng
+  ///
+  /// In vi, this message translates to:
+  /// **'Dòng {number}'**
+  String importPreviewRowNumber(int number);
+
+  /// Nút xác nhận import
+  ///
+  /// In vi, this message translates to:
+  /// **'Import {turns} lượt'**
+  String importPreviewSubmit(int turns);
+
+  /// Lý do một dòng bị bỏ qua, đứng sau tên nhân vật
+  ///
+  /// In vi, this message translates to:
+  /// **'lời thoại trống, dòng này sẽ bị bỏ qua'**
+  String get importRowEmptyLine;
+
+  /// Lý do một dòng bị bỏ qua khi cả hai ô đều trống
+  ///
+  /// In vi, this message translates to:
+  /// **'Dòng trống, sẽ bị bỏ qua'**
+  String get importRowBlank;
+
+  /// Lý do bị bỏ qua khi ô tên trống mà phía trên không có tên nào
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có tên nhân vật, dòng này sẽ bị bỏ qua'**
+  String get importRowNoSpeaker;
+
+  /// Lý do bị bỏ qua, đứng sau tên nhân vật mà giáo viên đã bỏ
+  ///
+  /// In vi, this message translates to:
+  /// **'đã bỏ nhân vật, dòng này sẽ bị bỏ qua'**
+  String get importRowRemoved;
+
+  /// Tiêu đề danh sách tên ở màn xem trước
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhân vật tìm thấy'**
+  String get importNamesTitle;
+
+  /// Hướng dẫn dưới tiêu đề danh sách tên
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn các tên cùng một người rồi bấm Gộp.'**
+  String get importNamesHint;
+
+  /// Vì sao chưa import được
+  ///
+  /// In vi, this message translates to:
+  /// **'Tối đa {max} nhân vật. Đang có {count} tên, hãy gộp hoặc bỏ bớt.'**
+  String importNamesTooMany(int max, int count);
+
+  /// Vì sao chưa import được
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên nhân vật dài tối đa {max} ký tự. Hãy sửa file, hoặc gộp hay bỏ tên quá dài. Cột A phải là tên nhân vật, cột B là lời thoại.'**
+  String importNamesTooLong(int max);
+
+  /// Số lượt của một tên trong file
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} lượt'**
+  String importNamesTurns(int count);
+
+  /// Dòng phụ của tên đã có trong bài khi chèn vào cuối
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang có trong bài · {count} lượt trong file'**
+  String importNamesInProject(int count);
+
+  /// Cuối danh sách tên khi quá dài
+  ///
+  /// In vi, this message translates to:
+  /// **'và {count} tên khác'**
+  String importNamesMore(int count);
+
+  /// Nút gộp các tên đang chọn thành một nhân vật
+  ///
+  /// In vi, this message translates to:
+  /// **'Gộp'**
+  String get importNamesMerge;
+
+  /// Nút bỏ các tên đang chọn cùng lời thoại của họ
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ'**
+  String get importNamesRemove;
+
+  /// Nút huỷ mọi lần gộp và bỏ
+  ///
+  /// In vi, this message translates to:
+  /// **'Đặt lại'**
+  String get importNamesReset;
+
+  /// Vì sao chưa import được
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có lời thoại nào. Cột A phải là tên nhân vật, cột B là lời thoại.'**
+  String get importNoTurns;
+
+  /// Dòng ngăn trước hai nút tạo bài từ file
+  ///
+  /// In vi, this message translates to:
+  /// **'hoặc bắt đầu từ file'**
+  String get newProjectFromFile;
+
+  /// Nút tạo đoạn văn từ file
+  ///
+  /// In vi, this message translates to:
+  /// **'.docx / .txt'**
+  String get newProjectPassageFile;
+
+  /// Nút tạo hội thoại từ file
+  ///
+  /// In vi, this message translates to:
+  /// **'.xlsx / .csv'**
+  String get newProjectDialogueFile;
 }
 
 class _AppLocalizationsDelegate

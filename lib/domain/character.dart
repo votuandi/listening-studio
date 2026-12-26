@@ -36,6 +36,11 @@ class CharacterException implements Exception {
 String cleanCharacterName(String name) =>
     name.trim().replaceAll(RegExp(r'\s+'), ' ');
 
+/// Hai tên có cùng khoá là một nhân vật: không phân biệt hoa thường và khoảng
+/// trắng thừa.
+String characterNameKey(String name) =>
+    foldVietnamese(cleanCharacterName(name));
+
 /// Lỗi của [name] khi các nhân vật khác trong bài tên là [others]; null khi
 /// dùng được. Đếm theo ký tự người dùng thấy, không theo mã Unicode.
 CharacterProblem? checkCharacterName(String name, Iterable<String> others) {
@@ -44,8 +49,7 @@ CharacterProblem? checkCharacterName(String name, Iterable<String> others) {
   if (clean.characters.length > maxCharacterNameLength) {
     return CharacterProblem.nameTooLong;
   }
-  String key(String name) => foldVietnamese(cleanCharacterName(name));
-  return others.map(key).contains(key(clean))
+  return others.map(characterNameKey).contains(characterNameKey(clean))
       ? CharacterProblem.duplicateName
       : null;
 }

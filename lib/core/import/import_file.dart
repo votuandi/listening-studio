@@ -25,6 +25,9 @@ enum ImportFailure {
 
   /// Excel 97–2003.
   unsupportedXls,
+
+  /// Bảng tính có quá nhiều dòng.
+  tooManyRows,
   unreadable,
 }
 

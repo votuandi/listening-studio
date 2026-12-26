@@ -28,3 +28,16 @@ Các tệp `word_*` do Word 16 trên Windows lưu, đã xoá tên tác giả (US
 | `word_password.docx` | Mật khẩu mở file là `test` |
 | `word97_renamed.docx` | Tệp .doc của Word 97 đổi đuôi |
 | `google_docs_handmade.docx` | **Dựng tay** theo cấu trúc tệp Google Docs xuất ra, không phải bản xuất thật |
+
+## .xlsx, .csv và .xls
+
+Do Excel 16 trên Windows lưu (US-19).
+
+| Tệp | Nội dung |
+| --- | --- |
+| `excel_hotel.xlsx` | Dòng tiêu đề, dòng 2–26 có 3 nhân vật, dòng 17 trống lời thoại; `Sheet2` có một dòng, không tiêu đề |
+| `excel_cells.xlsx` | Ô số, ngày, giờ, phần trăm, công thức, ô lỗi, ô gộp, chữ nhiều định dạng |
+| `excel_password.xlsx` | Mật khẩu mở file là `test` |
+| `excel97.xls` | Tệp Excel 97–2003 |
+| `excel_utf8.csv` | Lưu kiểu "CSV UTF-8", có BOM |
+| `excel_unicode_tab.csv` | Lưu kiểu "Unicode Text": UTF-16, ngăn bằng tab |

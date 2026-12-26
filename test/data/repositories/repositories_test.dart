@@ -12,6 +12,7 @@ import 'package:listening_studio/data/repositories/segment_repository.dart';
 import 'package:listening_studio/data/tables.dart';
 import 'package:listening_studio/domain/character.dart';
 import 'package:listening_studio/domain/dialogue.dart';
+import 'package:listening_studio/domain/dialogue_import.dart';
 import 'package:listening_studio/domain/project.dart';
 import 'package:listening_studio/domain/segment.dart';
 
@@ -40,6 +41,136 @@ void main() {
     db,
     clock: clock,
   ).create(title: title, type: ProjectType.dialogue, accent: Accent.uk);
+
+  group('import hội thoại', () {
+    late SegmentRepository segments;
+    late CharacterRepository characters;
+    late Project project;
+    setUp(() async {
+      segments = SegmentRepository(db, clock: clock);
+      characters = CharacterRepository(db, clock: clock);
+      project = await newProject();
+      for (final (name, voice) in [('Tom', 'v1'), ('Guest', 'v2')]) {
+        final speaker = await characters.create(
+          projectId: project.id,
+          name: name,
+          voiceId: voice,
+        );
+        await segments.addTurn(
+          projectId: project.id,
+          speakerId: speaker.id,
+          content: 'Old $name',
+        );
+      }
+      await segments.saveDraft(project.id, (speakerId: null, text: 'Dở'));
+    });
+
+    Future<List<(String, String?, int)>> cast() async => [
+      for (final c in await characters.getByProject(project.id))
+        (c.name, c.voiceId, c.colorIndex),
+    ];
+    Future<List<(String, String, int)>> lines() async {
+      final names = {
+        for (final c in await characters.getByProject(project.id)) c.id: c.name,
+      };
+      return [
+        for (final s in await segments.getByProject(project.id))
+          (names[s.characterId]!, s.content, s.order),
+      ];
+    }
+
+    const turns = [
+      (speaker: 'Manager', line: 'Hello.'),
+      (speaker: 'guest', line: 'Hi.'),
+      (speaker: 'Manager', line: 'Bye.'),
+    ];
+
+    test(
+      'thay thế: chỉ còn nhân vật trong file, trùng tên giữ giọng',
+      () async {
+        now = now.add(const Duration(minutes: 1));
+        await segments.importTurns(project.id, turns, append: false);
+        expect(await cast(), [('Manager', null, 0), ('guest', 'v2', 1)]);
+        expect(await lines(), [
+          ('Manager', 'Hello.', 0),
+          ('guest', 'Hi.', 1),
+          ('Manager', 'Bye.', 2),
+        ]);
+        expect((await segments.readDraft(project.id)).text, 'Dở');
+        final saved = await ProjectRepository(db).findById(project.id);
+        expect(saved!.updatedAt, now);
+      },
+    );
+
+    test('chèn vào cuối: giữ lượt và nhân vật cũ', () async {
+      await segments.importTurns(project.id, turns, append: true);
+      expect(await cast(), [
+        ('Tom', 'v1', 0),
+        ('Guest', 'v2', 1),
+        ('Manager', null, 2),
+      ]);
+      expect(await lines(), [
+        ('Tom', 'Old Tom', 0),
+        ('Guest', 'Old Guest', 1),
+        ('Manager', 'Hello.', 2),
+        ('Guest', 'Hi.', 3),
+        ('Manager', 'Bye.', 4),
+      ]);
+    });
+
+    test('quá bốn nhân vật hay lỗi giữa chừng: bài không đổi', () async {
+      final before = [await cast(), await lines()];
+      Future<void> fails(List<ImportedTurn> turns, bool append, Object error) =>
+          expectLater(
+            segments.importTurns(project.id, turns, append: append),
+            throwsA(error),
+          );
+      final five = [
+        for (final name in ['A', 'B', 'C', 'D', 'E'])
+          (speaker: name, line: 'x'),
+      ];
+      await fails(five, false, isA<CharacterException>());
+      await fails(five.take(3).toList(), true, isA<CharacterException>());
+      await db.customStatement(
+        "CREATE TRIGGER fail BEFORE INSERT ON segments WHEN NEW.text = 'Bye.' "
+        "BEGIN SELECT RAISE(ABORT, 'x'); END",
+      );
+      await fails(turns, false, isA<SqliteException>());
+      expect([await cast(), await lines()], before);
+      expect((await segments.readDraft(project.id)).text, 'Dở');
+    });
+
+    test('tạo bài mới: một người nói thì thêm người thứ hai', () async {
+      final created = await segments.createDialogue(
+        title: 'File',
+        accent: Accent.us,
+        turns: [(speaker: 'Tom', line: 'Hi.')],
+      );
+      expect(created.type, ProjectType.dialogue);
+      final cast = await characters.getByProject(created.id);
+      expect([for (final c in cast) c.name], ['Tom', 'B']);
+      await expectLater(
+        segments.createDialogue(
+          title: 'Hỏng',
+          accent: Accent.us,
+          turns: [
+            for (final name in ['A', 'B', 'C', 'D', 'E'])
+              (speaker: name, line: 'x'),
+          ],
+        ),
+        throwsA(isA<CharacterException>()),
+      );
+      final titles = await db.select(db.projects).map((p) => p.title).get();
+      expect(titles, ['Hotel', 'File']);
+    });
+
+    test('5.000 lượt', () async {
+      await segments.importTurns(project.id, [
+        for (var i = 0; i < 5000; i++) (speaker: 'P${i % 4}', line: 'Line $i'),
+      ], append: false);
+      expect(await lines(), hasLength(5000));
+    });
+  });
 
   group('ProjectRepository', () {
     late ProjectRepository projects;

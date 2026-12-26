@@ -31,6 +31,8 @@ const _visibleArguments = {
 const _letterTables = {
   // Bảng chữ cái dùng để tìm và sắp xếp.
   'lib/domain/vietnamese_text.dart',
+  // Tên cột để nhận ra dòng tiêu đề của file bảng tính.
+  'lib/core/import/header_labels.dart',
 };
 
 final _vietnamese = RegExp(
