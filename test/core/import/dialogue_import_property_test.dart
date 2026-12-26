@@ -5,6 +5,7 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:listening_studio/core/import/csv_import.dart';
+import 'package:listening_studio/core/import/import_file.dart';
 import 'package:listening_studio/domain/dialogue_import.dart';
 
 /// Ghi ô như Excel: chỉ đặt trong nháy kép khi cần.
@@ -35,7 +36,9 @@ void main() {
       final expected = <(String, String)>[];
       var speaker = '';
       var skipped = 0;
-      final count = 4 + random.nextInt(20);
+      final count = 1 + random.nextInt(20);
+      // Mọi lời đều có dấu của loại phân cách khác.
+      final ending = const ['', ', ok; ok'][random.nextInt(2)];
       for (var i = 0; i < count; i++) {
         final repeat = i > 0 && random.nextInt(5) == 0;
         if (!repeat) speaker = cast[random.nextInt(cast.length)];
@@ -43,9 +46,10 @@ void main() {
         final line = empty
             ? ''
             : [
-                for (var n = 1 + random.nextInt(4); n > 0; n--)
-                  pieces[random.nextInt(pieces.length)],
-              ].join(' ');
+                    for (var n = 1 + random.nextInt(4); n > 0; n--)
+                      pieces[random.nextInt(pieces.length)],
+                  ].join(' ') +
+                  ending;
         table.add((repeat ? '' : typed(speaker), line));
         if (empty) {
           skipped++;
@@ -57,10 +61,13 @@ void main() {
       final delimiter = const [',', ';', '\t'][random.nextInt(3)];
       final newline = random.nextBool() ? '\r\n' : '\n';
       final hasHeader = random.nextBool();
+      final swapped = hasHeader && random.nextBool();
+      String row(String a, String b) =>
+          swapped ? '$b$delimiter$a' : '$a$delimiter$b';
       final csv = [
-        if (hasHeader) 'Nhân vật${delimiter}Lời thoại',
+        if (hasHeader) row('Nhân vật', 'Lời thoại'),
         for (final (a, b) in table)
-          '${_cell(a, delimiter)}$delimiter${_cell(b, delimiter)}',
+          row(_cell(a, delimiter), _cell(b, delimiter)),
       ].join(newline);
 
       final sheet = parseCsv(random.nextBool() ? '\uFEFF$csv' : csv)!;
@@ -78,5 +85,28 @@ void main() {
       expect(speakers, hasLength(plan.speakerCount), reason: reason);
       expect(plan.canImport, speakers.length <= 4, reason: reason);
     }
+  });
+
+  test('20.000 tệp .csv hỏng ngẫu nhiên: không văng lỗi', () {
+    const pieces = ['"', '""', ',', ';', '\t', '\n', '\r', ' ', 'a', 'Tom'];
+    for (var seed = 0; seed < 20000; seed++) {
+      final random = Random(seed);
+      final csv = [
+        for (var n = random.nextInt(14); n > 0; n--)
+          pieces[random.nextInt(pieces.length)],
+      ].join();
+      expect(() => parseCsv(csv), returnsNormally, reason: 'seed $seed\n$csv');
+    }
+  });
+
+  test('tệp 1 MB dày dấu phân cách và nháy kép: đọc dưới 5 giây', () {
+    final csv = 'Tom;"Hi, ""Mai"", ok";x\n' * 43000;
+    final watch = Stopwatch()..start();
+    try {
+      parseCsv(csv);
+    } on ImportException catch (error) {
+      expect(error.failure, ImportFailure.tooManyRows);
+    }
+    expect(watch.elapsed, lessThan(const Duration(seconds: 5)));
   });
 }

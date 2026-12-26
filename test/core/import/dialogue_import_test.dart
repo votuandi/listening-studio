@@ -62,6 +62,64 @@ void main() {
       expect(_rows(comma).first, (1, 'Tom', 'One; two'));
     });
 
+    for (final (name, text, expected) in <(String, String, List<_Row>)>[
+      (
+        'chấm phẩy, mọi lời có dấu phẩy',
+        'Tom;Hi, Mai.\nMai;Hello, Tom.',
+        [(1, 'Tom', 'Hi, Mai.'), (2, 'Mai', 'Hello, Tom.')],
+      ),
+      (
+        'chấm phẩy, một dòng',
+        'Tom;Hello, how are you?',
+        [(1, 'Tom', 'Hello, how are you?')],
+      ),
+      (
+        'chấm phẩy, có tiêu đề',
+        'Speaker;Line\nTom;Hi, Mai.',
+        [(1, 'Speaker', 'Line'), (2, 'Tom', 'Hi, Mai.')],
+      ),
+      (
+        'chấm phẩy, tên trống và cột thừa',
+        'Tom;Hi, Mai.;a, b\n;Bye, Mai.;c, d',
+        [(1, 'Tom', 'Hi, Mai.'), (2, '', 'Bye, Mai.')],
+      ),
+      (
+        'chấm phẩy, ô nhiều dòng đều có dấu phẩy',
+        'Tom;"One, a\nTwo, b\nThree, c\nFour, d"',
+        [(1, 'Tom', 'One, a\nTwo, b\nThree, c\nFour, d')],
+      ),
+      (
+        'chấm phẩy, một tên có dấu phẩy',
+        'Lee, Tom;Hi.\nMai;Hello.',
+        [(1, 'Lee, Tom', 'Hi.'), (2, 'Mai', 'Hello.')],
+      ),
+      (
+        'phẩy, mọi lời có dấu chấm phẩy',
+        'Tom,Hi; Mai.\nMai,Hello; Tom.',
+        [(1, 'Tom', 'Hi; Mai.'), (2, 'Mai', 'Hello; Tom.')],
+      ),
+      (
+        'phẩy, một dòng',
+        'Tom,Hello; how are you?',
+        [(1, 'Tom', 'Hello; how are you?')],
+      ),
+      (
+        'phẩy, có tiêu đề',
+        'Speaker,Line\nTom,Hi; Mai.',
+        [(1, 'Speaker', 'Line'), (2, 'Tom', 'Hi; Mai.')],
+      ),
+      (
+        'tab, lời có cả phẩy và chấm phẩy',
+        'Tom\tHi, Mai; bye.\nMai\tOh, Tom; bye.',
+        [(1, 'Tom', 'Hi, Mai; bye.'), (2, 'Mai', 'Oh, Tom; bye.')],
+      ),
+      ('tab, một dòng', 'Tom\tHi, Mai; bye.', [(1, 'Tom', 'Hi, Mai; bye.')]),
+    ]) {
+      test('chọn dấu phân cách: $name', () async {
+        expect(_rows(await csv(text)), expected);
+      });
+    }
+
     test('nháy kép, xuống dòng và dấu phân cách trong ô', () async {
       final sheet = await csv(
         'Tom,"He said ""hi"", then left.\r\nReally; yes."\r\nAnn,Say "hi".\r\n',
@@ -119,6 +177,28 @@ void main() {
   });
 
   group('dòng tiêu đề', () {
+    test('tiêu đề đảo cột thì đọc cột theo tiêu đề', () async {
+      const expected = [
+        (1, 'Speaker', 'Line'),
+        (2, 'Tom', 'Hi, Mai.'),
+        (3, 'Mai', 'Bye, Tom.'),
+      ];
+      final fromCsv = await csv('Line;Speaker\nHi, Mai.;Tom\nBye, Tom.;Mai');
+      final fromExcel = (await excel(
+        xlsx({
+          'A': xlsxRows([
+            ('Line', 'Speaker'),
+            ('Hi, Mai.', 'Tom'),
+            ('Bye, Tom.', 'Mai'),
+          ]),
+        }),
+      )).single;
+      for (final sheet in [fromCsv, fromExcel]) {
+        expect(sheet.hasHeader, isTrue);
+        expect(_rows(sheet), expected);
+      }
+    });
+
     for (final (a, b, expected) in [
       ('Speaker', 'Line', true),
       ('SPEAKER', 'line', true),

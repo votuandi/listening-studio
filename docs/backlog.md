@@ -157,7 +157,10 @@ Mục tiêu: giáo viên soạn được hội thoại 2–4 nhân vật, bằng
   - Bài đang có nội dung thì hỏi Thay thế hay Chèn trước khi xem trước. Khi chèn, nhân vật sẵn có tính vào giới hạn 4 và không bỏ được, nhưng gộp được tên trong file vào họ. Khi thay thế, người trùng tên giữ giọng và màu.
   - File chỉ có một nhân vật thì thêm một nhân vật mặc định, vì hội thoại cần ít nhất hai người.
   - Giới hạn: .csv 1 MB; .xlsx 20 MB và 32 MB sau giải nén; 10.000 dòng; 5.000 từ; tên 30 ký tự. Sheet ẩn và sheet trống không hiện để chọn.
-  - Cột đảo (lời thoại ở A, tên ở B) không tự đổi; danh sách tên và dòng xem trước cho thấy ngay. Lời thoại trong .csv có dấu phẩy mà không đặt trong nháy kép thì phần sau dấu phẩy bị coi là cột thừa và mất; file do Excel lưu luôn có nháy kép.
+  - Dấu phân cách của .csv (phẩy, chấm phẩy, tab) lấy theo dấu đứng ngay sau ô đầu tiên của đa số dòng; giáo viên chưa tự đổi được. Tên có dấu phẩy ở đa số dòng của tệp phân cách bằng chấm phẩy (`Lee, Tom;Hi`) thì đoán sai.
+  - Có tiêu đề "Lời thoại | Nhân vật" thì đọc hai cột theo tiêu đề. Cột đảo mà không có tiêu đề thì không tự đổi; danh sách tên và dòng xem trước cho thấy ngay.
+  - Lời thoại trong .csv có đúng dấu phân cách mà không đặt trong nháy kép thì phần sau bị coi là cột thừa và mất; file do Excel lưu luôn có nháy kép.
+  - Chưa làm, từ review: nháy kép mở mà không đóng trong .csv làm các dòng sau gộp vào một lượt, không có cảnh báo riêng (chỉ thấy ở màn Xem trước); ô ngày trong .xlsx dùng hệ ngày 1904 (Excel cho Mac cũ) sẽ lệch 1.462 ngày.
   - Việc cho US-20: mục "Tải file mẫu" đặt vào menu ⋮ của `dialogue_editor.dart` và cạnh thẻ tuỳ chọn của `import_preview_screen.dart`; app chưa nhắc tới file mẫu ở đâu.
 - [ ] [US-20](stories/US-20.md) Tải file Excel mẫu (1 SP, Should)
 

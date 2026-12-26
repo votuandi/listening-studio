@@ -14,14 +14,17 @@ const _lineLabels = {
 
 final _notLetters = RegExp(r'[^\p{L} ]', unicode: true);
 
-/// Dòng có hai ô [a] và [b] là tiêu đề như "Speaker | Line". Cần nhận ra cả hai
-/// ô, vì "Speaker" hay "Name" cũng có thể là tên nhân vật.
-bool looksLikeHeader(String a, String b) {
-  final first = _label(a);
-  final second = _label(b);
-  return _speakerLabels.contains(first) && _lineLabels.contains(second) ||
-      _lineLabels.contains(first) && _speakerLabels.contains(second);
-}
+/// Dòng có hai ô [a] và [b] là tiêu đề, theo thứ tự nào cũng được. Cần nhận ra
+/// cả hai ô, vì "Speaker" hay "Name" cũng có thể là tên nhân vật.
+bool looksLikeHeader(String a, String b) =>
+    _isHeader(a, b) || isSwappedHeader(a, b);
+
+/// Tiêu đề ghi cột lời thoại trước cột tên, như "Line | Speaker".
+bool isSwappedHeader(String a, String b) => _isHeader(b, a);
+
+bool _isHeader(String speaker, String line) =>
+    _speakerLabels.contains(_label(speaker)) &&
+    _lineLabels.contains(_label(line));
 
 String _label(String cell) =>
     characterNameKey(characterNameKey(cell).replaceAll(_notLetters, ''));

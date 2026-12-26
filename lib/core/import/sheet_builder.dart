@@ -17,14 +17,19 @@ class SheetBuilder {
   final _rows = <ImportRow>[];
   int _chars = 0;
 
+  /// Dòng tiêu đề cho biết cột A là lời thoại và cột B là tên.
+  bool _swapped = false;
+
   /// [a] và [b] là chữ của cột A và B ở dòng [number], chưa chuẩn hoá.
   void add(int number, String a, String b) {
     _chars += a.length + b.length;
     if (_chars > _maxSheetChars) {
       throw const ImportException(ImportFailure.tooLarge, maxMegabytes: 1);
     }
-    final speaker = cleanCharacterName(normalizeImportedText(a));
-    final line = normalizeImportedText(b);
+    if (_rows.isEmpty) _swapped = isSwappedHeader(a, b);
+    final (name, content) = _swapped ? (b, a) : (a, b);
+    final speaker = cleanCharacterName(normalizeImportedText(name));
+    final line = normalizeImportedText(content);
     if (speaker.isEmpty && line.isEmpty) return;
     if (number > maxSheetRows) {
       throw const ImportException(ImportFailure.tooManyRows);
