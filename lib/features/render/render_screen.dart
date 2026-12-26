@@ -65,8 +65,9 @@ class _RenderScreenState extends ConsumerState<RenderScreen> {
 
   /// Rời màn khi không còn gì để theo dõi.
   void _follow(RenderStatus? status) {
-    if (_isLeaving || _isClosed || (status != null && status is! RenderDone))
+    if (_isLeaving || _isClosed || (status != null && status is! RenderDone)) {
       return;
+    }
     _isLeaving = true;
     // Hộp thoại "Dừng tạo?" có thể đang mở phía trên.
     final route = ModalRoute.of(context);
