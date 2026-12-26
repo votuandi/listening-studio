@@ -88,7 +88,7 @@ class _TextPrepScreenState extends ConsumerState<TextPrepScreen> {
                 );
               }
               final sentence = sentences[index - 1];
-              final spoken = explain(sentence);
+              final spoken = readSentence(sentence).spokenText;
               return ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(sentence),

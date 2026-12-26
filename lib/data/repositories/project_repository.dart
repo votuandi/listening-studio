@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:drift/extensions/json1.dart';
+import 'package:text_prep/text_prep.dart' show TagOptions, readsDifferently;
 
 import '../../domain/character.dart';
 import '../../domain/lesson_settings.dart';
@@ -20,7 +21,7 @@ class ProjectRepository {
 
   /// Độ dài của từng lượt theo id, để [watchAll] không tách câu lại cả thư viện
   /// sau mỗi thay đổi.
-  final _sizes = <int, (String, TextSize)>{};
+  final _sizes = <int, (String, TagOptions, TextSize)>{};
 
   /// Mọi đường tạo bài đều qua đây. Không có [settingsJson] thì bài lấy nhịp đọc
   /// giáo viên đã đặt làm mặc định.
@@ -121,17 +122,25 @@ class ProjectRepository {
             OrderingTerm.desc(projects.updatedAt),
             OrderingTerm.desc(projects.id),
           ]);
+    final live = <int>{};
     return query
         .map(
           (row) => _summarize(
             row.readTable(projects),
+            live: live,
             lines: row.read(lines)!,
             cast: row.read(cast)!,
             audio: row.readTableOrNull(audios),
             activeModelId: activeModelId,
           ),
         )
-        .watch();
+        .watch()
+        .map((projects) {
+          // Lượt đã xoá thì thôi nhớ số đo của nó.
+          _sizes.removeWhere((id, _) => !live.contains(id));
+          live.clear();
+          return projects;
+        });
   }
 
   static Expression<String> _jsonArray(List<Expression> values) =>
@@ -139,6 +148,7 @@ class ProjectRepository {
 
   ProjectSummary _summarize(
     Project project, {
+    required Set<int> live,
     required String lines,
     required String cast,
     required ProjectAudioRow? audio,
@@ -151,14 +161,19 @@ class ProjectRepository {
     };
     final sizes = <(TextSize, int)>[];
     var wordCount = 0;
-    var speedChanged = false;
+    final rendered = audio?.settings;
+    var readingChanged = false;
     for (final row in jsonDecode(lines) as List<Object?>) {
-      final [id!, characterId, rendered, text!] = row! as List<Object?>;
+      final [id!, characterId, renderedSpeed, text!] = row! as List<Object?>;
+      live.add(id as int);
       final speed = settings.speedOf(offsets[characterId] ?? 0);
-      final size = _sizeOf(id as int, text as String);
+      final size = _sizeOf(id, text as String, settings.tags);
       wordCount += size.words;
       sizes.add((size, speed));
-      speedChanged |= rendered != null && rendered != speed;
+      readingChanged |=
+          renderedSpeed != null && renderedSpeed != speed ||
+          rendered != null &&
+              readsDifferently(text, rendered.tags, settings.tags);
     }
     return ProjectSummary(
       project: project,
@@ -171,18 +186,19 @@ class ProjectRepository {
               isStale: audio.isStale,
               modelId: audio.modelId,
               activeModelId: activeModelId,
-              speedChanged: speedChanged,
-              pausesChanged: !settings.hasSamePauses(audio.settings),
+              readingChanged: readingChanged,
+              pausesChanged: !settings.hasSamePauses(rendered!),
             ),
     );
   }
 
-  TextSize _sizeOf(int segmentId, String text) {
-    if (_sizes[segmentId] case (final known, final size) when known == text) {
+  TextSize _sizeOf(int segmentId, String text, TagOptions tags) {
+    if (_sizes[segmentId] case (final known, final knownTags, final size)
+        when known == text && knownTags == tags) {
       return size;
     }
-    final size = measureText(text);
-    _sizes[segmentId] = (text, size);
+    final size = measureText(text, tags: tags);
+    _sizes[segmentId] = (text, tags, size);
     return size;
   }
 

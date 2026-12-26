@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart' show listEquals;
+import 'package:text_prep/text_prep.dart' show readsDifferently;
 
 import '../../domain/lesson_settings.dart';
 import '../../domain/project.dart';
@@ -72,8 +73,15 @@ class ProjectAudioRepository {
     final now = await readScript(script.projectId, script.pack);
     return now != null &&
         now.settings.hasSamePauses(script.settings) &&
-        listEquals(now.lines, script.lines);
+        listEquals(now.lines, script.lines) &&
+        !_readsDifferently(script, now.settings);
   }
+
+  /// Có câu nghe khác đi giữa hai cách đọc tag.
+  static bool _readsDifferently(RenderScript script, LessonSettings other) =>
+      script.lines.any(
+        (line) => readsDifferently(line.text, script.settings.tags, other.tags),
+      );
 
   /// Bản đang có chỉ khác [script] ở khoảng nghỉ, nên ghép lại từ tệp của nó là
   /// đủ. Null khi có câu phải đọc lại, chưa có bản nào, hoặc không đổi gì: khi
@@ -84,7 +92,8 @@ class ProjectAudioRepository {
         if (audio == null ||
             audio.isStale ||
             audio.settings.hasSamePauses(script.settings) ||
-            audio.modelId != script.pack.modelId) {
+            audio.modelId != script.pack.modelId ||
+            _readsDifferently(script, audio.settings)) {
           return null;
         }
         final rendered = {

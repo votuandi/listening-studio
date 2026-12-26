@@ -1,3 +1,7 @@
+import 'dart:math';
+
+import 'tags.dart';
+
 /// Tách [text] thành các đoạn cách nhau bởi dòng trống. Khoảng trắng ngăn cách
 /// nằm ở cuối đoạn trước, nên ghép các đoạn lại ra đúng [text].
 List<String> splitParagraphs(String text) {
@@ -19,8 +23,14 @@ const maxSentenceLength = 400;
 
 /// Tách một đoạn thành các câu, giữ nguyên chữ và bỏ khoảng trắng hai đầu câu.
 /// Dấu câu và ký hiệu đứng riêng nằm chung với câu bên cạnh. Không câu nào dài
-/// quá [maxSentenceLength].
-List<String> splitSentences(String paragraph) {
+/// quá [maxSentenceLength], trong đó tag chỉ tính phần chữ hiện ra và
+/// `[pause N]` tính một ký tự: đổi số giây không được dời chỗ cắt. Dòng trống
+/// luôn hết câu khi [source] có `[pause N]`. Tag không bao giờ bị cắt đôi; `[pause N]` giữa hai
+/// câu nằm ở đầu câu sau, đứng một mình trong đoạn thì thành một phần tử riêng.
+List<String> splitSentences(String source) {
+  // Dấu câu trong tag không được cắt câu, nên tìm chỗ cắt trên bản che tag.
+  final masked = _Masked(source);
+  final paragraph = masked.text;
   final ends = <int>[];
   var start = 0;
   var hasWord = false;
@@ -32,7 +42,9 @@ List<String> splitSentences(String paragraph) {
       while (end < paragraph.length && _isSpace(paragraph.codeUnitAt(end))) {
         end++;
       }
-      if (hasWord && _breaksAtNewline(paragraph, i)) {
+      final isBlankLine =
+          masked.hasPause && paragraph.substring(i + 1, end).contains('\n');
+      if (hasWord && (isBlankLine || _breaksAtNewline(paragraph, i))) {
         ends.add(start = end);
         hasWord = false;
       }
@@ -56,7 +68,7 @@ List<String> splitSentences(String paragraph) {
   final sentences = <String>[];
   start = 0;
   for (final end in ends) {
-    final sentence = paragraph.substring(start, end).trim();
+    final sentence = masked.source(start, end).trim();
     if (sentence.isNotEmpty) {
       sentences.addAll(splitLong(sentence, maxSentenceLength));
     }
@@ -65,29 +77,115 @@ List<String> splitSentences(String paragraph) {
   return sentences;
 }
 
+/// Văn bản đã che tag. `[pause N]` thành một khoảng trắng; tag khác thành một từ
+/// thường dài bằng chữ nó hiện ra, viết hoa hay thường như chữ đầu tiên. Từ đó có
+/// ít nhất ba ký tự, để dấu chấm sau `{spell:B}` không bị coi là của tên viết
+/// tắt. Nhờ vậy cách viết cú pháp không ảnh hưởng tới chỗ cắt. Tag quá dài thì để nguyên.
+class _Masked {
+  _Masked(this._source) {
+    final out = StringBuffer();
+    var end = 0;
+    for (final tag in scanTags(_source)) {
+      final length = tag.end - tag.start;
+      if (length > maxTagLength) continue;
+      out.write(_source.substring(end, tag.start));
+      end = tag.end;
+      final start = out.length;
+      if (tag.problem != null) {
+        out.write('X'.padRight(length, 'x'));
+      } else if (tag.kind == TagKind.pause) {
+        out.write(' ');
+        hasPause = true;
+      } else {
+        final first = tag.display[0];
+        out.write(
+          (_word.hasMatch(first) || _isDigit(first) ? first : 'X').padRight(
+            max(3, tag.display.length),
+            'x',
+          ),
+        );
+      }
+      tags.add((start: start, end: out.length, tag: tag));
+    }
+    out.write(_source.substring(end));
+    text = '$out';
+  }
+
+  final String _source;
+  late final String text;
+  bool hasPause = false;
+
+  /// Vị trí của từng tag trong [text].
+  final tags = <({int start, int end, InlineTag tag})>[];
+
+  /// Chữ gốc của [text] từ [from] tới [to], hai chỗ không nằm trong tag nào.
+  String source(int from, int to) =>
+      _source.substring(_sourceOffset(from), _sourceOffset(to));
+
+  int _sourceOffset(int offset) {
+    // Tag cuối cùng kết thúc trước hoặc ngay tại [offset].
+    var low = 0;
+    var high = tags.length;
+    while (low < high) {
+      final middle = (low + high) >> 1;
+      if (tags[middle].end <= offset) {
+        low = middle + 1;
+      } else {
+        high = middle;
+      }
+    }
+    if (low == 0) return offset;
+    final (start: _, :end, :tag) = tags[low - 1];
+    return offset - end + tag.end;
+  }
+
+  /// [cut] dời ra khỏi tag nó cắt trúng, nhưng không lùi về tới [from].
+  int outsideTags(int from, int cut) {
+    for (final (:start, :end, tag: _) in tags) {
+      if (start >= cut) break;
+      if (end > cut) return start > from ? start : end;
+    }
+    return cut;
+  }
+}
+
 /// Cắt [text] thành các phần dài tối đa [max] mã UTF-16, ưu tiên cắt sau dấu
 /// câu, rồi tới khoảng trắng. Chỉ một từ dài hơn [max] mới bị cắt giữa chừng.
+/// Tag nguyên vẹn không bị cắt đôi và được tính theo độ dài chữ nó hiện ra.
 List<String> splitLong(String text, int max) {
+  if (text.isEmpty) return const [];
+  final masked = _Masked(text);
+  final plain = masked.text;
   final parts = <String>[];
-  var rest = text;
-  while (rest.length > max) {
+  // Phần đang xét bắt đầu ở [from], có chữ từ [start].
+  var from = 0;
+  var start = 0;
+  while (plain.length - start > max) {
     // Khoảng trắng nằm ngay sau phần dài đúng [max] vẫn là chỗ cắt được.
-    final window = rest.substring(0, max + 1);
+    final window = plain.substring(start, start + max + 1);
     var cut = window.lastIndexOf(_pause) + 1;
     if (cut == 0) cut = window.lastIndexOf(_space);
     if (cut <= 0) {
       cut = max;
       // Không cắt đôi một emoji, không tách dấu rời khỏi chữ.
-      while (cut > 1 && _joinsPrevious(rest, cut)) {
+      while (cut > 1 && _joinsPrevious(plain, start + cut)) {
         cut--;
       }
       if (cut == 1) cut = max;
     }
-    parts.add(rest.substring(0, cut).trimRight());
-    rest = rest.substring(cut).trimLeft();
+    final end = masked.outsideTags(start, start + cut);
+    parts.add(masked.source(from, end).trim());
+    from = start = end;
+    while (start < plain.length && _isSpace(plain.codeUnitAt(start))) {
+      start++;
+    }
   }
-  if (rest.isNotEmpty) parts.add(rest);
-  return parts;
+  final rest = masked.source(from, plain.length);
+  parts.add(from == 0 ? rest : rest.trimLeft());
+  return [
+    for (final part in parts)
+      if (part.isNotEmpty) part,
+  ];
 }
 
 /// Dấu câu có khoảng trắng theo sau, nên không cắt "1,000" hay "7:45".
@@ -145,9 +243,9 @@ final _calendar = RegExp(
 
 /// Lời thoại rồi tới người nói: `"Where are you?" Anna asked.`
 final _reporting = RegExp(
-  r'\s+(?:(?:Mr|Mrs|Ms|Dr)\.?\s+)?\p{Lu}[\p{L}’'
+  r'\s+(?:(?:Mr|Mrs|Ms|Dr)\.?\s+)?\p{Lu}[\p{L}\p{M}’'
   "'"
-  r'-]*(?:\s+\p{Lu}[\p{L}-]*)?\s+'
+  r'-]*(?:\s+\p{Lu}[\p{L}\p{M}-]*)?\s+'
   '(?:said|says|asked|asks|replied|answered|shouted|cried|called|whispered|'
   r'added|explained|thought|exclaimed|wondered|laughed|smiled)\b',
   unicode: true,
@@ -155,10 +253,13 @@ final _reporting = RegExp(
 
 /// Hai câu dính nhau vì thiếu dấu cách: "animals.We". Tên miền thì không.
 final _gluedStart = RegExp(
-  r"(?=[\[{])|\p{Lu}(?:\p{Ll}[\p{L}'’]*(?!\.\p{Ll})(?![\p{L}/@])|(?=[\s'’]))",
+  r"(?=[\[{])|\p{Lu}\p{M}*(?:\p{Ll}[\p{L}\p{M}'’]*(?!\.\p{Ll})(?![\p{L}\p{M}/@])|(?=[\s'’]))",
   unicode: true,
 );
-final _gluedEnd = RegExp(r"^[\p{L}'’-]*\p{Ll}{2}$|^\d+$", unicode: true);
+final _gluedEnd = RegExp(
+  r"^[\p{L}\p{M}'’-]*(?:\p{Ll}\p{M}*){2}$|^\d+$",
+  unicode: true,
+);
 
 /// Viết tắt luôn có chữ theo sau.
 const _leadingAbbreviations = {
@@ -200,11 +301,17 @@ const _otherAbbreviations = {
 };
 final _dash = RegExp('[-–—/]');
 final _weekday = RegExp(r'^(?:Mon|Tues?|Wed|Thu(?:rs?)?|Fri|Sat|Sun)$');
-final _country = RegExp(r'^(?:(?:\p{Lu}\.)+\p{Lu}|Ph\.D)$', unicode: true);
-final _word = RegExp(r"[\p{L}'’]+", unicode: true);
-final _dottedAbbreviation = RegExp(r'^(\p{L}\.)+\p{L}$', unicode: true);
+final _country = RegExp(
+  r'^(?:(?:\p{Lu}\p{M}*\.)+\p{Lu}\p{M}*|Ph\.D)$',
+  unicode: true,
+);
+final _word = RegExp(r"[\p{L}\p{M}'’]+", unicode: true);
+final _dottedAbbreviation = RegExp(
+  r'^(\p{L}\p{M}*\.)+\p{L}\p{M}*$',
+  unicode: true,
+);
 final _listNumber = RegExp(r'^\d+$');
-final _initial = RegExp(r'^\p{L}$', unicode: true);
+final _initial = RegExp(r'^\p{L}\p{M}*$', unicode: true);
 
 /// Dấu câu nằm ở [mark]..[marksEnd], ngoặc đóng ngay sau nó tới [end].
 bool _isSentenceEnd(String text, int start, int mark, int marksEnd, int end) {

@@ -454,6 +454,59 @@ void main() {
       expect(await db.select(db.appSettings).get(), isEmpty);
     });
   }
+
+  test('nâng v10 lên v11: bài đã tạo có tag phải tạo lại đúng lượt có tag, bài '
+      'khác và dữ liệu giữ nguyên', () async {
+    final schema = await verifier.schemaAt(10);
+    final model = VoicePack.standard.modelId;
+    const lines = [
+      (1, 1, 'Hello.'),
+      (2, 1, 'I am {spell:SMITH}.'),
+      (3, 1, 'Wait [pause 3'),
+      (4, 2, 'Take [note] of {x}.'),
+      (5, 3, '[pause 3]'),
+    ];
+    for (final statement in [
+      for (final id in [1, 2, 3]) ...[
+        'INSERT INTO projects (id, title, type, accent, created_at, '
+            "updated_at) VALUES ($id, 'P', 'dialogue', 'uk', 1, 1)",
+        'INSERT INTO characters (id, project_id, name, voice_id, "order", '
+            "color_index) VALUES ($id, $id, 'Guest', 'bf_emma', 0, 0)",
+      ],
+      for (final (id, project, text) in lines)
+        'INSERT INTO segments (id, project_id, character_id, "text", "order", '
+            'paragraph_index, rendered_speed) '
+            "VALUES ($id, $project, $project, '$text', $id, 0, 100)",
+      // Bài 3 chưa tạo.
+      for (final id in [1, 2])
+        'INSERT INTO project_audios (project_id, directory, duration_ms, '
+            'model_id, is_stale, created_at, settings_json) '
+            "VALUES ($id, 'd$id', 3000, '$model', 0, 1, '{}')",
+    ]) {
+      schema.rawDatabase.execute(statement);
+    }
+    final db = AppDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 11);
+
+    final summaries = await ProjectRepository(db)
+        .watchAll(activeModelId: model)
+        .first;
+    expect(
+      {for (final s in summaries) s.project.id: s.audioStatus},
+      {1: AudioStatus.stale, 2: AudioStatus.ready, 3: AudioStatus.notCreated},
+    );
+    final segments = await db.select(db.segments).get();
+    expect([for (final s in segments) (s.id, s.projectId, s.content)], lines);
+    expect(
+      [
+        for (final s in segments)
+          if (s.audioStale) s.id,
+      ],
+      [2, 3],
+    );
+    expect((await ProjectAudioRepository(db).find(1))!.directory, 'd1');
+  });
 }
 
 Future<Map<String, List<Map<String, Object?>>>> _dump(

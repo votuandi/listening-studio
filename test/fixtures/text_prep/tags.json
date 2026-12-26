@@ -1,0 +1,1166 @@
+[
+ {
+  "input": "My surname is {spell:WALLACE}",
+  "display": "My surname is W-A-L-L-A-C-E",
+  "sentences": [
+   {
+    "text": "My surname is {spell:WALLACE}",
+    "parts": [
+     [
+      0,
+      "My surname is"
+     ],
+     [
+      300,
+      "W."
+     ],
+     [
+      300,
+      "A."
+     ],
+     [
+      300,
+      "double L."
+     ],
+     [
+      300,
+      "A."
+     ],
+     [
+      300,
+      "C."
+     ],
+     [
+      300,
+      "E."
+     ]
+    ]
+   }
+  ],
+  "note": "Journey 2"
+ },
+ {
+  "input": "{digits:07700 900461}",
+  "display": "07700 900461",
+  "sentences": [
+   {
+    "text": "{digits:07700 900461}",
+    "parts": [
+     [
+      0,
+      "oh, seven, seven, oh, oh... nine, oh, oh, four, six, one"
+     ]
+    ]
+   }
+  ],
+  "note": "Journey 3"
+ },
+ {
+  "input": "{spell:SMITH}",
+  "display": "S-M-I-T-H",
+  "sentences": [
+   {
+    "text": "{spell:SMITH}",
+    "parts": [
+     [
+      0,
+      "S."
+     ],
+     [
+      300,
+      "M."
+     ],
+     [
+      300,
+      "I."
+     ],
+     [
+      300,
+      "T."
+     ],
+     [
+      300,
+      "H."
+     ]
+    ]
+   }
+  ],
+  "note": "Tag là cả câu"
+ },
+ {
+  "input": "My name is Tom {spell:BAKER} and I live on a farm.",
+  "display": "My name is Tom B-A-K-E-R and I live on a farm.",
+  "sentences": [
+   {
+    "text": "My name is Tom {spell:BAKER} and I live on a farm.",
+    "parts": [
+     [
+      0,
+      "My name is Tom"
+     ],
+     [
+      300,
+      "B."
+     ],
+     [
+      300,
+      "A."
+     ],
+     [
+      300,
+      "K."
+     ],
+     [
+      300,
+      "E."
+     ],
+     [
+      300,
+      "R."
+     ],
+     [
+      300,
+      "and I live on a farm."
+     ]
+    ]
+   }
+  ],
+  "note": "Tag giữa câu"
+ },
+ {
+  "input": "That is {spell:SMITH}. Thank you.",
+  "display": "That is S-M-I-T-H. Thank you.",
+  "sentences": [
+   {
+    "text": "That is {spell:SMITH}.",
+    "parts": [
+     [
+      0,
+      "That is"
+     ],
+     [
+      300,
+      "S."
+     ],
+     [
+      300,
+      "M."
+     ],
+     [
+      300,
+      "I."
+     ],
+     [
+      300,
+      "T."
+     ],
+     [
+      300,
+      "H."
+     ]
+    ]
+   },
+   {
+    "text": "Thank you.",
+    "parts": [
+     [
+      0,
+      "Thank you."
+     ]
+    ]
+   }
+  ],
+  "note": "Tag cuối câu, trước dấu chấm"
+ },
+ {
+  "input": "{spell:MISSISSIPPI}",
+  "display": "M-I-S-S-I-S-S-I-P-P-I",
+  "sentences": [
+   {
+    "text": "{spell:MISSISSIPPI}",
+    "parts": [
+     [
+      0,
+      "M."
+     ],
+     [
+      300,
+      "I."
+     ],
+     [
+      300,
+      "S."
+     ],
+     [
+      300,
+      "S."
+     ],
+     [
+      300,
+      "I."
+     ],
+     [
+      300,
+      "S."
+     ],
+     [
+      300,
+      "S."
+     ],
+     [
+      300,
+      "I."
+     ],
+     [
+      300,
+      "P."
+     ],
+     [
+      300,
+      "P."
+     ],
+     [
+      300,
+      "I."
+     ]
+    ]
+   }
+  ],
+  "options": {
+   "doubleLetters": false
+  },
+  "note": "Tắt tuỳ chọn double"
+ },
+ {
+  "input": "{spell:AAA}",
+  "display": "A-A-A",
+  "sentences": [
+   {
+    "text": "{spell:AAA}",
+    "parts": [
+     [
+      0,
+      "double A."
+     ],
+     [
+      300,
+      "A."
+     ]
+    ]
+   }
+  ],
+  "note": "Ba chữ giống nhau"
+ },
+ {
+  "input": "{spell:Đặng Lê}",
+  "display": "Đ-ặ-n-g L-ê",
+  "sentences": [
+   {
+    "text": "{spell:Đặng Lê}",
+    "parts": [
+     [
+      0,
+      "D."
+     ],
+     [
+      300,
+      "A."
+     ],
+     [
+      300,
+      "N."
+     ],
+     [
+      300,
+      "G."
+     ],
+     [
+      600,
+      "L."
+     ],
+     [
+      300,
+      "E."
+     ]
+    ]
+   }
+  ],
+  "note": "Chữ có dấu đọc chữ cái gốc, khoảng trắng nghỉ dài gấp đôi"
+ },
+ {
+  "input": "{spell:SMITH-JONES}",
+  "display": "S-M-I-T-H - J-O-N-E-S",
+  "sentences": [
+   {
+    "text": "{spell:SMITH-JONES}",
+    "parts": [
+     [
+      0,
+      "S."
+     ],
+     [
+      300,
+      "M."
+     ],
+     [
+      300,
+      "I."
+     ],
+     [
+      300,
+      "T."
+     ],
+     [
+      300,
+      "H."
+     ],
+     [
+      300,
+      "hyphen."
+     ],
+     [
+      300,
+      "J."
+     ],
+     [
+      300,
+      "O."
+     ],
+     [
+      300,
+      "N."
+     ],
+     [
+      300,
+      "E."
+     ],
+     [
+      300,
+      "S."
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "{spell:S-M-I-T-H}",
+  "display": "S-M-I-T-H",
+  "sentences": [
+   {
+    "text": "{spell:S-M-I-T-H}",
+    "parts": [
+     [
+      0,
+      "S."
+     ],
+     [
+      300,
+      "M."
+     ],
+     [
+      300,
+      "I."
+     ],
+     [
+      300,
+      "T."
+     ],
+     [
+      300,
+      "H."
+     ]
+    ]
+   }
+  ],
+  "note": "Giáo viên tự gõ gạch nối"
+ },
+ {
+  "input": "{spell:O'Neill}",
+  "display": "O-'-N-e-i-l-l",
+  "sentences": [
+   {
+    "text": "{spell:O'Neill}",
+    "parts": [
+     [
+      0,
+      "O."
+     ],
+     [
+      300,
+      "apostrophe."
+     ],
+     [
+      300,
+      "N."
+     ],
+     [
+      300,
+      "E."
+     ],
+     [
+      300,
+      "I."
+     ],
+     [
+      300,
+      "double L."
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "{spell:AB120}",
+  "display": "A-B-1-2-0",
+  "sentences": [
+   {
+    "text": "{spell:AB120}",
+    "parts": [
+     [
+      0,
+      "A."
+     ],
+     [
+      300,
+      "B."
+     ],
+     [
+      300,
+      "one."
+     ],
+     [
+      300,
+      "two."
+     ],
+     [
+      300,
+      "oh."
+     ]
+    ]
+   }
+  ],
+  "note": "Chữ và số"
+ },
+ {
+  "input": "{spell:tom@ab.com}",
+  "display": "t-o-m-@-a-b-.-c-o-m",
+  "sentences": [
+   {
+    "text": "{spell:tom@ab.com}",
+    "parts": [
+     [
+      0,
+      "T."
+     ],
+     [
+      300,
+      "O."
+     ],
+     [
+      300,
+      "M."
+     ],
+     [
+      300,
+      "at."
+     ],
+     [
+      300,
+      "A."
+     ],
+     [
+      300,
+      "B."
+     ],
+     [
+      300,
+      "dot."
+     ],
+     [
+      300,
+      "C."
+     ],
+     [
+      300,
+      "O."
+     ],
+     [
+      300,
+      "M."
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "It is {spell:Fitz}.",
+  "display": "It is F-i-t-z.",
+  "sentences": [
+   {
+    "text": "It is {spell:Fitz}.",
+    "parts": [
+     [
+      0,
+      "It is"
+     ],
+     [
+      300,
+      "F."
+     ],
+     [
+      300,
+      "I."
+     ],
+     [
+      300,
+      "T."
+     ],
+     [
+      300,
+      "zed."
+     ]
+    ]
+   }
+  ],
+  "accent": "uk",
+  "note": "Giọng Anh-Anh đọc Z là zed"
+ },
+ {
+  "input": "Call {digits:0912 345 678} now.",
+  "display": "Call 0912 345 678 now.",
+  "sentences": [
+   {
+    "text": "Call {digits:0912 345 678} now.",
+    "parts": [
+     [
+      0,
+      "Call oh, nine, one, two... three, four, five... six, seven, eight now."
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "{digits:07700}",
+  "display": "07700",
+  "sentences": [
+   {
+    "text": "{digits:07700}",
+    "parts": [
+     [
+      0,
+      "zero, double seven, double zero"
+     ]
+    ]
+   }
+  ],
+  "options": {
+   "doubleDigits": true,
+   "zeroAsOh": false
+  }
+ },
+ {
+  "input": "{digits:+84 (0)912-34}",
+  "display": "+84 (0)912-34",
+  "sentences": [
+   {
+    "text": "{digits:+84 (0)912-34}",
+    "parts": [
+     [
+      0,
+      "plus, eight, four... zero... nine, one, two... three, four"
+     ]
+    ]
+   }
+  ],
+  "options": {
+   "zeroAsOh": false
+  }
+ },
+ {
+  "input": "I {say:read|red} it at 7 a.m. yesterday.",
+  "display": "I read it at 7 a.m. yesterday.",
+  "sentences": [
+   {
+    "text": "I {say:read|red} it at 7 a.m. yesterday.",
+    "parts": [
+     [
+      0,
+      "I red it at seven a.m. yesterday."
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "{say:Dr. No.|Doctor No} is here. Hi.",
+  "display": "Dr. No. is here. Hi.",
+  "sentences": [
+   {
+    "text": "{say:Dr. No.|Doctor No} is here.",
+    "parts": [
+     [
+      0,
+      "Doctor No is here."
+     ]
+    ]
+   },
+   {
+    "text": "Hi.",
+    "parts": [
+     [
+      0,
+      "Hi."
+     ]
+    ]
+   }
+  ],
+  "note": "Dấu chấm trong tag không cắt câu"
+ },
+ {
+  "input": "Two {say:reads|reds}, ok",
+  "display": "Two reads, ok",
+  "sentences": [
+   {
+    "text": "Two {say:reads|reds}, ok",
+    "parts": [
+     [
+      0,
+      "Two reds, ok"
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "Hello [pause 3] World",
+  "display": "Hello World",
+  "sentences": [
+   {
+    "text": "Hello [pause 3] World",
+    "parts": [
+     [
+      0,
+      "Hello"
+     ],
+     [
+      3000,
+      "World"
+     ]
+    ]
+   }
+  ],
+  "note": "Cắt câu thành hai phần đọc"
+ },
+ {
+  "input": "[pause 2] Hello.",
+  "display": "Hello.",
+  "sentences": [
+   {
+    "text": "[pause 2] Hello.",
+    "parts": [
+     [
+      2000,
+      "Hello."
+     ]
+    ]
+   }
+  ],
+  "note": "Đầu câu"
+ },
+ {
+  "input": "Feed the animals.[pause 2]",
+  "display": "Feed the animals.",
+  "sentences": [
+   {
+    "text": "Feed the animals.[pause 2]",
+    "parts": [
+     [
+      0,
+      "Feed the animals."
+     ]
+    ],
+    "pauseAfter": 2000
+   }
+  ],
+  "note": "Cuối bài, theo mockup"
+ },
+ {
+  "input": "Question one. [pause 5] Question two.",
+  "display": "Question one. Question two.",
+  "sentences": [
+   {
+    "text": "Question one.",
+    "parts": [
+     [
+      0,
+      "Question one."
+     ]
+    ]
+   },
+   {
+    "text": "[pause 5] Question two.",
+    "parts": [
+     [
+      5000,
+      "Question two."
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "One.\n[pause 3]\nTwo.",
+  "display": "One.\nTwo.",
+  "sentences": [
+   {
+    "text": "One.",
+    "parts": [
+     [
+      0,
+      "One."
+     ]
+    ]
+   },
+   {
+    "text": "[pause 3]\nTwo.",
+    "parts": [
+     [
+      3000,
+      "Two."
+     ]
+    ]
+   }
+  ],
+  "note": "Đứng riêng một dòng"
+ },
+ {
+  "input": "Title\n[pause 3]\nTwo.",
+  "display": "Title\nTwo.",
+  "sentences": [
+   {
+    "text": "Title\n[pause 3]",
+    "parts": [
+     [
+      0,
+      "Title"
+     ]
+    ],
+    "pauseAfter": 3000
+   },
+   {
+    "text": "Two.",
+    "parts": [
+     [
+      0,
+      "Two."
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "One.\n\n[pause 3]\n\nTwo.",
+  "display": "One.\n\nTwo.",
+  "sentences": [
+   {
+    "text": "One.",
+    "parts": [
+     [
+      0,
+      "One."
+     ]
+    ]
+   },
+   {
+    "text": "[pause 3]",
+    "parts": [],
+    "pauseAfter": 3000
+   },
+   {
+    "text": "Two.",
+    "parts": [
+     [
+      0,
+      "Two."
+     ]
+    ]
+   }
+  ],
+  "note": "Đứng riêng một đoạn"
+ },
+ {
+  "input": "[pause 5]",
+  "display": "",
+  "sentences": [
+   {
+    "text": "[pause 5]",
+    "parts": [],
+    "pauseAfter": 5000
+   }
+  ],
+  "note": "Đứng riêng một lượt thoại"
+ },
+ {
+  "input": "A [pause 1][pause 0.5] B",
+  "display": "A B",
+  "sentences": [
+   {
+    "text": "A [pause 1][pause 0.5] B",
+    "parts": [
+     [
+      0,
+      "A"
+     ],
+     [
+      1500,
+      "B"
+     ]
+    ]
+   }
+  ],
+  "note": "Hai tag liền nhau cộng lại"
+ },
+ {
+  "input": "Hi [pause 0,5], Tom",
+  "display": "Hi, Tom",
+  "sentences": [
+   {
+    "text": "Hi [pause 0,5], Tom",
+    "parts": [
+     [
+      0,
+      "Hi"
+     ],
+     [
+      500,
+      "Tom"
+     ]
+    ]
+   }
+  ],
+  "note": "Dấu phẩy thập phân"
+ },
+ {
+  "input": "{spell:A}[pause 2]{spell:B}",
+  "display": "A B",
+  "sentences": [
+   {
+    "text": "{spell:A}[pause 2]{spell:B}",
+    "parts": [
+     [
+      0,
+      "A."
+     ],
+     [
+      2000,
+      "B."
+     ]
+    ]
+   }
+  ],
+  "note": "Khoảng nghỉ của tag thay nhịp đánh vần"
+ },
+ {
+  "input": "Hi [Pause 1] {SPELL:ab} { digits : 5 }",
+  "display": "Hi a-b 5",
+  "sentences": [
+   {
+    "text": "Hi [Pause 1] {SPELL:ab} { digits : 5 }",
+    "parts": [
+     [
+      0,
+      "Hi"
+     ],
+     [
+      1000,
+      "A."
+     ],
+     [
+      300,
+      "B."
+     ],
+     [
+      300,
+      "five"
+     ]
+    ]
+   }
+  ],
+  "note": "Viết hoa và khoảng trắng thừa"
+ },
+ {
+  "input": "[pause 60] Hi",
+  "display": "Hi",
+  "sentences": [
+   {
+    "text": "[pause 60] Hi",
+    "parts": [
+     [
+      60000,
+      "Hi"
+     ]
+    ]
+   }
+  ],
+  "note": "Mức dài nhất"
+ },
+ {
+  "input": "Take [note] of {x} and [pauses].",
+  "display": "Take [note] of {x} and [pauses].",
+  "note": "Ngoặc thường",
+  "problems": []
+ },
+ {
+  "input": "Look at {name: Tom} [1].",
+  "display": "Look at {name: Tom} [1].",
+  "note": "Ngoặc nhọn không phải tag",
+  "problems": []
+ },
+ {
+  "input": "I spell: SMITH}",
+  "display": "I spell: SMITH}",
+  "note": "Chỉ có ngoặc đóng",
+  "problems": []
+ },
+ {
+  "input": "Say {spelling: x} [paused 3]",
+  "display": "Say {spelling: x} [paused 3]",
+  "note": "Tên gần giống tag",
+  "problems": []
+ },
+ {
+  "input": "Wait [pause 10",
+  "display": "Wait [pause 10",
+  "problems": [
+   {
+    "text": "[pause 10",
+    "problem": "unclosed"
+   }
+  ],
+  "note": "Journey 4"
+ },
+ {
+  "input": "Wait [pause 10 then go.",
+  "display": "Wait [pause 10 then go.",
+  "problems": [
+   {
+    "text": "[pause 10",
+    "problem": "unclosed"
+   }
+  ]
+ },
+ {
+  "input": "It is {spell:SMITH and I live here.\nBye.",
+  "display": "It is {spell:SMITH and I live here.\nBye.",
+  "problems": [
+   {
+    "text": "{spell:SMITH and I live here.",
+    "problem": "unclosed"
+   }
+  ],
+  "note": "Tag không sang dòng khác"
+ },
+ {
+  "input": "It is {spell:SM\nITH}.",
+  "display": "It is {spell:SM\nITH}.",
+  "problems": [
+   {
+    "text": "{spell:SM",
+    "problem": "unclosed"
+   }
+  ],
+  "note": "Xuống dòng trong tag"
+ },
+ {
+  "input": "{spell:{digits:12}}",
+  "display": "{spell:{digits:12}}",
+  "problems": [
+   {
+    "text": "{spell:{digits:12}}",
+    "problem": "nested"
+   }
+  ]
+ },
+ {
+  "input": "{spell:AB[pause 1]CD} ok",
+  "display": "{spell:AB[pause 1]CD} ok",
+  "problems": [
+   {
+    "text": "{spell:AB[pause 1]CD}",
+    "problem": "nested"
+   }
+  ]
+ },
+ {
+  "input": "{say:SMITH|{spell:SMITH}}",
+  "display": "{say:SMITH|{spell:SMITH}}",
+  "problems": [
+   {
+    "text": "{say:SMITH|{spell:SMITH}}",
+    "problem": "nested"
+   }
+  ]
+ },
+ {
+  "input": "{spell:} x",
+  "display": "{spell:} x",
+  "problems": [
+   {
+    "text": "{spell:}",
+    "problem": "empty"
+   }
+  ]
+ },
+ {
+  "input": "{digits: } x",
+  "display": "{digits: } x",
+  "problems": [
+   {
+    "text": "{digits: }",
+    "problem": "empty"
+   }
+  ]
+ },
+ {
+  "input": "{say:|red} x",
+  "display": "{say:|red} x",
+  "problems": [
+   {
+    "text": "{say:|red}",
+    "problem": "empty"
+   }
+  ]
+ },
+ {
+  "input": "{spell SMITH} x",
+  "display": "{spell SMITH} x",
+  "problems": [
+   {
+    "text": "{spell SMITH}",
+    "problem": "missingColon"
+   }
+  ]
+ },
+ {
+  "input": "{spell:...} x",
+  "display": "{spell:...} x",
+  "problems": [
+   {
+    "text": "{spell:...}",
+    "problem": "empty"
+   }
+  ]
+ },
+ {
+  "input": "{spell:漢字} x",
+  "display": "{spell:漢字} x",
+  "problems": [
+   {
+    "text": "{spell:漢字}",
+    "problem": "spellLetters"
+   }
+  ]
+ },
+ {
+  "input": "{digits:12AB} x",
+  "display": "{digits:12AB} x",
+  "problems": [
+   {
+    "text": "{digits:12AB}",
+    "problem": "digitsOnly"
+   }
+  ]
+ },
+ {
+  "input": "{say:read} x",
+  "display": "{say:read} x",
+  "problems": [
+   {
+    "text": "{say:read}",
+    "problem": "sayBar"
+   }
+  ]
+ },
+ {
+  "input": "{say:a|b|c} x",
+  "display": "{say:a|b|c} x",
+  "problems": [
+   {
+    "text": "{say:a|b|c}",
+    "problem": "sayBar"
+   }
+  ]
+ },
+ {
+  "input": "{say:read|...} x",
+  "display": "{say:read|...} x",
+  "problems": [
+   {
+    "text": "{say:read|...}",
+    "problem": "empty"
+   }
+  ]
+ },
+ {
+  "input": "[pause] x",
+  "display": "[pause] x",
+  "problems": [
+   {
+    "text": "[pause]",
+    "problem": "pauseSeconds"
+   }
+  ]
+ },
+ {
+  "input": "[pause three] x",
+  "display": "[pause three] x",
+  "problems": [
+   {
+    "text": "[pause three]",
+    "problem": "pauseSeconds"
+   }
+  ]
+ },
+ {
+  "input": "[pause -2] x",
+  "display": "[pause -2] x",
+  "problems": [
+   {
+    "text": "[pause -2]",
+    "problem": "pauseSeconds"
+   }
+  ]
+ },
+ {
+  "input": "[pause 0] x",
+  "display": "[pause 0] x",
+  "problems": [
+   {
+    "text": "[pause 0]",
+    "problem": "pauseRange"
+   }
+  ]
+ },
+ {
+  "input": "[pause 61] x",
+  "display": "[pause 61] x",
+  "problems": [
+   {
+    "text": "[pause 61]",
+    "problem": "pauseRange"
+   }
+  ]
+ },
+ {
+  "input": "{spell:AB and {digits:12} ok",
+  "display": "{spell:AB and 12 ok",
+  "problems": [
+   {
+    "text": "{spell:AB and",
+    "problem": "unclosed"
+   }
+  ],
+  "note": "Tag hỏng không nuốt tag đúng ở sau"
+ }
+]

@@ -5,6 +5,7 @@ import '../app/theme/app_theme_extensions.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'character_avatar.dart';
 import 'stale_mark.dart';
+import 'tag_text.dart';
 
 /// Một lượt thoại dạng bong bóng chat, căn trái hoặc phải.
 class DialogueBubble extends StatelessWidget {
@@ -80,7 +81,10 @@ class DialogueBubble extends StatelessWidget {
               if (isStale) StaleMark(l10n.audioStatusStale),
             ],
           ),
-          Text(text, style: theme.textTheme.bodyMedium),
+          Text.rich(
+            tagTextSpan(context, text),
+            style: theme.textTheme.bodyMedium,
+          ),
         ],
       ),
     );

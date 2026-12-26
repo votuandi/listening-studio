@@ -11,6 +11,7 @@ import '../../domain/character.dart';
 import '../../domain/passage.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_toast.dart';
+import '../../ui/tag_text.dart';
 
 /// Đang tạo file mẫu hoặc share sheet của nó còn mở.
 final dialogueTemplateProvider = NotifierProvider<DialogueTemplate, bool>(
@@ -62,6 +63,9 @@ DialogueTemplateText _text(AppLocalizations l10n) => (
         maxCharacters,
         maxCharacterNameLength,
         maxPassageWords,
+        spellExample,
+        digitsExample,
+        sayExample,
       )
       .split('\n'),
 );

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:text_prep/text_prep.dart' show TagOptions;
 
 import '../../app/theme/app_dimensions.dart';
 import '../../app/theme/app_theme_extensions.dart';
@@ -90,13 +91,14 @@ class _CastVoicesState extends ConsumerState<_CastVoices> with VoicePreviewing {
     );
   }
 
-  void _play(Reader reader) {
+  void _play(Reader reader, TagOptions tags) {
     setState(() => _message = null);
     unawaited(
       togglePreview(
         reader.spoken!.id,
         reader.firstLine ?? AppLocalizations.of(context).voicesSampleText,
         speed: reader.speed,
+        tags: tags,
       ),
     );
   }
@@ -131,7 +133,7 @@ class _CastVoicesState extends ConsumerState<_CastVoices> with VoicePreviewing {
             onPick: pack == null ? null : () => _pick(reader),
             onPlay: pack == null || reader.spoken == null
                 ? null
-                : () => _play(reader),
+                : () => _play(reader, data.tuning.settings.tags),
           ),
         if (!isPassage) _note(l10n.castVoicesHint),
         AppButton(

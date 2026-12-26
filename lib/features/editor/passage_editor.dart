@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:text_prep/text_prep.dart' show TagOptions;
 
 import '../../app/theme/app_dimensions.dart';
 import '../../app/theme/app_theme_extensions.dart';
@@ -11,6 +12,7 @@ import '../../core/import/passage_import.dart';
 import '../../data/providers.dart';
 import '../../domain/passage.dart';
 import '../../domain/project.dart';
+import '../../domain/reading_time.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_toast.dart';
 import '../../ui/confirm_dialog.dart';
@@ -24,6 +26,8 @@ import 'lesson_settings_sheet.dart';
 import 'narrator_card.dart';
 import 'project_voices.dart';
 import 'sentence_preview_screen.dart';
+import 'tag_bar.dart';
+import 'tag_editing.dart';
 import 'text_history.dart';
 import 'title_field.dart';
 
@@ -50,13 +54,16 @@ class PassageEditor extends ConsumerStatefulWidget {
 }
 
 class _PassageEditorState extends ConsumerState<PassageEditor> {
-  late final _body = TextEditingController(text: widget.text);
+  late final _body = TagTextController(text: widget.text);
   final _bodyFocus = FocusNode();
   late final _history = TextHistory(_body.value);
   late final Autosave<String> _autosave;
   late final AppLifecycleListener _lifecycle;
   late String _text = widget.text;
-  late Passage _passage = Passage(_text);
+  late Passage _passage = Passage(_text, tags: widget.project.settings.tags);
+
+  /// Đang chờ đo lại bài dài.
+  Timer? _measuring;
   bool _leaving = false;
   bool _importing = false;
 
@@ -79,6 +86,7 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
 
   @override
   void dispose() {
+    _measuring?.cancel();
     _lifecycle.dispose();
     _autosave.dispose();
     _body.dispose();
@@ -92,17 +100,41 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
     _text = _body.text;
     _history.record(_body.value);
     _autosave.change(_text);
-    setState(() => _passage = Passage(_text));
+    _measure();
+  }
+
+  TagOptions get _tags =>
+      (ref.read(lessonTuningProvider(widget.project.id))?.settings ??
+              widget.project.settings)
+          .tags;
+
+  static const _measureDelay = Duration(milliseconds: 250);
+
+  /// Đo lại sau khi chữ đổi. Bài dài mất nhiều khung hình, nên đo ở isolate khác
+  /// và cách nhau một quãng; trong lúc đó màn còn hiện số cũ. Vì vậy nút Tạo âm
+  /// thanh và Xem trước tự kiểm lại chữ đang có.
+  void _measure() {
+    if (_text.length <= maxInstantLength) {
+      _measuring?.cancel();
+      _measuring = null;
+      setState(() => _passage = Passage(_text, tags: _tags));
+      return;
+    }
+    // Không dời hẹn khi gõ tiếp, để gõ liên tục vẫn thấy số mới.
+    _measuring ??= Timer(_measureDelay, () async {
+      final passage = await Passage.measure(_text, _tags);
+      if (!mounted) return;
+      _measuring = null;
+      if (_text.length > maxInstantLength) setState(() => _passage = passage);
+      if (_passage.text != _text) _measure();
+    });
+    // Nút hoàn tác và trạng thái lưu vẫn phải đổi ngay.
+    setState(() {});
   }
 
   void _restore(TextEditingValue value) {
     _body.value = value;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _bodyFocus.context
-          ?.findAncestorStateOfType<EditableTextState>()
-          ?.bringIntoView(_body.selection.extent);
-    });
+    revealCaret(_body, _bodyFocus);
   }
 
   void _undo() => _restore(_history.undo());
@@ -181,13 +213,18 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
     await (_settings = showLessonSettingsSheet(context, widget.project.id));
   }
 
-  void _openPreview() => unawaited(
-    Navigator.of(context).push(
+  Future<void> _openPreview() async {
+    // Bài dài vừa gõ có thể chưa đo xong.
+    final passage = _passage.text == _text
+        ? _passage
+        : await Passage.measure(_text, _tags);
+    if (!mounted || passage.isEmpty) return;
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => SentencePreviewScreen(widget.project.id, _passage),
+        builder: (_) => SentencePreviewScreen(widget.project.id, passage),
       ),
-    ),
-  );
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -335,6 +372,12 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpacing.xs,
         children: [
+          TagBar(
+            controller: _body,
+            focusNode: _bodyFocus,
+            beforeInsert: _history.startStep,
+            afterInsert: _history.startStep,
+          ),
           Row(
             children: [
               Expanded(
@@ -368,8 +411,10 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
             ],
           ),
           CreateAudioButton(
-            isEmpty: _passage.isEmpty,
+            isEmpty: !_passage.isReadable,
             wordCount: _passage.wordCount,
+            tagProblems: _passage.tagProblems,
+            onShowTagProblem: () => showTagProblem(_body, _bodyFocus),
             onCreate: () => createAudio(
               context,
               ref,
@@ -378,6 +423,7 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
                 await _settings;
                 return _autosave.flush();
               },
+              onTagProblem: () => showTagProblem(_body, _bodyFocus),
             ),
           ),
         ],

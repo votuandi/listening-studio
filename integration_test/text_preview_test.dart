@@ -15,6 +15,7 @@ import 'package:listening_studio/domain/project.dart';
 import 'package:listening_studio/domain/voice_pack.dart';
 import 'package:listening_studio/ui/dialogue_bubble.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:text_prep/text_prep.dart';
 
 import 'common/app.dart';
 import 'common/database.dart';
@@ -214,7 +215,9 @@ void main() {
         for (final number in ['One', 'Two', 'Three', 'Four', 'Five', 'Six'])
           sentences
               .load(
-                '$number people walked slowly to the old market by the river.',
+                readSentence(
+                  '$number people walked slowly to the old market by the river.',
+                ),
                 voice: findTtsVoice('bm_george')!,
                 speed: normalSpeed,
                 jobId: 'render',

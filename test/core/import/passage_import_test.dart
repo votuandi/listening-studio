@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -100,6 +101,13 @@ void main() {
       readPassageFile(write(('word ' * 5001).codeUnits)),
       failsWith(ImportFailure.tooLong, words: 5001),
     );
+  });
+
+  test('tag giữ nguyên từng ký tự, số từ không tính cú pháp', () async {
+    const typed = 'I am {spell:SMITH}. [pause 3]\n\n{say:read|red} [pause';
+    final imported = await readPassageFile(write(utf8.encode(typed)));
+    expect(imported.text, typed);
+    expect(imported.wordCount, 5);
   });
 
   test('.docx: nhận theo đuôi hoặc theo nội dung khi thiếu đuôi', () async {

@@ -1989,6 +1989,203 @@ i1.GeneratedColumn<String> _column_33(String aliasedName) =>
       type: i1.DriftSqlType.string,
       $customConstraints: 'NOT NULL',
     );
+
+final class Schema11 extends i0.VersionedSchema {
+  Schema11({required super.database}) : super(version: 11);
+  @override
+  late final List<i1.DatabaseSchemaEntity> entities = [
+    projects,
+    characters,
+    segments,
+    audioCache,
+    exports,
+    pronunciations,
+    favoriteVoices,
+    turnDrafts,
+    projectAudios,
+    appSettings,
+    charactersByProject,
+    segmentsByProject,
+    segmentsByCharacter,
+    exportsByProject,
+  ];
+  late final Shape9 projects = Shape9(
+    source: i0.VersionedTable(
+      entityName: 'projects',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_1,
+        _column_2,
+        _column_3,
+        _column_9,
+        _column_4,
+        _column_5,
+        _column_6,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape14 characters = Shape14(
+    source: i0.VersionedTable(
+      entityName: 'characters',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_7,
+        _column_8,
+        _column_9,
+        _column_10,
+        _column_23,
+        _column_30,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape15 segments = Shape15(
+    source: i0.VersionedTable(
+      entityName: 'segments',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_7,
+        _column_11,
+        _column_12,
+        _column_10,
+        _column_13,
+        _column_25,
+        _column_31,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape11 audioCache = Shape11(
+    source: i0.VersionedTable(
+      entityName: 'audio_cache',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (hash)'],
+      columns: [
+        _column_14,
+        _column_15,
+        _column_16,
+        _column_17,
+        _column_5,
+        _column_26,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape4 exports = Shape4(
+    source: i0.VersionedTable(
+      entityName: 'exports',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_7,
+        _column_18,
+        _column_15,
+        _column_19,
+        _column_5,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape5 pronunciations = Shape5(
+    source: i0.VersionedTable(
+      entityName: 'pronunciations',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (word)'],
+      columns: [_column_20, _column_21],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape6 favoriteVoices = Shape6(
+    source: i0.VersionedTable(
+      entityName: 'favorite_voices',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (voice_id)'],
+      columns: [_column_22],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape8 turnDrafts = Shape8(
+    source: i0.VersionedTable(
+      entityName: 'turn_drafts',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (project_id)'],
+      columns: [_column_7, _column_24, _column_12],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape16 projectAudios = Shape16(
+    source: i0.VersionedTable(
+      entityName: 'project_audios',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY (project_id)'],
+      columns: [
+        _column_7,
+        _column_27,
+        _column_16,
+        _column_17,
+        _column_28,
+        _column_5,
+        _column_29,
+        _column_4,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape17 appSettings = Shape17(
+    source: i0.VersionedTable(
+      entityName: 'app_settings',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY ("key")'],
+      columns: [_column_32, _column_33],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Index charactersByProject = i1.Index(
+    'characters_by_project',
+    'CREATE INDEX characters_by_project ON characters (project_id, "order")',
+  );
+  final i1.Index segmentsByProject = i1.Index(
+    'segments_by_project',
+    'CREATE INDEX segments_by_project ON segments (project_id, "order")',
+  );
+  final i1.Index segmentsByCharacter = i1.Index(
+    'segments_by_character',
+    'CREATE INDEX segments_by_character ON segments (character_id)',
+  );
+  final i1.Index exportsByProject = i1.Index(
+    'exports_by_project',
+    'CREATE INDEX exports_by_project ON exports (project_id)',
+  );
+}
+
 i0.MigrationStepWithVersion migrationSteps({
   required Future<void> Function(i1.Migrator m, Schema2 schema) from1To2,
   required Future<void> Function(i1.Migrator m, Schema3 schema) from2To3,
@@ -1999,6 +2196,7 @@ i0.MigrationStepWithVersion migrationSteps({
   required Future<void> Function(i1.Migrator m, Schema8 schema) from7To8,
   required Future<void> Function(i1.Migrator m, Schema9 schema) from8To9,
   required Future<void> Function(i1.Migrator m, Schema10 schema) from9To10,
+  required Future<void> Function(i1.Migrator m, Schema11 schema) from10To11,
 }) {
   return (currentVersion, database) async {
     switch (currentVersion) {
@@ -2047,6 +2245,11 @@ i0.MigrationStepWithVersion migrationSteps({
         final migrator = i1.Migrator(database, schema);
         await from9To10(migrator, schema);
         return 10;
+      case 10:
+        final schema = Schema11(database: database);
+        final migrator = i1.Migrator(database, schema);
+        await from10To11(migrator, schema);
+        return 11;
       default:
         throw ArgumentError.value('Unknown migration from $currentVersion');
     }
@@ -2063,6 +2266,7 @@ i1.OnUpgrade stepByStep({
   required Future<void> Function(i1.Migrator m, Schema8 schema) from7To8,
   required Future<void> Function(i1.Migrator m, Schema9 schema) from8To9,
   required Future<void> Function(i1.Migrator m, Schema10 schema) from9To10,
+  required Future<void> Function(i1.Migrator m, Schema11 schema) from10To11,
 }) => i0.VersionedSchema.stepByStepHelper(
   step: migrationSteps(
     from1To2: from1To2,
@@ -2074,5 +2278,6 @@ i1.OnUpgrade stepByStep({
     from7To8: from7To8,
     from8To9: from8To9,
     from9To10: from9To10,
+    from10To11: from10To11,
   ),
 );

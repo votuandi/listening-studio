@@ -68,6 +68,13 @@ class TtsTextTooLongException extends TtsException {
   const TtsTextTooLongException();
 }
 
+/// Câu có tag sai cú pháp, đọc lên thì nghe thấy cả cú pháp.
+class TtsTagException extends TtsException {
+  const TtsTagException(this.count);
+
+  final int count;
+}
+
 /// Không có giọng này, hoặc gói giọng chứa nó chưa được cài.
 class TtsVoiceUnavailableException extends TtsException {
   const TtsVoiceUnavailableException();

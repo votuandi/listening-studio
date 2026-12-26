@@ -121,6 +121,7 @@ class _VoicePickerState extends ConsumerState<_VoicePicker>
                         voice.id,
                         reader.firstLine ?? l10n.voicesSampleText,
                         speed: reader.speed,
+                        tags: data.tuning.settings.tags,
                       ),
                     );
                   },

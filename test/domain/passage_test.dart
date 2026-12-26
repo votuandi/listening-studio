@@ -33,6 +33,15 @@ void main() {
     expect(Passage('.').isEmpty, isFalse);
   });
 
+  test('bài chỉ có khoảng nghỉ hay dấu câu thì không có gì để đọc', () {
+    for (final text in ['', '.', '[pause 3]', '[pause 3]\n\n[pause 1] ...']) {
+      expect(Passage(text).isReadable, isFalse, reason: text);
+    }
+    for (final text in ['Hi', '[pause 3] 5', '{spell:A}', '[pause']) {
+      expect(Passage(text).isReadable, isTrue, reason: text);
+    }
+  });
+
   test('đúng 5.000 từ vẫn được, 5.001 từ là quá dài', () {
     expect(Passage('word ' * 5000).isTooLong, isFalse);
     expect(Passage('word ' * 5001).isTooLong, isTrue);

@@ -87,14 +87,14 @@ Mục tiêu: giáo viên tạo được bài nghe dạng đoạn văn bằng cá
   - Danh sách, tìm, lọc theo loại, sắp xếp, tạo bài và màn soạn tối thiểu (chỉ sửa tiêu đề) đã có. Còn nợ máy thật (`before_release`): cuộn 200 bài trên máy Android và iOS thật.
   - Nhãn audio trên thẻ đã theo trạng thái thật (US-23). Nút nghe trên thẻ có từ US-25, hiện khi bài đã có âm thanh, kể cả bản cần tạo lại. Menu ⋮ trên thẻ chờ US-38.
   - Hai nút "bắt đầu từ file" ở bảng ＋ và mô tả có nhắc import đã thêm cùng US-19.
-  - Thời lượng trên thẻ và ở màn soạn dùng chung `estimateDuration` (`lib/domain/reading_time.dart`): 150 từ/phút ở tốc độ 1×, theo tốc độ từng người đọc, cộng các khoảng nghỉ (US-26). Chưa trừ tag (US-27).
+  - Thời lượng trên thẻ và ở màn soạn dùng chung `estimateDuration` (`lib/domain/reading_time.dart`): 150 từ/phút ở tốc độ 1×, theo tốc độ từng người đọc, cộng các khoảng nghỉ (US-26) và thời gian của tag; số từ không tính cú pháp tag (US-27).
   - Sửa nhân vật hay lượt thoại nay đổi `projects.updated_at` ngay trong repository.
 - [ ] [US-12](stories/US-12.md) Editor đoạn văn (5 SP, Must)
   - Khung soạn tự lưu, số liệu, xem trước dạng câu, giới hạn 5.000 từ và hoàn tác/làm lại đã có. Còn nợ máy thật (`before_release`): gõ mượt trong bài 5.000 từ, và tắt app từ màn đa nhiệm ngay sau khi gõ, trên Android và iOS.
   - Tự lưu trong vòng 1 giây sau khi gõ, kể cả khi gõ liên tục, khi rời màn và khi app rời tiền cảnh. App sập đúng lúc đang gõ thì mất tối đa khoảng 1 giây chữ cuối.
   - Góp ý nhỏ từ review, chưa sửa: gõ Telex làm chuỗi ngắn lại (`aa` → `â`) bị `TextHistory` coi là xoá nên bước hoàn tác vụn; dán trong nửa giây sau khi gõ thì gộp chung một bước. Mở menu ⋮ đúng lúc đang chờ lưu để rời màn thì `pop()` đóng menu thay vì màn soạn.
   - Bài mới đặt con trỏ ở khung soạn theo journey US-12; journey US-11 muốn tiêu đề được chọn sẵn, nên chạm vào tiêu đề lần đầu sẽ chọn cả để gõ đè.
-  - Phần của mockup E01 chờ story khác: thẻ người đọc, nút cài đặt bài (US-26), nút chèn tag và gạch chân cách đọc ngay trong khung soạn (US-27, dùng `explain`). Xem trước dạng câu đã hiện "Đọc là" (US-16).
+  - Phần của mockup E01 chờ story khác: thẻ người đọc, nút cài đặt bài (US-26), nút chèn tag (US-27, đã có). Còn thiếu gạch đứt và dòng "sẽ đọc là…" cho số, giờ ngay trong khung soạn: không nằm trong AC của story nào. Xem trước dạng câu đã hiện "Đọc là" (US-16).
   - Mỗi đoạn là một dòng `segments`, giữ cả dòng trống ở cuối; đọc và ghi qua `SegmentRepository.readPassage`/`savePassage`.
 - [ ] [US-13](stories/US-13.md) Import .txt (2 SP, Must)
   - Import từ ⋮ và "Mở bằng" đã có trên Android. Còn nợ máy thật (`before_release`): mở file .txt từ Zalo và Files trên Android, iPhone. Phần iOS (`AppDelegate.swift`, `SceneDelegate.swift`, `Info.plist`) chưa build lần nào vì cần Mac.
@@ -125,7 +125,7 @@ Mục tiêu: giáo viên tạo được bài nghe dạng đoạn văn bằng cá
   - Giờ viết bằng dấu chấm (`7.30`) đoán theo chữ xung quanh: đi sau at, until, from, to…, trong khoảng, hay trước "train", "bus". `It is 7.30 now` vẫn đọc như số thập phân; giáo viên viết `7:30` thì luôn đúng. Mã từ ba nhóm số nối gạch đọc từng chữ số; hai nhóm (`12-34`) vẫn là khoảng.
   - Chưa làm: `£30-40k` đọc thành "thirty pounds to forty K"; khoảng chữ cái `A–C` đọc như chỗ ngắt; viết tắt thứ, tháng không có dấu chấm và đứng một mình (`in Aug`, `I met Mon`) giữ nguyên.
   - Góp ý từ review, chưa làm: "from 5.50 to 6.50 in IELTS" và "pages 3.10 to 3.20" bị đọc như giờ; lời thoại nháy đơn kéo qua nhiều câu ("'Call me. My room is 5'.") đọc thành "five feet"; "Pages 10-12-14", "30-40-50 rule" đọc từng chữ số; "Call 1800 123 456" đọc như số thường; "Monday–Friday..." ra hai dấu chấm.
-  - Việc cho US-24: khoá cache gồm `g2pVersion`. Việc cho US-27: tag chưa được tách, nên `[pause 2]` hiện vẫn bị đọc thành chữ và đứng riêng một dòng thì thành một câu; tách tag trước khi gọi `explain`.
+  - Việc cho US-24: khoá cache gồm `g2pVersion`. Từ US-27, câu của bài đi qua `readSentence`, nơi tách tag rồi mới gọi `explain`.
   - Giới hạn: từ đồng tự (lead, live, record, wind) vẫn chỉ có một cách đọc; giáo viên sửa bằng từ điển của US-29. Tên Việt trùng từ tiếng Anh (Son, Van, My, Ha) chỉ đọc kiểu Việt khi đứng cạnh tên Việt khác.
 
 ### Sprint 3 · Hội thoại (tuần 7–8, 14 SP)
@@ -229,8 +229,16 @@ Mục tiêu: bài nghe có cấu trúc và nhịp đọc giống đề thi thậ
   - Đã sửa góp ý review US-25: nhảy hoặc đổi tốc độ nghe khi trình phát còn đang nạp không còn bị mất; phần tính vị trí của `lesson_player.dart` có test bằng đồng hồ giả.
   - Chưa sửa góp ý review US-25: `MainActivity.kt` `cleanUpFlutterEngine` dừng `RenderService` khi màn hình đóng, dù engine còn sống nhờ dịch vụ phát, nên việc tạo bài có thể mất thông báo nền. Không test tự động được; đề xuất dừng bằng `FlutterEngine.EngineLifecycleListener.onEngineWillDestroy`, làm cùng lần kiểm trên máy thật.
 - [ ] [US-27](stories/US-27.md) Tag inline: pause, spell, digits (5 SP, Must)
-  - Từ review US-23: tag chưa được tách nên `[pause 2]` bị đọc thành "[pause two]", và nay đi vào cả bài nghe, `timeline.json` và danh sách câu.
-  - Từ review US-21 và US-22: tag đứng riêng một dòng (`[pause 2]`) có thể thành câu nghe thử đầu tiên của người đọc (`firstSentence`), và thành một câu có nút ▶ ở "Xem trước dạng câu".
+  - Đã có đủ 4 AC trên máy ảo Android: bốn tag, tô màu và gạch chân đỏ, thanh chèn tag cho cả đoạn văn lẫn hội thoại, nút "Có N lỗi tag – xem". Còn nợ (`before_release`): nghe bằng tai xem từng chữ cái có rõ không, gõ Telex quanh tag bằng bàn phím thật (Gboard, Laban Key) trên Android; toàn bộ story trên iPhone.
+  - Cú pháp (`packages/text_prep/lib/src/tags.dart`, vector ở `test/fixtures/text_prep/tags.json`): tên tag không phân biệt hoa thường; `[pause N]` từ 0.1 đến 60 giây, phần lẻ dùng dấu chấm hoặc phẩy; tag phải đóng trên cùng dòng, không lồng nhau, dài tối đa 200 ký tự. Ngoặc khác như `[note]`, `{x}` là chữ thường.
+  - Khoảng nghỉ: `[pause N]` thay cho nghỉ câu, nghỉ lượt và nghỉ đầu cuối ở chỗ đó, không cộng thêm; nhiều tag liền nhau thì cộng lại. Tổng trong một câu tối đa 2 phút (âm thanh một câu nằm trọn trong bộ nhớ), vượt thì tag vượt bị báo lỗi; trong hội thoại, muốn nghỉ lâu hơn thì đặt ở lượt riêng. Nghe thử một câu hay một lượt thì bỏ `[pause N]` ở hai đầu. Lượt hay câu chỉ có `[pause N]` hoặc dấu câu vẫn được giữ và ghép vào bài, nhưng không có nút ▶; cả bài như vậy thì nút Tạo âm thanh bị tắt.
+  - Câu dài quá 400 ký tự được cắt theo độ dài chữ hiện ra, `[pause N]` tính một ký tự, nên đổi N không dời chỗ cắt. Chữ đọc của tag luôn tách khỏi tag bên cạnh; riêng `{say:cat|dog}s` nối với chữ cái dính liền thành "dogs".
+  - Bài dài hơn 2.000 ký tự được đo lại ở isolate khác sau khi ngừng gõ 0,25 giây. Đo trên máy dev với bài 5.000 từ có 500 tag: mỗi phím từ 74 ms xuống tối đa 4 ms trên main isolate. Nghe thử lượt dài cũng được tách và chuẩn hoá ở isolate khác. Vì số liệu trên màn có thể chậm hơn chữ, nút Tạo âm thanh lưu xong thì kiểm lại chữ trong máy (`checkLesson`): không có gì để đọc, tag sai, quá 5.000 từ. Chưa đo trên máy thật (`before_release`, cùng nợ gõ mượt của US-12).
+  - Đánh vần: Kokoro đọc liền các chữ cách nhau dấu phẩy, không có khoảng lặng nào, nên mỗi chữ cái là một lần đọc riêng (có cache riêng), cắt im lặng thừa rồi chèn đúng 0,3 giây. Đo bằng Whisper `base.en` trên 48 chữ cái: giọng Heart nghe đúng 46, Emma 33. Con số của Emma thấp, cần người nghe thật trước khi phát hành.
+  - Tuỳ chọn nằm trong Cài đặt bài nghe, lưu theo bài: gộp chữ lặp khi đánh vần (mặc định bật, journey 2), gộp số lặp (mặc định tắt, journey 3), số 0 đọc "oh" (mặc định bật). Mockup không vẽ phần này.
+  - Bài đã tạo trước bản này mà có tag được đánh dấu tạo lại đúng lượt có tag (schema v11, không đổi bảng). Câu không có tag giữ khoá cache cũ.
+  - Việc cho US-34: chữ của transcript lấy từ `transcriptText`; `timeline.json` đã lưu sẵn dạng này.
+  - Góp ý ngoài phạm vi, thuộc US-25: rời màn nghe đúng lúc trình phát còn đang nạp thì `just_audio` ném `PlayerInterruptedException` từ `setAndroidAudioAttributes` mà không ai bắt. Bài vẫn dừng đúng, nhưng lỗi sẽ hiện trong báo cáo lỗi.
 - [ ] [US-28](stories/US-28.md) Lặp lại bài, câu dẫn, beep (3 SP, Should)
 - [ ] [US-29](stories/US-29.md) Từ điển phát âm tuỳ chỉnh (3 SP, Should)
 - [ ] [US-30](stories/US-30.md) Chuẩn hoá âm lượng khi ghép (3 SP, Should)

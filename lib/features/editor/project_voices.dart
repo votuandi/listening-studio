@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:text_prep/text_prep.dart' show readsDifferently;
 
 import '../../core/models/voice_pack_status.dart';
 import '../../core/tts/tts_voices.dart';
@@ -97,6 +98,19 @@ final lessonTuningProvider = Provider.autoDispose.family<LessonTuning?, int>((
   });
 });
 
+/// Lượt nào phải đọc lại nếu bài có nhịp đọc [tuning]. Chưa có bài nghe thì
+/// không lượt nào.
+bool Function(Segment turn) rereadCheck(
+  ProjectAudioRow? audio,
+  LessonTuning tuning,
+) {
+  if (audio == null) return (_) => false;
+  final rendered = audio.settings.tags;
+  return (turn) =>
+      turn.needsReading(tuning.speedOf(turn.characterId)) ||
+      readsDifferently(turn.content, rendered, tuning.settings.tags);
+}
+
 /// Tình trạng của [audio] nếu bài có nhịp đọc [tuning].
 AudioStatus lessonAudioStatus(
   ProjectAudioRow? audio,
@@ -109,8 +123,14 @@ AudioStatus lessonAudioStatus(
         isStale: audio.isStale,
         modelId: audio.modelId,
         activeModelId: pack?.modelId,
-        speedChanged: turns.any(
-          (t) => t.hasOtherSpeed(tuning.speedOf(t.characterId)),
+        readingChanged: turns.any(
+          (t) =>
+              t.hasOtherSpeed(tuning.speedOf(t.characterId)) ||
+              readsDifferently(
+                t.content,
+                audio.settings.tags,
+                tuning.settings.tags,
+              ),
         ),
         pausesChanged: !tuning.settings.hasSamePauses(audio.settings),
       );
@@ -136,7 +156,7 @@ final projectVoicesProvider = Provider.autoDispose
       final characters = ref.watch(projectCharactersProvider(id));
       final segments = ref.watch(projectTurnsProvider(id));
       final pack = ref.watch(activeVoicePackProvider);
-      final hasAudio = ref.watch(projectAudioProvider(id)).value != null;
+      final audio = ref.watch(projectAudioProvider(id)).value;
       final tuning = ref.watch(lessonTuningProvider(id));
       for (final value in [project, characters, segments]) {
         if (value case AsyncError(:final error, :final stackTrace)) {
@@ -151,6 +171,7 @@ final projectVoicesProvider = Provider.autoDispose
       if (item == null || cast == null || turns == null || tuning == null) {
         return const AsyncLoading();
       }
+      final mustRead = rereadCheck(audio, tuning);
       final people = switch (item.type) {
         ProjectType.passage => [
           (id: null, name: null, colorIndex: 0, voiceId: item.voiceId),
@@ -182,13 +203,7 @@ final projectVoicesProvider = Provider.autoDispose
                 for (final turn in turns)
                   if (turn.characterId == id) turn.content,
               ]),
-              isStale:
-                  hasAudio &&
-                  turns.any(
-                    (t) =>
-                        t.characterId == id &&
-                        t.needsReading(tuning.speedOf(id)),
-                  ),
+              isStale: turns.any((t) => t.characterId == id && mustRead(t)),
             ),
         ]),
       );

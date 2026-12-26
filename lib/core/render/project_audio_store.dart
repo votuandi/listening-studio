@@ -141,7 +141,7 @@ class ProjectAudioDraft {
     return Isolate.run(() {
       final file = File(path).openSync(mode: FileMode.append);
       try {
-        if (silence > 0) file.writeFromSync(Uint8List(silence * 2));
+        _writeSilence(file, silence);
         file.writeFromSync(encodePcm16(samples));
       } finally {
         file.closeSync();
@@ -180,12 +180,11 @@ class ProjectAudioDraft {
         try {
           var end = 0;
           for (final (i, sentence) in timeline.sentences.indexed) {
-            file
-              ..writeFromSync(Uint8List((sentence.startSample - end) * 2))
-              ..writeFromSync(read(old.sentences[i]));
+            _writeSilence(file, sentence.startSample - end);
+            file.writeFromSync(read(old.sentences[i]));
             end = sentence.endSample;
           }
-          file.writeFromSync(Uint8List(timeline.trailingSilence * 2));
+          _writeSilence(file, timeline.trailingSilence);
         } finally {
           file.closeSync();
         }
@@ -236,3 +235,12 @@ final projectAudioStoreProvider = FutureProvider<ProjectAudioStore>((
   await const NativeDeviceStorage().excludeFromBackup(root.path);
   return ProjectAudioStore(root);
 });
+
+/// Ghi [samples] mẫu im lặng theo từng khối nhỏ: `[pause N]` của nhiều lượt liền
+/// nhau có thể dài hàng chục phút.
+void _writeSilence(RandomAccessFile file, int samples) {
+  final block = Uint8List(min(samples * 2, 1 << 16));
+  for (var left = samples * 2; left > 0; left -= block.length) {
+    file.writeFromSync(block, 0, min(left, block.length));
+  }
+}

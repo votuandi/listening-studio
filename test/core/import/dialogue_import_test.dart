@@ -35,6 +35,17 @@ void main() {
   Future<List<ImportSheet>> excel(Uint8List bytes, [String name = 'a.xlsx']) =>
       readDialogueFile(writeImportBytes(bytes, name: name));
 
+  test('tag trong .csv và .xlsx giữ nguyên từng ký tự', () async {
+    const line = '{spell:SMITH} [pause 3] {say:read|red}, {digits:0912 345}';
+    expect(_rows(await csv('Tom,"$line"\n')), [(1, 'Tom', line)]);
+    final book = await excel(
+      xlsx({
+        'A': xlsxRows([('Tom', line)]),
+      }),
+    );
+    expect(_rows(book.single), [(1, 'Tom', line)]);
+  });
+
   group('.csv', () {
     const pairs = [(1, 'Speaker', 'Line'), (2, 'Tom', 'Hi, Ann.')];
 

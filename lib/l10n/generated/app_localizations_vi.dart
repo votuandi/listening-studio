@@ -1369,12 +1369,15 @@ class AppLocalizationsVi extends AppLocalizations {
     int maxCharacters,
     int maxName,
     int maxWords,
+    String spell,
+    String digits,
+    String say,
   ) {
     final intl.NumberFormat maxWordsNumberFormat =
         intl.NumberFormat.decimalPattern(localeName);
     final String maxWordsString = maxWordsNumberFormat.format(maxWords);
 
-    return 'Cách điền file hội thoại\n1. Mở sheet “Hội thoại”. Mỗi dòng là một lượt thoại.\n2. Cột A là tên nhân vật, cột B là lời thoại. Giữ nguyên dòng tiêu đề.\n3. Xoá 6 dòng ví dụ rồi nhập bài của bạn.\n4. Mỗi bài có $minCharacters–$maxCharacters nhân vật, tên dài tối đa $maxName ký tự.\n5. Để trống ô tên nếu người ở dòng trên nói tiếp.\n6. Dòng không có lời thoại sẽ bị bỏ qua.\n7. Mỗi bài tối đa $maxWordsString từ.\n8. Lưu file dạng .xlsx, gửi vào điện thoại, rồi trong app mở bài hội thoại và chọn ⋮ → Import Excel/CSV.';
+    return 'Cách điền file hội thoại\n1. Mở sheet “Hội thoại”. Mỗi dòng là một lượt thoại.\n2. Cột A là tên nhân vật, cột B là lời thoại. Giữ nguyên dòng tiêu đề.\n3. Xoá 6 dòng ví dụ rồi nhập bài của bạn.\n4. Mỗi bài có $minCharacters–$maxCharacters nhân vật, tên dài tối đa $maxName ký tự.\n5. Để trống ô tên nếu người ở dòng trên nói tiếp.\n6. Dòng không có lời thoại sẽ bị bỏ qua.\n7. Mỗi bài tối đa $maxWordsString từ.\n8. Lời thoại dùng được tag [pause 3], $spell, $digits và $say.\n9. Lưu file dạng .xlsx, gửi vào điện thoại, rồi trong app mở bài hội thoại và chọn ⋮ → Import Excel/CSV.';
   }
 
   @override
@@ -1771,4 +1774,129 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get lessonSettingsNotSaved => 'Chưa lưu được cài đặt bài nghe';
+
+  @override
+  String get tagPause => 'Nghỉ';
+
+  @override
+  String get tagPauseHint => 'Chèn khoảng nghỉ [pause 2]';
+
+  @override
+  String get tagSpell => 'Đánh vần';
+
+  @override
+  String tagSpellHint(String example) {
+    return 'Đọc từng chữ cái, ví dụ $example';
+  }
+
+  @override
+  String get tagDigits => 'Đọc số';
+
+  @override
+  String tagDigitsHint(String example) {
+    return 'Đọc từng chữ số, ví dụ $example';
+  }
+
+  @override
+  String get tagSay => 'Đọc khác';
+
+  @override
+  String tagSayHint(String example) {
+    return 'Hiện một chữ, đọc chữ khác, ví dụ $example';
+  }
+
+  @override
+  String get tagCannotWrap =>
+      'Hãy chọn chữ trên một dòng và không chứa tag khác';
+
+  @override
+  String get tagProblemUnclosedPause =>
+      'Tag thiếu dấu ] ở cuối, ví dụ [pause 3]';
+
+  @override
+  String tagProblemUnclosed(String brace) {
+    return 'Tag thiếu dấu $brace ở cuối. Tag phải đóng trên cùng một dòng.';
+  }
+
+  @override
+  String get tagProblemNested => 'Không đặt tag này trong tag khác được';
+
+  @override
+  String tagProblemColon(String example) {
+    return 'Tag thiếu dấu hai chấm. Viết đúng là $example';
+  }
+
+  @override
+  String get tagProblemEmpty => 'Tag chưa có chữ để đọc';
+
+  @override
+  String tagProblemTooLong(int max) {
+    return 'Tag dài quá $max ký tự. Hãy chia thành nhiều tag.';
+  }
+
+  @override
+  String get tagProblemPauseSeconds =>
+      'Ghi số giây muốn nghỉ, ví dụ [pause 3] hoặc [pause 1.5]';
+
+  @override
+  String tagProblemPauseTotal(int max) {
+    return 'Các khoảng nghỉ trong một câu cộng lại tối đa $max giây';
+  }
+
+  @override
+  String tagProblemPauseRange(int max) {
+    return 'Khoảng nghỉ phải từ 0.1 đến $max giây';
+  }
+
+  @override
+  String get tagProblemSpell => 'Chỉ đánh vần được chữ cái Latinh và chữ số';
+
+  @override
+  String get tagProblemDigits =>
+      'Tag đọc số chỉ nhận chữ số, khoảng trắng và dấu + - . , ( )';
+
+  @override
+  String tagProblemSay(String example) {
+    return 'Viết chữ hiển thị, dấu |, rồi chữ để đọc, ví dụ $example';
+  }
+
+  @override
+  String editorTagProblems(int count) {
+    return 'Có $count lỗi tag – xem';
+  }
+
+  @override
+  String renderFailedTags(int count) {
+    return 'Bài có $count lỗi tag. Sửa các tag gạch chân đỏ rồi tạo lại.';
+  }
+
+  @override
+  String ttsTagProblems(int count) {
+    return 'Có $count lỗi tag, hãy sửa rồi nghe lại';
+  }
+
+  @override
+  String get lessonTags => 'Cách đọc tag';
+
+  @override
+  String get lessonDoubleLetters => 'Gộp chữ cái lặp khi đánh vần';
+
+  @override
+  String get lessonDoubleLettersHint =>
+      'WALLACE đọc là W, A, double L, A, C, E';
+
+  @override
+  String get lessonDoubleDigits => 'Gộp chữ số lặp khi đọc số';
+
+  @override
+  String get lessonDoubleDigitsHint => '077 đọc là oh, double seven';
+
+  @override
+  String get lessonDoubleDigitsZeroHint => '077 đọc là zero, double seven';
+
+  @override
+  String get lessonZeroAsOh => 'Đọc số 0 là “oh”';
+
+  @override
+  String get lessonZeroAsOhHint => 'Tắt thì đọc là “zero”';
 }

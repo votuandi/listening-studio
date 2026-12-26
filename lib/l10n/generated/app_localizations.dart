@@ -2236,12 +2236,15 @@ abstract class AppLocalizations {
   /// Sheet Hướng dẫn của file mẫu: dòng đầu là tiêu đề, mỗi dòng là một ô
   ///
   /// In vi, this message translates to:
-  /// **'Cách điền file hội thoại\n1. Mở sheet “Hội thoại”. Mỗi dòng là một lượt thoại.\n2. Cột A là tên nhân vật, cột B là lời thoại. Giữ nguyên dòng tiêu đề.\n3. Xoá 6 dòng ví dụ rồi nhập bài của bạn.\n4. Mỗi bài có {minCharacters}–{maxCharacters} nhân vật, tên dài tối đa {maxName} ký tự.\n5. Để trống ô tên nếu người ở dòng trên nói tiếp.\n6. Dòng không có lời thoại sẽ bị bỏ qua.\n7. Mỗi bài tối đa {maxWords} từ.\n8. Lưu file dạng .xlsx, gửi vào điện thoại, rồi trong app mở bài hội thoại và chọn ⋮ → Import Excel/CSV.'**
+  /// **'Cách điền file hội thoại\n1. Mở sheet “Hội thoại”. Mỗi dòng là một lượt thoại.\n2. Cột A là tên nhân vật, cột B là lời thoại. Giữ nguyên dòng tiêu đề.\n3. Xoá 6 dòng ví dụ rồi nhập bài của bạn.\n4. Mỗi bài có {minCharacters}–{maxCharacters} nhân vật, tên dài tối đa {maxName} ký tự.\n5. Để trống ô tên nếu người ở dòng trên nói tiếp.\n6. Dòng không có lời thoại sẽ bị bỏ qua.\n7. Mỗi bài tối đa {maxWords} từ.\n8. Lời thoại dùng được tag [pause 3], {spell}, {digits} và {say}.\n9. Lưu file dạng .xlsx, gửi vào điện thoại, rồi trong app mở bài hội thoại và chọn ⋮ → Import Excel/CSV.'**
   String templateGuide(
     int minCharacters,
     int maxCharacters,
     int maxName,
     int maxWords,
+    String spell,
+    String digits,
+    String say,
   );
 
   /// Tiêu đề bảng gán giọng của hội thoại
@@ -2867,6 +2870,198 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Chưa lưu được cài đặt bài nghe'**
   String get lessonSettingsNotSaved;
+
+  /// Nút chèn [pause N] ở thanh tag
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghỉ'**
+  String get tagPause;
+
+  /// Tooltip nút Nghỉ
+  ///
+  /// In vi, this message translates to:
+  /// **'Chèn khoảng nghỉ [pause 2]'**
+  String get tagPauseHint;
+
+  /// Nút bọc {spell:} ở thanh tag
+  ///
+  /// In vi, this message translates to:
+  /// **'Đánh vần'**
+  String get tagSpell;
+
+  /// Tooltip nút Đánh vần
+  ///
+  /// In vi, this message translates to:
+  /// **'Đọc từng chữ cái, ví dụ {example}'**
+  String tagSpellHint(String example);
+
+  /// Nút bọc {digits:} ở thanh tag
+  ///
+  /// In vi, this message translates to:
+  /// **'Đọc số'**
+  String get tagDigits;
+
+  /// Tooltip nút Đọc số
+  ///
+  /// In vi, this message translates to:
+  /// **'Đọc từng chữ số, ví dụ {example}'**
+  String tagDigitsHint(String example);
+
+  /// Nút bọc {say:} ở thanh tag
+  ///
+  /// In vi, this message translates to:
+  /// **'Đọc khác'**
+  String get tagSay;
+
+  /// Tooltip nút Đọc khác
+  ///
+  /// In vi, this message translates to:
+  /// **'Hiện một chữ, đọc chữ khác, ví dụ {example}'**
+  String tagSayHint(String example);
+
+  /// Bấm nút tag khi đoạn chọn không bọc được
+  ///
+  /// In vi, this message translates to:
+  /// **'Hãy chọn chữ trên một dòng và không chứa tag khác'**
+  String get tagCannotWrap;
+
+  /// Giải thích tag sai
+  ///
+  /// In vi, this message translates to:
+  /// **'Tag thiếu dấu ] ở cuối, ví dụ [pause 3]'**
+  String get tagProblemUnclosedPause;
+
+  /// Giải thích tag sai
+  ///
+  /// In vi, this message translates to:
+  /// **'Tag thiếu dấu {brace} ở cuối. Tag phải đóng trên cùng một dòng.'**
+  String tagProblemUnclosed(String brace);
+
+  /// Giải thích tag sai
+  ///
+  /// In vi, this message translates to:
+  /// **'Không đặt tag này trong tag khác được'**
+  String get tagProblemNested;
+
+  /// Giải thích tag sai
+  ///
+  /// In vi, this message translates to:
+  /// **'Tag thiếu dấu hai chấm. Viết đúng là {example}'**
+  String tagProblemColon(String example);
+
+  /// Giải thích tag sai
+  ///
+  /// In vi, this message translates to:
+  /// **'Tag chưa có chữ để đọc'**
+  String get tagProblemEmpty;
+
+  /// Giải thích tag sai
+  ///
+  /// In vi, this message translates to:
+  /// **'Tag dài quá {max} ký tự. Hãy chia thành nhiều tag.'**
+  String tagProblemTooLong(int max);
+
+  /// Giải thích tag sai
+  ///
+  /// In vi, this message translates to:
+  /// **'Ghi số giây muốn nghỉ, ví dụ [pause 3] hoặc [pause 1.5]'**
+  String get tagProblemPauseSeconds;
+
+  /// Giải thích tag sai
+  ///
+  /// In vi, this message translates to:
+  /// **'Các khoảng nghỉ trong một câu cộng lại tối đa {max} giây'**
+  String tagProblemPauseTotal(int max);
+
+  /// Giải thích tag sai
+  ///
+  /// In vi, this message translates to:
+  /// **'Khoảng nghỉ phải từ 0.1 đến {max} giây'**
+  String tagProblemPauseRange(int max);
+
+  /// Giải thích tag sai
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ đánh vần được chữ cái Latinh và chữ số'**
+  String get tagProblemSpell;
+
+  /// Giải thích tag sai
+  ///
+  /// In vi, this message translates to:
+  /// **'Tag đọc số chỉ nhận chữ số, khoảng trắng và dấu + - . , ( )'**
+  String get tagProblemDigits;
+
+  /// Giải thích tag sai
+  ///
+  /// In vi, this message translates to:
+  /// **'Viết chữ hiển thị, dấu |, rồi chữ để đọc, ví dụ {example}'**
+  String tagProblemSay(String example);
+
+  /// Nút Tạo âm thanh khi bài có tag sai, chạm để tới chỗ sai
+  ///
+  /// In vi, this message translates to:
+  /// **'Có {count} lỗi tag – xem'**
+  String editorTagProblems(int count);
+
+  /// Tạo hỏng vì tag sai cú pháp
+  ///
+  /// In vi, this message translates to:
+  /// **'Bài có {count} lỗi tag. Sửa các tag gạch chân đỏ rồi tạo lại.'**
+  String renderFailedTags(int count);
+
+  /// Lỗi khi nghe thử câu có tag sai cú pháp
+  ///
+  /// In vi, this message translates to:
+  /// **'Có {count} lỗi tag, hãy sửa rồi nghe lại'**
+  String ttsTagProblems(int count);
+
+  /// Đầu mục tuỳ chọn đọc tag trong Cài đặt bài nghe
+  ///
+  /// In vi, this message translates to:
+  /// **'Cách đọc tag'**
+  String get lessonTags;
+
+  /// Công tắc đọc double L
+  ///
+  /// In vi, this message translates to:
+  /// **'Gộp chữ cái lặp khi đánh vần'**
+  String get lessonDoubleLetters;
+
+  /// Ví dụ của công tắc
+  ///
+  /// In vi, this message translates to:
+  /// **'WALLACE đọc là W, A, double L, A, C, E'**
+  String get lessonDoubleLettersHint;
+
+  /// Công tắc đọc double seven
+  ///
+  /// In vi, this message translates to:
+  /// **'Gộp chữ số lặp khi đọc số'**
+  String get lessonDoubleDigits;
+
+  /// Ví dụ của công tắc
+  ///
+  /// In vi, this message translates to:
+  /// **'077 đọc là oh, double seven'**
+  String get lessonDoubleDigitsHint;
+
+  /// Ví dụ của công tắc khi số 0 đọc là zero
+  ///
+  /// In vi, this message translates to:
+  /// **'077 đọc là zero, double seven'**
+  String get lessonDoubleDigitsZeroHint;
+
+  /// Công tắc đọc số 0
+  ///
+  /// In vi, this message translates to:
+  /// **'Đọc số 0 là “oh”'**
+  String get lessonZeroAsOh;
+
+  /// Giải thích của công tắc
+  ///
+  /// In vi, this message translates to:
+  /// **'Tắt thì đọc là “zero”'**
+  String get lessonZeroAsOhHint;
 }
 
 class _AppLocalizationsDelegate

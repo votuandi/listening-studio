@@ -11,6 +11,7 @@ import 'package:listening_studio/data/database.dart';
 import 'package:listening_studio/data/providers.dart';
 import 'package:listening_studio/data/repositories/app_settings_repository.dart';
 import 'package:listening_studio/data/repositories/character_repository.dart';
+import 'package:listening_studio/data/repositories/project_audio_repository.dart';
 import 'package:listening_studio/data/repositories/project_repository.dart';
 import 'package:listening_studio/data/repositories/segment_repository.dart';
 import 'package:listening_studio/domain/lesson_settings.dart';
@@ -20,6 +21,7 @@ import 'package:listening_studio/ui/app_button.dart';
 import 'package:listening_studio/ui/app_filter_chip.dart';
 import 'package:listening_studio/ui/dialogue_bubble.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:text_prep/text_prep.dart';
 
 import '../../support/fake_preview.dart';
 import '../../support/fake_render.dart';
@@ -508,5 +510,54 @@ void main() {
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     semantics.dispose();
+  });
+
+  testWidgets('cách đọc tag: lưu theo bài, bài đã tạo chỉ lượt có tag phải tạo '
+      'lại, đổi về thì là mới', (tester) async {
+    await addDialogue(tester);
+    await runDb(tester, () async {
+      final turn = (await segments.getByProject(id)).last;
+      await segments.setContent(turn.id, 'I am {spell:WALLACE}.');
+      final audios = ProjectAudioRepository(db);
+      final script = (await audios.readScript(id, VoicePack.standard))!;
+      await audios.save(script, directory: 'a', duration: Duration.zero);
+    });
+    await open(tester);
+    expect(staleTurns(tester), [false, false, false]);
+    await openSheet(tester);
+    Finder option(String title) => find.widgetWithText(SwitchListTile, title);
+    bool isOn(String title) =>
+        tester.widget<SwitchListTile>(option(title)).value;
+    const letters = 'Gộp chữ cái lặp khi đánh vần';
+    const digits = 'Gộp chữ số lặp khi đọc số';
+    const zero = 'Đọc số 0 là “oh”';
+    expect([isOn(letters), isOn(digits), isOn(zero)], [true, false, true]);
+
+    await tap(tester, option(zero));
+    expect(find.text('077 đọc là zero, double seven'), findsOneWidget);
+    expect(find.textContaining('không đọc lại'), findsNothing);
+    await tap(tester, option(letters));
+    await tap(tester, find.text('Áp dụng'));
+    expect(
+      (await saved(tester)).settings.tags,
+      const TagOptions(doubleLetters: false, zeroAsOh: false),
+    );
+    expect(staleTurns(tester), [false, false, true]);
+
+    // Nghe thử dùng đúng cách đọc vừa chọn.
+    await tap(tester, find.byTooltip('Nghe lượt 3'));
+    for (var i = 0; i < 4; i++) {
+      engine.finish();
+      await settle(tester);
+    }
+    expect(
+      engine.requests.map((r) => r.text),
+      containsAllInOrder(['I am', 'W.', 'A.', 'L.']),
+    );
+
+    await tap(tester, gear);
+    await tap(tester, option(letters));
+    await tap(tester, find.text('Áp dụng'));
+    expect(staleTurns(tester), [false, false, false]);
   });
 }

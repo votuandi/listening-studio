@@ -47,11 +47,14 @@ String tooLongMessage(AppLocalizations l10n, int wordCount) =>
     l10n.editorTooLong(maxPassageWords, wordCount - maxPassageWords);
 
 /// Nút "Tạo âm thanh". Bài trống hoặc quá dài thì tắt, chạm vào sẽ giải thích.
+/// Bài có tag sai thì nút đưa tới chỗ sai.
 class CreateAudioButton extends StatelessWidget {
   const CreateAudioButton({
     required this.isEmpty,
     required this.wordCount,
     required this.onCreate,
+    required this.tagProblems,
+    required this.onShowTagProblem,
     this.variant = AppButtonVariant.primary,
     this.size = AppButtonSize.large,
     super.key,
@@ -60,12 +63,25 @@ class CreateAudioButton extends StatelessWidget {
   final bool isEmpty;
   final int wordCount;
   final VoidCallback onCreate;
+
+  /// Số tag sai cú pháp trong bài.
+  final int tagProblems;
+  final VoidCallback onShowTagProblem;
   final AppButtonVariant variant;
   final AppButtonSize size;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    if (!isEmpty && tagProblems > 0) {
+      return AppButton(
+        label: l10n.editorTagProblems(tagProblems),
+        icon: Icons.error_outline,
+        variant: AppButtonVariant.dangerOutline,
+        size: size,
+        onPressed: onShowTagProblem,
+      );
+    }
     final blocked = isEmpty
         ? l10n.editorCreateEmpty
         : wordCount > maxPassageWords

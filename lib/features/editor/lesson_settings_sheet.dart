@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:text_prep/text_prep.dart' show TagOptions;
 
 import '../../app/theme/app_dimensions.dart';
 import '../../app/theme/app_theme_extensions.dart';
@@ -11,6 +12,7 @@ import '../../domain/lesson_settings.dart';
 import '../../domain/project.dart';
 import '../../domain/project_summary.dart';
 import '../../domain/reading_time.dart';
+import '../../domain/segment.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_button.dart';
 import '../../ui/app_filter_chip.dart';
@@ -33,20 +35,29 @@ Future<void> showLessonSettingsSheet(
   final l10n = AppLocalizations.of(context);
   final container = ProviderScope.containerOf(context, listen: false);
   final voices = await loadProjectVoices(container, projectId);
+  // Đọc thẳng từ máy: stream của bài có thể chưa kịp có chữ vừa lưu.
+  final turns = await container
+      .read(segmentRepositoryProvider)
+      .getByProject(projectId)
+      .then<List<Segment>?>((turns) => turns, onError: (Object _) => null);
   if (!context.mounted) return;
-  if (voices == null) return showAppToast(context, l10n.libraryErrorMessage);
+  if (voices == null || turns == null) {
+    return showAppToast(context, l10n.libraryErrorMessage);
+  }
   // Bấm hai lần trong lúc chờ thì chỉ mở một bảng.
   if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
 
   final projects = container.read(projectRepositoryProvider);
-  final sizes = [
-    for (final turn in container.read(projectTurnsProvider(projectId)).value!)
-      (turn.characterId, measureText(turn.content)),
+  // Kéo thanh trượt không được đo lại chữ; chỉ đổi cách đọc tag mới phải đo.
+  final sizes = <TagOptions, List<(int?, TextSize)>>{};
+  List<(int?, TextSize)> sizesFor(TagOptions tags) => sizes[tags] ??= [
+    for (final turn in turns)
+      (turn.characterId, measureText(turn.content, tags: tags)),
   ];
   String duration(LessonTuning tuning) => l10n.lessonSettingsDuration(
     minutesSeconds(
       estimateDuration([
-        for (final (characterId, size) in sizes)
+        for (final (characterId, size) in sizesFor(tuning.settings.tags))
           (size, tuning.speedOf(characterId)),
       ], tuning.settings),
     ),
@@ -224,6 +235,7 @@ class _LessonSettingsState extends ConsumerState<_LessonSettings> {
               _changeSettings(settings.copyWith(edgePauseMs: ms)),
         ),
         if (!isPassage) _characters(l10n, readers),
+        _tags(l10n),
         if (_defaultFailed) WarningBox(l10n.lessonDefaultNotSaved),
         AppButton(
           label: isDefault ? l10n.lessonIsDefault : l10n.lessonSetDefault,
@@ -264,11 +276,95 @@ class _LessonSettingsState extends ConsumerState<_LessonSettings> {
 
   Widget _characters(AppLocalizations l10n, List<Reader> readers) {
     final theme = Theme.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerLow,
+    return _SettingsCard(
+      title: l10n.lessonCharacterSpeeds,
+      children: [
+        Text(
+          l10n.lessonCharacterSpeedsHint,
+          style: theme.textTheme.bodySmall!.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        for (final Reader(:characterId, :name, :colorIndex) in readers)
+          _CharacterSpeed(
+            name: name!,
+            colorIndex: colorIndex,
+            speed: _tuning.speedOf(characterId),
+            settings: _tuning.settings,
+            onChanged: (speed) =>
+                _change(_tuning.withSpeed(characterId!, speed)),
+          ),
+      ],
+    );
+  }
+
+  Widget _tags(AppLocalizations l10n) {
+    final settings = _tuning.settings;
+    final TagOptions(:doubleLetters, :doubleDigits, :zeroAsOh) = settings.tags;
+    void change({bool? letters, bool? digits, bool? zero}) => _changeSettings(
+      settings.copyWith(
+        tags: TagOptions(
+          doubleLetters: letters ?? doubleLetters,
+          doubleDigits: digits ?? doubleDigits,
+          zeroAsOh: zero ?? zeroAsOh,
+        ),
+      ),
+    );
+    Widget option(
+      String title,
+      String hint, {
+      required bool value,
+      required ValueChanged<bool> onChanged,
+    }) => SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(title),
+      subtitle: Text(hint),
+      value: value,
+      onChanged: onChanged,
+    );
+    return _SettingsCard(
+      title: l10n.lessonTags,
+      children: [
+        option(
+          l10n.lessonDoubleLetters,
+          l10n.lessonDoubleLettersHint,
+          value: doubleLetters,
+          onChanged: (value) => change(letters: value),
+        ),
+        option(
+          l10n.lessonDoubleDigits,
+          zeroAsOh
+              ? l10n.lessonDoubleDigitsHint
+              : l10n.lessonDoubleDigitsZeroHint,
+          value: doubleDigits,
+          onChanged: (value) => change(digits: value),
+        ),
+        option(
+          l10n.lessonZeroAsOh,
+          l10n.lessonZeroAsOhHint,
+          value: zeroAsOh,
+          onChanged: (value) => change(zero: value),
+        ),
+      ],
+    );
+  }
+}
+
+/// Một nhóm tuỳ chỉnh có tiêu đề.
+class _SettingsCard extends StatelessWidget {
+  const _SettingsCard({required this.title, required this.children});
+
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: AppColors.of(context).cardBorder),
+        side: BorderSide(color: AppColors.of(context).cardBorder),
       ),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.md),
@@ -276,22 +372,8 @@ class _LessonSettingsState extends ConsumerState<_LessonSettings> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: AppSpacing.xs,
           children: [
-            Text(l10n.lessonCharacterSpeeds, style: theme.textTheme.labelLarge),
-            Text(
-              l10n.lessonCharacterSpeedsHint,
-              style: theme.textTheme.bodySmall!.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            for (final Reader(:characterId, :name, :colorIndex) in readers)
-              _CharacterSpeed(
-                name: name!,
-                colorIndex: colorIndex,
-                speed: _tuning.speedOf(characterId),
-                settings: _tuning.settings,
-                onChanged: (speed) =>
-                    _change(_tuning.withSpeed(characterId!, speed)),
-              ),
+            Text(title, style: theme.textTheme.labelLarge),
+            ...children,
           ],
         ),
       ),

@@ -6,6 +6,7 @@ import '../../app/theme/app_theme_extensions.dart';
 import '../../domain/character.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/character_avatar.dart';
+import 'tag_bar.dart';
 
 /// Thanh soạn ở đáy màn hội thoại: người nói, ô nhập và nút xác nhận. Dùng cho
 /// cả lượt mới lẫn lượt đang sửa.
@@ -93,6 +94,13 @@ class DialogueComposer extends StatelessWidget {
                   valueListenable: controller,
                   builder: (context, value, _) =>
                       _input(context, isEmpty: value.text.trim().isEmpty),
+                ),
+                // Chỉ hiện khi đang gõ, để màn nhỏ còn chỗ cho các lượt thoại.
+                ListenableBuilder(
+                  listenable: focusNode,
+                  builder: (_, _) => focusNode.hasFocus
+                      ? TagBar(controller: controller, focusNode: focusNode)
+                      : const SizedBox.shrink(),
                 ),
               ],
             ),

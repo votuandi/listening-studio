@@ -9,16 +9,20 @@ import '../../core/device/notification_permission.dart';
 import '../../core/models/voice_pack_status.dart';
 import '../../core/render/render_queue.dart';
 import '../../data/providers.dart';
+import '../../domain/lesson_check.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_toast.dart';
+import '../editor/editor_parts.dart' show tooLongMessage;
 
-/// Bấm "Tạo âm thanh" ở màn soạn: lưu bằng [save], đưa bài vào hàng đợi rồi mở
-/// màn tiến trình. Bài đang tạo thì chỉ mở lại màn đó.
+/// Bấm "Tạo âm thanh" ở màn soạn: lưu bằng [save], kiểm chữ vừa
+/// lưu, đưa bài vào hàng đợi rồi mở màn tiến trình. Chữ đó có tag sai thì gọi
+/// [onTagProblem]. Bài đang tạo thì chỉ mở lại màn đó.
 Future<void> createAudio(
   BuildContext context,
   WidgetRef ref,
   int projectId, {
   required Future<bool> Function() save,
+  required VoidCallback onTagProblem,
 }) async {
   final l10n = AppLocalizations.of(context);
   FocusManager.instance.primaryFocus?.unfocus();
@@ -26,6 +30,27 @@ Future<void> createAudio(
   // Bấm hai lần trong lúc chờ lưu thì lần đầu đã mở màn tiến trình.
   if (!context.mounted || isRenderScreenShowing(projectId)) return;
   if (!isSaved) return showAppToast(context, l10n.editorNotSaved);
+  final LessonProblem? problem;
+  try {
+    problem = await checkLesson([
+      for (final line
+          in await ref.read(segmentRepositoryProvider).getByProject(projectId))
+        line.content,
+    ]);
+  } on Exception {
+    if (context.mounted) showAppToast(context, l10n.libraryErrorMessage);
+    return;
+  }
+  if (!context.mounted || isRenderScreenShowing(projectId)) return;
+  switch (problem) {
+    case LessonTagProblems():
+      return onTagProblem();
+    case LessonNothingToRead():
+      return showAppToast(context, l10n.editorCreateEmpty);
+    case LessonTooLong(:final wordCount):
+      return showAppToast(context, tooLongMessage(l10n, wordCount));
+    case null:
+  }
   if (ref.read(activeVoicePackProvider) == null) {
     // Chỉ đổi khoảng nghỉ thì không cần gói giọng nào.
     final pack = await ref
