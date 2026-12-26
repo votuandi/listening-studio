@@ -21,13 +21,14 @@ part 'database.g.dart';
     FavoriteVoices,
     TurnDrafts,
     ProjectAudios,
+    AppSettings,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -94,6 +95,18 @@ final OnUpgrade _upgrade = stepByStep(
   // v9: chỗ đang nghe dở của từng bài.
   from8To9: (m, schema) async {
     await m.addColumn(schema.projectAudios, schema.projectAudios.positionMs);
+  },
+  // v10: nhịp đọc theo bài và tốc độ riêng của nhân vật. Bài nghe đã có đều tạo
+  // ở tốc độ 1.0x với khoảng nghỉ mặc định, nên vẫn là mới.
+  from9To10: (m, schema) async {
+    await m.addColumn(schema.characters, schema.characters.speedOffset);
+    await m.addColumn(schema.segments, schema.segments.renderedSpeed);
+    await m.addColumn(schema.projectAudios, schema.projectAudios.settingsJson);
+    await m.createTable(schema.appSettings);
+    await m.database.customStatement(
+      'UPDATE segments SET rendered_speed = 100 '
+      'WHERE project_id IN (SELECT project_id FROM project_audios)',
+    );
   },
 );
 

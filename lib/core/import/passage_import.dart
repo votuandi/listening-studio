@@ -4,7 +4,7 @@ import 'dart:isolate';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/passage.dart';
-import '../../domain/project_summary.dart';
+import '../../domain/reading_time.dart';
 import 'docx_import.dart';
 import 'import_file.dart';
 import 'import_io.dart';

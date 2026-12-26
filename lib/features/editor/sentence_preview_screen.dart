@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:text_prep/text_prep.dart';
 
 import '../../app/theme/app_dimensions.dart';
+import '../../domain/lesson_settings.dart';
 import '../../domain/passage.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_toast.dart';
@@ -46,14 +47,17 @@ class _SentencePreviewScreenState extends ConsumerState<SentencePreviewScreen>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final voice = ref
+    final reader = ref
         .watch(projectVoicesProvider(widget.projectId))
         .value
         ?.readers
-        .firstOrNull
-        ?.spoken;
-    PreviewText previewOf(_Row row) =>
-        (id: row.number, text: row.sentence, voiceId: voice?.id);
+        .firstOrNull;
+    PreviewText previewOf(_Row row) => (
+      id: row.number,
+      text: row.sentence,
+      voiceId: reader?.spoken?.id,
+      speed: reader?.speed ?? normalSpeed,
+    );
     watchTextPreview(_rows.map(previewOf));
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {

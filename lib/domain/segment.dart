@@ -8,6 +8,7 @@ class Segment {
     required this.order,
     required this.paragraphIndex,
     this.audioStale = false,
+    this.renderedSpeed,
   });
 
   final int id;
@@ -26,6 +27,14 @@ class Segment {
   /// nghĩa khi bài đã có âm thanh.
   final bool audioStale;
 
+  /// Tốc độ của lần tạo âm thanh gần nhất, null khi chưa tạo lần nào.
+  final int? renderedSpeed;
+
+  /// Phải đọc lại nếu người nói có tốc độ [speed]. Chỉ có nghĩa khi bài đã có âm
+  /// thanh. Đổi tốc độ rồi đổi về như cũ thì không phải đọc lại.
+  bool needsReading(int speed) => audioStale || hasOtherSpeed(speed);
+  bool hasOtherSpeed(int speed) => (renderedSpeed ?? speed) != speed;
+
   /// [characterId] là hàm để phân biệt "giữ nguyên" với "bỏ nhân vật".
   Segment copyWith({
     int? Function()? characterId,
@@ -41,10 +50,19 @@ class Segment {
     order: order ?? this.order,
     paragraphIndex: paragraphIndex ?? this.paragraphIndex,
     audioStale: audioStale ?? this.audioStale,
+    renderedSpeed: renderedSpeed,
   );
 
-  Object get _fields =>
-      (id, projectId, characterId, content, order, paragraphIndex, audioStale);
+  Object get _fields => (
+    id,
+    projectId,
+    characterId,
+    content,
+    order,
+    paragraphIndex,
+    audioStale,
+    renderedSpeed,
+  );
 
   @override
   bool operator ==(Object other) =>

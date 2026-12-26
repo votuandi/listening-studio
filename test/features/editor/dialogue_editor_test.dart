@@ -533,7 +533,8 @@ void main() {
     await say(tester, twenty);
     expect(find.text('3 lượt'), findsOneWidget);
     expect(find.text('41 từ'), findsOneWidget);
-    expect(find.text('~0:16'), findsOneWidget);
+    // Hai lần nghỉ giữa lượt, mỗi lần 0,8 giây.
+    expect(find.text('~0:18'), findsOneWidget);
   });
 
   testWidgets('nút Tạo âm thanh tắt khi chưa có lượt nào và khi quá 5.000 từ', (

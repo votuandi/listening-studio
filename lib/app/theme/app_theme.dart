@@ -316,6 +316,15 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.circular(AppRadius.button),
         ),
       ),
+      sliderTheme: SliderThemeData(
+        trackHeight: 10,
+        inactiveTrackColor: scheme.surfaceContainerHigh,
+        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 14),
+        // Bước nhỏ: chấm của từng nấc chỉ làm rối thanh trượt.
+        tickMarkShape: SliderTickMarkShape.noTickMark,
+        showValueIndicator: ShowValueIndicator.never,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      ),
       dividerTheme: DividerThemeData(color: palette.line, space: 1),
     );
   }

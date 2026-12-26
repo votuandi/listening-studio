@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:text_prep/text_prep.dart';
 
+import '../../domain/lesson_settings.dart';
 import '../../domain/voice_pack.dart';
 import '../models/voice_pack_status.dart';
 import '../tts/tts_backend.dart';
@@ -30,12 +31,13 @@ class SentenceAudio {
   /// Câu đang đọc hoặc đang ghi vào cache, theo khoá cache.
   final _pending = <String, ({Future<PcmAudio> audio, TtsPriority priority})>{};
 
-  /// [sentence] là một câu của bài, chữ gốc; [voice] là giọng thật sự đọc. Lỗi
-  /// luôn là [TtsException]. [jobId] và [priority] như ở [TtsEngine.synthesize].
+  /// [sentence] là một câu của bài, chữ gốc; [voice] là giọng thật sự đọc,
+  /// [speed] là tốc độ của người đọc tính bằng phần trăm. Lỗi luôn là
+  /// [TtsException]. [jobId] và [priority] như ở [TtsEngine.synthesize].
   Future<PcmAudio> load(
     String sentence, {
     required TtsVoice voice,
-    double speed = 1,
+    required int speed,
     String? jobId,
     TtsPriority priority = TtsPriority.render,
   }) => loadSpoken(
@@ -47,13 +49,13 @@ class SentenceAudio {
   );
 
   /// Khoá cache của câu có bản đọc [text], null khi gói của [voice] chưa cài.
-  String? keyOf(String text, {required TtsVoice voice, double speed = 1}) {
+  String? keyOf(String text, {required TtsVoice voice, required int speed}) {
     final version = _modelVersion(voice.pack);
     if (version == null) return null;
     return audioCacheKey(
       spokenText: text,
       voiceId: voice.id,
-      speed: speed,
+      speed: speed / normalSpeed,
       modelId: voice.pack.modelId,
       modelVersion: version,
     );
@@ -84,7 +86,7 @@ class SentenceAudio {
   Future<PcmAudio> loadSpoken(
     String text, {
     required TtsVoice voice,
-    double speed = 1,
+    required int speed,
     String? jobId,
     TtsPriority priority = TtsPriority.render,
     void Function()? onSynthesized,
@@ -112,7 +114,7 @@ class SentenceAudio {
       final audio = await _engine.synthesize(
         text,
         voiceId: voice.id,
-        speed: speed,
+        speed: speed / normalSpeed,
         jobId: jobId,
         priority: priority,
       );

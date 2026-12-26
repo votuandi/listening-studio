@@ -20,6 +20,7 @@ import '../../ui/empty_state.dart';
 import '../../ui/tts_error_message.dart';
 import '../editor/dialogue_controller.dart';
 import '../editor/project_voices.dart';
+import '../library/library_labels.dart';
 import '../voices/voice_tile.dart';
 import 'create_audio.dart';
 
@@ -181,6 +182,7 @@ class _RenderScreenState extends ConsumerState<RenderScreen>
                     l10n.renderSubtitle(
                       project.title,
                       project.accent.only?.label(l10n) ?? l10n.castVoicesMixed,
+                      speedText(project.settings.speed),
                     ),
                     style: theme.textTheme.bodySmall!.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,

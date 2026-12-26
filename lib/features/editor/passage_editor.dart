@@ -20,6 +20,7 @@ import '../render/create_audio.dart';
 import 'autosave.dart';
 import 'cast_voices_sheet.dart';
 import 'editor_parts.dart';
+import 'lesson_settings_sheet.dart';
 import 'narrator_card.dart';
 import 'project_voices.dart';
 import 'sentence_preview_screen.dart';
@@ -170,6 +171,16 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
     await showCastVoicesSheet(context, widget.project.id);
   }
 
+  /// Bảng cài đặt gần nhất, xong khi nó đã đóng và lưu.
+  Future<void>? _settings;
+
+  Future<void> _openSettings() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    // Thời lượng ước tính lấy từ những gì đã lưu.
+    if (!await _autosave.flush() || !mounted) return;
+    await (_settings = showLessonSettingsSheet(context, widget.project.id));
+  }
+
   void _openPreview() => unawaited(
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -195,6 +206,11 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
             backgroundColor: Colors.transparent,
             title: Text(l10n.editorPassageTitle),
             actions: [
+              IconButton(
+                onPressed: _openSettings,
+                tooltip: l10n.lessonSettingsTitle,
+                icon: const Icon(Icons.settings_outlined),
+              ),
               PopupMenuButton<void>(
                 tooltip: l10n.editorMenu,
                 itemBuilder: (_) => [
@@ -247,6 +263,15 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
                   _passage.sentenceCount,
                 ),
                 wordCount: _passage.wordCount,
+                duration: _passage.estimatedDuration(
+                  ref
+                          .watch(lessonTuningProvider(widget.project.id))
+                          ?.settings ??
+                      widget.project.settings,
+                ),
+                audioStatus: ref.watch(
+                  projectAudioStatusProvider(widget.project.id),
+                ),
               ),
               NarratorCard(widget.project.id, onTap: _openVoices),
               if (_passage.isTooLong)
@@ -349,7 +374,10 @@ class _PassageEditorState extends ConsumerState<PassageEditor> {
               context,
               ref,
               widget.project.id,
-              save: _autosave.flush,
+              save: () async {
+                await _settings;
+                return _autosave.flush();
+              },
             ),
           ),
         ],

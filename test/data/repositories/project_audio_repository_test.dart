@@ -1,12 +1,14 @@
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:listening_studio/data/database.dart';
+import 'package:listening_studio/data/repositories/app_settings_repository.dart';
 import 'package:listening_studio/data/repositories/character_repository.dart';
 import 'package:listening_studio/data/repositories/project_audio_repository.dart';
 import 'package:listening_studio/data/repositories/project_repository.dart';
 import 'package:listening_studio/data/repositories/segment_repository.dart';
 import 'package:listening_studio/data/repositories/voice_repository.dart';
 import 'package:listening_studio/domain/character.dart';
+import 'package:listening_studio/domain/lesson_settings.dart';
 import 'package:listening_studio/domain/project.dart';
 import 'package:listening_studio/domain/project_summary.dart';
 import 'package:listening_studio/domain/segment.dart';
@@ -321,5 +323,195 @@ void main() {
       isFalse,
     );
     expect(await audios.directories(), isEmpty);
+  });
+
+  group('nhịp đọc', () {
+    Future<void> tune(LessonTuning tuning) async =>
+        expect(await projects.saveTuning(id, tuning), isTrue);
+    Future<LessonTuning> tuning() async => LessonTuning(
+      (await projects.findById(id))!.settings,
+      {for (final c in await characters.getByProject(id)) c.id: c.speedOffset},
+    );
+    Future<List<bool>> needsReading() async {
+      final now = await tuning();
+      return [
+        for (final turn in await segments.getByProject(id))
+          turn.needsReading(now.speedOf(turn.characterId)),
+      ];
+    }
+
+    test(
+      'đổi tốc độ chung: mọi lượt cần tạo lại; đổi về thì bài lại là mới',
+      () async {
+        await create();
+        final before = await tuning();
+        await tune(before.withSettings(before.settings.copyWith(speed: 85)));
+        expect(await status(), AudioStatus.stale);
+        expect(await needsReading(), [true, true, true, true]);
+        await tune(before);
+        expect(await status(), AudioStatus.ready);
+        expect(await needsReading(), [false, false, false, false]);
+      },
+    );
+
+    test(
+      'đổi tốc độ một nhân vật: chỉ lượt của người đó cần tạo lại',
+      () async {
+        await create();
+        final before = await tuning();
+        await tune(before.withSpeed(cast[0].id, 90));
+        expect(await status(), AudioStatus.stale);
+        expect(await needsReading(), [true, false, true, false]);
+        await create();
+        expect(await status(), AudioStatus.ready);
+        expect(await needsReading(), [false, false, false, false]);
+      },
+    );
+
+    test(
+      'nhân vật chạm biên thì không cần đọc lại khi tốc độ thật không đổi',
+      () async {
+        final before = await tuning();
+        final slow = before
+            .withSpeed(cast[0].id, 85)
+            .withSettings(const LessonSettings(speed: 80));
+        await tune(slow);
+        await create();
+        await tune(slow.withSettings(const LessonSettings(speed: 75)));
+        expect(await needsReading(), [false, true, false, true]);
+      },
+    );
+
+    test('đổi khoảng nghỉ: chỉ cần ghép lại; đổi về thì lại mới', () async {
+      await create();
+      final before = await tuning();
+      for (final settings in const [
+        LessonSettings(sentencePauseMs: 0),
+        LessonSettings(turnPauseMs: 0),
+        LessonSettings(edgePauseMs: 5000),
+      ]) {
+        await tune(before.withSettings(settings));
+        expect(await status(), AudioStatus.needsMix);
+        expect(await needsReading(), [false, false, false, false]);
+        await tune(before);
+        expect(await status(), AudioStatus.ready);
+      }
+    });
+
+    test('sửa chữ rồi đổi tốc độ và đổi về: vẫn cần tạo lại vì chữ', () async {
+      await create();
+      final before = await tuning();
+      await segments.setContent(turns[1].id, 'New.');
+      await tune(before.withSettings(const LessonSettings(speed: 85)));
+      await tune(before);
+      expect(await status(), AudioStatus.stale);
+      expect(await needsReading(), [false, true, false, false]);
+    });
+
+    test('đổi trong lúc tạo: không thành đã tạo với nhịp cũ; đổi về thì bản '
+        'vừa tạo là đúng', () async {
+      final before = await tuning();
+      for (final (settings, expected) in const [
+        (LessonSettings(speed: 85), AudioStatus.stale),
+        (LessonSettings(turnPauseMs: 100), AudioStatus.needsMix),
+      ]) {
+        final script = (await audios.readScript(id, _pack))!;
+        await tune(before.withSettings(settings));
+        expect(await audios.isCurrent(script), isFalse);
+        await audios.save(script, directory: 'a', duration: Duration.zero);
+        expect(await status(), expected);
+        await tune(before);
+        expect(await audios.isCurrent(script), isTrue);
+        expect(await status(), AudioStatus.ready);
+      }
+    });
+
+    test('hoàn tác xoá lượt giữ tốc độ đã đọc', () async {
+      await create();
+      final before = await tuning();
+      await tune(before.withSpeed(cast[1].id, 90));
+      final turn = (await segments.getByProject(id))[1];
+      await segments.delete(turn.id);
+      await segments.restore(turn, 1);
+      await tune(before);
+      expect(await needsReading(), [false, false, false, false]);
+    });
+
+    test(
+      'bài đã xoá thì không lưu được; không đụng nhân vật của bài khác',
+      () async {
+        final other = await projects.create(
+          title: 'Farm',
+          type: ProjectType.dialogue,
+          accent: ProjectAccent.uk,
+        );
+        await projects.saveTuning(
+          other.id,
+          LessonTuning(const LessonSettings(), {cast[0].id: 15}),
+        );
+        expect((await tuning()).speedOffsets[cast[0].id], 0);
+        await projects.delete(other.id);
+        expect(
+          await projects.saveTuning(
+            other.id,
+            LessonTuning(const LessonSettings()),
+          ),
+          isFalse,
+        );
+      },
+    );
+
+    test(
+      'thời lượng ở Thư viện theo tốc độ từng người và khoảng nghỉ',
+      () async {
+        Future<Duration> estimate() async =>
+            (await projects.watchAll(activeModelId: null).first)
+                .single
+                .estimatedDuration;
+        // Bốn lượt, mỗi lượt 2 từ là 0,8 giây ở 1.0x.
+        expect(
+          await estimate(),
+          const Duration(milliseconds: 4 * 800 + 3 * 800),
+        );
+        await tune(
+          (await tuning())
+              .withSettings(
+                const LessonSettings(turnPauseMs: 0, edgePauseMs: 1000),
+              )
+              .withSpeed(cast[0].id, 115),
+        );
+        expect(
+          await estimate(),
+          const Duration(milliseconds: 2 * 800 + 2 * 695 + 2 * 1000),
+        );
+      },
+    );
+
+    test(
+      'mặc định cho bài mới áp cho mọi cách tạo bài, không đổi bài đã có',
+      () async {
+        const mine = LessonSettings(speed: 85, sentencePauseMs: 1000);
+        await AppSettingsRepository(db).saveLessonDefaults(mine);
+        expect((await tuning()).settings, const LessonSettings());
+        final passage = await segments.createPassage(
+          title: 'Farm',
+          accent: ProjectAccent.uk,
+          text: 'One.',
+        );
+        final empty = await projects.create(
+          title: 'Hotel',
+          type: ProjectType.dialogue,
+          accent: ProjectAccent.uk,
+        );
+        final dialogue = await segments.createDialogue(
+          title: 'Imported',
+          accent: ProjectAccent.uk,
+          turns: const [(speaker: 'Ann', line: 'Hi.')],
+        );
+        for (final project in [passage, empty, dialogue]) {
+          expect(project.settings, mine, reason: project.title);
+        }
+      },
+    );
   });
 }

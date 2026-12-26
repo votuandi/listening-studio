@@ -1,6 +1,6 @@
 import '../../domain/project.dart';
+import '../../domain/reading_time.dart';
 import '../../domain/voice_pack.dart';
-import 'spoken_sample.dart';
 import 'tts_voices.dart';
 
 /// Giọng thật sự đọc cho từng người trong [cast] (người → giọng đã gán) khi

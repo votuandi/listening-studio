@@ -2376,11 +2376,11 @@ abstract class AppLocalizations {
   /// **'Đang tạo bài nghe'**
   String get renderTitle;
 
-  /// Tên bài và vùng giọng dưới tiêu đề màn tiến trình
+  /// Tên bài, vùng giọng và tốc độ đọc dưới tiêu đề màn tiến trình
   ///
   /// In vi, this message translates to:
-  /// **'{title} · {accent}'**
-  String renderSubtitle(String title, String accent);
+  /// **'{title} · {accent} · {speed}x'**
+  String renderSubtitle(String title, String accent, String speed);
 
   /// Câu đang xử lý trong tổng số câu
   ///
@@ -2693,6 +2693,180 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Dừng'**
   String get devVariantDangerOutline;
+
+  /// Trạng thái: chỉ khoảng nghỉ đã đổi sau khi tạo, không phải đọc lại câu nào
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ cần ghép lại'**
+  String get audioStatusNeedsMix;
+
+  /// Tiêu đề bảng tuỳ chỉnh và nhãn nút ⚙ ở màn soạn
+  ///
+  /// In vi, this message translates to:
+  /// **'Cài đặt bài nghe'**
+  String get lessonSettingsTitle;
+
+  /// Dưới tiêu đề bảng tuỳ chỉnh, ví dụ 5:40
+  ///
+  /// In vi, this message translates to:
+  /// **'Thời lượng ước tính: {duration}'**
+  String lessonSettingsDuration(String duration);
+
+  /// Nhịp đọc cho trình độ A2
+  ///
+  /// In vi, this message translates to:
+  /// **'A2 chậm'**
+  String get lessonPresetA2;
+
+  /// Nhịp đọc cho trình độ B1
+  ///
+  /// In vi, this message translates to:
+  /// **'B1 chuẩn'**
+  String get lessonPresetB1;
+
+  /// Nhịp đọc cho trình độ B2 trở lên
+  ///
+  /// In vi, this message translates to:
+  /// **'B2+ tự nhiên'**
+  String get lessonPresetB2;
+
+  /// Thanh trượt tốc độ đọc của cả bài
+  ///
+  /// In vi, this message translates to:
+  /// **'Tốc độ đọc'**
+  String get lessonSpeed;
+
+  /// Giá trị tốc độ đọc, ví dụ 0.85x
+  ///
+  /// In vi, this message translates to:
+  /// **'{speed}x'**
+  String lessonSpeedValue(String speed);
+
+  /// Thanh trượt khoảng nghỉ
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghỉ giữa các câu'**
+  String get lessonSentencePause;
+
+  /// Thanh trượt khoảng nghỉ của hội thoại
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghỉ giữa các lượt'**
+  String get lessonTurnPause;
+
+  /// Thanh trượt khoảng nghỉ của đoạn văn
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghỉ giữa các đoạn'**
+  String get lessonParagraphPause;
+
+  /// Thanh trượt khoảng lặng trước câu đầu và sau câu cuối
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghỉ đầu và cuối bài'**
+  String get lessonEdgePause;
+
+  /// Giá trị khoảng nghỉ, ví dụ 0.6 s
+  ///
+  /// In vi, this message translates to:
+  /// **'{seconds} s'**
+  String lessonPauseValue(String seconds);
+
+  /// Giá trị khoảng nghỉ cho trình đọc màn hình
+  ///
+  /// In vi, this message translates to:
+  /// **'{seconds} giây'**
+  String lessonPauseLabel(String seconds);
+
+  /// Đầu mục tốc độ của nhân vật
+  ///
+  /// In vi, this message translates to:
+  /// **'Tốc độ riêng từng nhân vật'**
+  String get lessonCharacterSpeeds;
+
+  /// Giải thích giới hạn tốc độ của nhân vật
+  ///
+  /// In vi, this message translates to:
+  /// **'Lệch tối đa 0.15x so với tốc độ đọc của bài.'**
+  String get lessonCharacterSpeedsHint;
+
+  /// Nhân vật không có tốc độ riêng
+  ///
+  /// In vi, this message translates to:
+  /// **'Theo tốc độ của bài'**
+  String get lessonSpeedCommon;
+
+  /// Nhân vật đọc chậm hơn tốc độ chung
+  ///
+  /// In vi, this message translates to:
+  /// **'Chậm hơn {speed}x'**
+  String lessonSpeedSlower(String speed);
+
+  /// Nhân vật đọc nhanh hơn tốc độ chung
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhanh hơn {speed}x'**
+  String lessonSpeedFaster(String speed);
+
+  /// Nhãn nút trừ
+  ///
+  /// In vi, this message translates to:
+  /// **'Cho {name} đọc chậm lại'**
+  String lessonSlowDown(String name);
+
+  /// Nhãn nút cộng
+  ///
+  /// In vi, this message translates to:
+  /// **'Cho {name} đọc nhanh lên'**
+  String lessonSpeedUp(String name);
+
+  /// Bảng tuỳ chỉnh: chưa đổi gì so với lần tạo gần nhất
+  ///
+  /// In vi, this message translates to:
+  /// **'Âm thanh đã tạo vẫn khớp'**
+  String get lessonAudioReady;
+
+  /// Bảng tuỳ chỉnh: chỉ khoảng nghỉ khác lần tạo gần nhất
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ cần ghép lại, không phải đọc lại'**
+  String get lessonAudioNeedsMix;
+
+  /// Bảng tuỳ chỉnh: có câu phải đọc lại
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần tạo lại âm thanh'**
+  String get lessonAudioStale;
+
+  /// Nút lưu tuỳ chỉnh này vào Cài đặt chung
+  ///
+  /// In vi, this message translates to:
+  /// **'Đặt làm mặc định cho bài mới'**
+  String get lessonSetDefault;
+
+  /// Thay cho nút khi tuỳ chỉnh này đã là mặc định
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang là mặc định cho bài mới'**
+  String get lessonIsDefault;
+
+  /// Lỗi khi lưu mặc định
+  ///
+  /// In vi, this message translates to:
+  /// **'Không đặt được mặc định, thử lại'**
+  String get lessonDefaultNotSaved;
+
+  /// Nút đóng bảng tuỳ chỉnh
+  ///
+  /// In vi, this message translates to:
+  /// **'Áp dụng'**
+  String get lessonSettingsApply;
+
+  /// Lỗi khi lưu tuỳ chỉnh
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa lưu được cài đặt bài nghe'**
+  String get lessonSettingsNotSaved;
 }
 
 class _AppLocalizationsDelegate

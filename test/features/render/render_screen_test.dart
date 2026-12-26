@@ -157,7 +157,7 @@ void main() {
     expect(onRenderScreen, findsOneWidget);
     expect(queue.calls, ['start']);
     expect(asked, 1);
-    expect(find.text('Hotel booking · Anh-Anh'), findsOneWidget);
+    expect(find.text('Hotel booking · Anh-Anh · 1.00x'), findsOneWidget);
     expect(find.text('Đang chờ tới lượt'), findsOneWidget);
 
     await put(tester, const RenderRunning(RenderProgress()));

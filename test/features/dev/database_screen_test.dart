@@ -51,6 +51,7 @@ void main() {
         'favorite_voices',
         'turn_drafts',
         'project_audios',
+        'app_settings',
       ])
         table: '0 bản ghi',
     });

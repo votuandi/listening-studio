@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:listening_studio/domain/character.dart';
 import 'package:listening_studio/domain/dialogue_import.dart';
-import 'package:listening_studio/domain/project_summary.dart';
+import 'package:listening_studio/domain/reading_time.dart';
 
 ImportSheet _sheet(List<(String, String)> rows, {bool hasHeader = false}) =>
     ImportSheet(

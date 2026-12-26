@@ -1,6 +1,7 @@
 import 'package:text_prep/text_prep.dart';
 
-import 'project_summary.dart';
+import 'lesson_settings.dart';
+import 'reading_time.dart';
 
 /// Số từ tối đa để tạo được âm thanh.
 const maxPassageWords = 5000;
@@ -24,7 +25,18 @@ class Passage {
 
   bool get isEmpty => paragraphs.isEmpty;
   bool get isTooLong => wordCount > maxPassageWords;
-  Duration get estimatedDuration => estimateDuration(wordCount);
+
+  late final List<TextSize> _sizes = [
+    for (final sentences in paragraphs)
+      (
+        words: sentences.fold(0, (sum, s) => sum + countWords(s)),
+        sentences: sentences.where(isReadable).length,
+      ),
+  ];
+
+  Duration estimatedDuration(LessonSettings settings) => estimateDuration([
+    for (final size in _sizes) (size, settings.speed),
+  ], settings);
 }
 
 final _endsWithBlankLine = RegExp(r'\n[^\S\n]*\n\s*$');

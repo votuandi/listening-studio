@@ -42,6 +42,9 @@ class Characters extends Table {
 
   /// Màu của nhân vật, xem `Character.colorIndex`.
   IntColumn get colorIndex => integer()();
+
+  /// Xem `Character.speedOffset`.
+  IntColumn get speedOffset => integer().withDefault(const Constant(0))();
 }
 
 @TableIndex(name: 'segments_by_project', columns: {#projectId, #order})
@@ -65,6 +68,9 @@ class Segments extends Table {
   /// Bật khi chữ, người nói hoặc giọng của đoạn này đổi; tạo lại âm thanh xong
   /// thì tắt. Chỉ có nghĩa khi bài đã có dòng trong [ProjectAudios].
   BoolColumn get audioStale => boolean().withDefault(const Constant(false))();
+
+  /// Tốc độ lúc tạo âm thanh gần nhất, xem `Segment.renderedSpeed`.
+  IntColumn get renderedSpeed => integer().nullable()();
 }
 
 /// Lượt thoại đang gõ dở ở thanh soạn, mỗi bài tối đa một dòng. Để riêng nên
@@ -136,6 +142,9 @@ class ProjectAudios extends Table {
   /// Chỗ đang nghe dở, 0 khi chưa nghe hoặc đã nghe hết.
   IntColumn get positionMs => integer().withDefault(const Constant(0))();
 
+  /// Tuỳ chỉnh lúc tạo, cùng dạng với `projects.settings_json`.
+  TextColumn get settingsJson => text().withDefault(const Constant('{}'))();
+
   @override
   Set<Column<Object>> get primaryKey => {projectId};
 }
@@ -162,6 +171,16 @@ class FavoriteVoices extends Table {
 
   @override
   Set<Column<Object>> get primaryKey => {voiceId};
+}
+
+/// Cài đặt chung của app, mỗi mục một dòng, xem `AppSettingsRepository`.
+@DataClassName('AppSettingRow')
+class AppSettings extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {key};
 }
 
 class Pronunciations extends Table {

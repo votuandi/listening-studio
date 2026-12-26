@@ -14,9 +14,10 @@ import '../../data/providers.dart';
 import '../../data/repositories/segment_repository.dart';
 import '../../domain/character.dart';
 import '../../domain/dialogue.dart';
+import '../../domain/lesson_settings.dart';
 import '../../domain/passage.dart';
 import '../../domain/project.dart';
-import '../../domain/project_summary.dart';
+import '../../domain/reading_time.dart';
 import '../../domain/segment.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_button.dart';
@@ -38,6 +39,7 @@ import 'character_strip.dart';
 import 'dialogue_composer.dart';
 import 'dialogue_controller.dart';
 import 'editor_parts.dart';
+import 'lesson_settings_sheet.dart';
 import 'project_voices.dart';
 import 'title_field.dart';
 
@@ -78,6 +80,9 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
   /// xong. Null khi chưa đọc xong.
   List<Segment>? _turns;
   int _wordCount = 0;
+
+  /// Độ dài của từng lượt theo id.
+  Map<int, TextSize> _sizes = const {};
   int _writes = 0;
 
   /// Đổi mỗi lần ghi hỏng, để lượt vừa bị vuốt đi hiện lại được.
@@ -132,12 +137,17 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
   void showPreviewMessage(String message) => showAppToast(context, message);
 
   bool _hasAudio = false;
+  late LessonTuning _tuning = LessonTuning(widget.project.settings);
 
   /// Giọng đang đọc cho từng nhân vật.
   Map<int, TtsVoice> _voices = const {};
 
-  PreviewText _previewOf(Segment turn) =>
-      (id: turn.id, text: turn.content, voiceId: _voices[turn.characterId]?.id);
+  PreviewText _previewOf(Segment turn) => (
+    id: turn.id,
+    text: turn.content,
+    voiceId: _voices[turn.characterId]?.id,
+    speed: _tuning.speedOf(turn.characterId),
+  );
 
   /// Nghe đúng chữ đang có, kể cả chữ vừa gõ chưa kịp tự lưu.
   Future<void> _play(Segment turn) async {
@@ -237,9 +247,20 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
     await showCastVoicesSheet(context, _projectId);
   }
 
+  /// Bảng cài đặt gần nhất, xong khi nó đã đóng và lưu.
+  Future<void>? _settings;
+
+  Future<void> _openSettings() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    // Thời lượng ước tính lấy từ những gì đã lưu.
+    if (!await _flush() || !mounted) return;
+    await (_settings = showLessonSettingsSheet(context, _projectId));
+  }
+
   void _show(List<Segment> turns) => setState(() {
     _turns = [...turns];
-    _wordCount = turns.fold(0, (sum, turn) => sum + countWords(turn.content));
+    _sizes = {for (final turn in turns) turn.id: measureText(turn.content)};
+    _wordCount = _sizes.values.fold(0, (sum, size) => sum + size.words);
     // Lượt đang sửa mất theo nhân vật vừa xoá.
     if (_edit case final edit? when !turns.any((t) => t.id == edit.turnId)) {
       _closeEdit();
@@ -427,7 +448,8 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
     final theme = Theme.of(context);
     ref.watch(assignMissingVoicesProvider(_projectId));
     _voices = ref.watch(spokenVoicesProvider(_projectId)).value ?? const {};
-    _hasAudio = ref.watch(hasProjectAudioProvider(_projectId)).value ?? false;
+    _hasAudio = ref.watch(projectAudioProvider(_projectId)).value != null;
+    _tuning = ref.watch(lessonTuningProvider(_projectId)) ?? _tuning;
     watchTextPreview([...?_turns?.map(_previewOf)]);
     final characters = ref.watch(projectCharactersProvider(_projectId));
     final hasError =
@@ -475,6 +497,11 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
                 onPressed: ready && !_importing ? _openVoices : null,
                 tooltip: l10n.castVoicesOpen,
                 icon: const Icon(Icons.mic_none_outlined),
+              ),
+              IconButton(
+                onPressed: ready && !_importing ? _openSettings : null,
+                tooltip: l10n.lessonSettingsTitle,
+                icon: const Icon(Icons.settings_outlined),
               ),
               PopupMenuButton<void>(
                 tooltip: l10n.editorMenu,
@@ -584,11 +611,24 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
           EditorStats(
             countLabel: l10n.dialogueTurnCount(turns.length),
             wordCount: _wordCount,
+            duration: estimateDuration([
+              for (final turn in turns)
+                (_sizeOf(turn), _tuning.speedOf(turn.characterId)),
+            ], _tuning.settings),
+            audioStatus: ref.watch(projectAudioStatusProvider(_projectId)),
           ),
           CreateAudioButton(
             isEmpty: turns.isEmpty,
             wordCount: _wordCount,
-            onCreate: () => createAudio(context, ref, _projectId, save: _flush),
+            onCreate: () => createAudio(
+              context,
+              ref,
+              _projectId,
+              save: () async {
+                await _settings;
+                return _flush();
+              },
+            ),
             variant: AppButtonVariant.secondary,
             size: AppButtonSize.small,
           ),
@@ -599,35 +639,44 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor>
     ],
   );
 
-  Widget _list(List<Character> cast, List<Segment> turns) =>
-      SliverReorderableList(
-        itemCount: turns.length,
-        onReorderItem: _move,
-        proxyDecorator: (child, _, _) =>
-            Material(type: MaterialType.transparency, child: child),
-        itemBuilder: (_, i) {
-          final turn = turns[i];
-          final speaker = cast
-              .where((c) => c.id == turn.characterId)
-              .firstOrNull;
-          // Vừa xoá nhân vật: danh sách nhân vật tới trước danh sách lượt.
-          if (speaker == null) return SizedBox.shrink(key: ValueKey(turn.id));
-          final editing = _edit?.turnId == turn.id;
-          return _Turn(
-            key: ValueKey((turn.id, _failures)),
-            turn: turn,
-            index: i,
-            speaker: speaker,
-            alignRight: isOnRight(speaker, cast),
-            isStale: _hasAudio && turn.audioStale,
-            bubbleKey: editing ? _editKey : null,
-            preview: _previewOf(turn),
-            onPlay: () => _play(turn),
-            onEdit: () => _startEdit(turn.id),
-            onDelete: () => _delete(turn),
-          );
-        },
+  TextSize _sizeOf(Segment turn) =>
+      _sizes[turn.id] ?? measureText(turn.content);
+
+  Widget _list(
+    List<Character> cast,
+    List<Segment> turns,
+  ) => SliverReorderableList(
+    itemCount: turns.length,
+    onReorderItem: _move,
+    proxyDecorator: (child, _, _) =>
+        Material(type: MaterialType.transparency, child: child),
+    itemBuilder: (_, i) {
+      final turn = turns[i];
+      final speaker = cast.where((c) => c.id == turn.characterId).firstOrNull;
+      // Vừa xoá nhân vật: danh sách nhân vật tới trước danh sách lượt.
+      if (speaker == null) return SizedBox.shrink(key: ValueKey(turn.id));
+      final editing = _edit?.turnId == turn.id;
+      return _Turn(
+        key: ValueKey((turn.id, _failures)),
+        turn: turn,
+        index: i,
+        speaker: speaker,
+        alignRight: isOnRight(speaker, cast),
+        isStale:
+            _hasAudio && turn.needsReading(_tuning.speedOf(turn.characterId)),
+        duration: estimateLine(
+          _sizeOf(turn),
+          _tuning.speedOf(turn.characterId),
+          _tuning.settings,
+        ),
+        bubbleKey: editing ? _editKey : null,
+        preview: _previewOf(turn),
+        onPlay: () => _play(turn),
+        onEdit: () => _startEdit(turn.id),
+        onDelete: () => _delete(turn),
       );
+    },
+  );
 
   Widget _composer(
     AppLocalizations l10n,
@@ -713,6 +762,7 @@ class _Turn extends ConsumerWidget {
     required this.speaker,
     required this.alignRight,
     required this.isStale,
+    required this.duration,
     required this.bubbleKey,
     required this.preview,
     required this.onPlay,
@@ -726,6 +776,7 @@ class _Turn extends ConsumerWidget {
   final Character speaker;
   final bool alignRight;
   final bool isStale;
+  final Duration duration;
 
   /// Khác null khi lượt đang được sửa.
   final Key? bubbleKey;
@@ -740,7 +791,6 @@ class _Turn extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final playback = watchPlayback(ref, preview);
     const gap = EdgeInsets.only(bottom: AppSpacing.sm);
-    final duration = estimateDuration(countWords(turn.content));
     const shortest = Duration(seconds: 1);
     final handle = ReorderableDragStartListener(
       index: index,

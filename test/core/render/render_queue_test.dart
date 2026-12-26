@@ -14,7 +14,9 @@ import 'package:listening_studio/data/database.dart';
 import 'package:listening_studio/data/providers.dart';
 import 'package:listening_studio/data/repositories/project_repository.dart';
 import 'package:listening_studio/data/repositories/segment_repository.dart';
+import 'package:listening_studio/domain/lesson_settings.dart';
 import 'package:listening_studio/domain/project.dart';
+import 'package:listening_studio/domain/project_summary.dart';
 import 'package:listening_studio/domain/voice_pack.dart';
 
 import '../../support/fake_render.dart';
@@ -155,6 +157,48 @@ void main() {
       expect(await stored(id), 'One. Four.');
     },
   );
+
+  test('đổi cài đặt trong lúc tạo: không thành đã tạo; bấm tạo lại thì theo '
+      'cài đặt mới', () async {
+    final projects = ProjectRepository(db);
+    final id = await passage('A', 'One.\n\nTwo.');
+    Future<AudioStatus> audio() async =>
+        (await projects
+                .watchAll(activeModelId: VoicePack.standard.modelId)
+                .first)
+            .single
+            .audioStatus;
+    for (final (settings, expected, speeds) in const [
+      (LessonSettings(speed: 85), AudioStatus.stale, [0.85, 0.85]),
+      (
+        LessonSettings(speed: 85, turnPauseMs: 0),
+        AudioStatus.needsMix,
+        <double>[],
+      ),
+    ]) {
+      // Bản đang tạo dùng cài đặt trước đó.
+      await segments.savePassage(id, 'One.\n\nTwo.');
+      await projects.saveTuning(
+        id,
+        LessonTuning(LessonSettings(speed: speeds.isEmpty ? 85 : 100)),
+      );
+      container.invalidate(audioCacheStoreProvider);
+      engine.hold.add('Two.');
+      queue().start(id);
+      await until(() => engine.isReading('Two.'));
+      await projects.saveTuning(id, LessonTuning(settings));
+      engine.release('Two.');
+      await until(() => status(id) is RenderDone);
+      expect(await audio(), expected);
+
+      engine.speeds.clear();
+      queue().start(id);
+      await until(() => status(id) is! RenderDone);
+      await until(() => status(id) is RenderDone);
+      expect(engine.speeds, speeds);
+      expect(await audio(), AudioStatus.ready);
+    }
+  });
 
   test('chưa có gói hoặc bài hỏng thì báo lỗi, bài sau vẫn chạy', () async {
     final a = await passage('A', 'One.');

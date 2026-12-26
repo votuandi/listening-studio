@@ -172,6 +172,11 @@ class _StatusBadge extends StatelessWidget {
         colors.audioReady,
         colors.onAudioReady,
       ),
+      AudioStatus.needsMix => (
+        l10n.audioStatusNeedsMix,
+        colors.audioStale,
+        colors.onAudioStale,
+      ),
       AudioStatus.stale => (
         l10n.audioStatusStale,
         colors.audioStale,

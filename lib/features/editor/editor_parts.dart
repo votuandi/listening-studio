@@ -93,11 +93,17 @@ class EditorStats extends StatelessWidget {
   const EditorStats({
     required this.countLabel,
     required this.wordCount,
+    required this.duration,
+    required this.audioStatus,
     super.key,
   });
 
   final String countLabel;
   final int wordCount;
+  final Duration duration;
+
+  /// Lượt phải đọc lại đã có dấu riêng, nên ở đây chỉ báo khi chỉ cần ghép lại.
+  final AudioStatus audioStatus;
 
   @override
   Widget build(BuildContext context) {
@@ -124,12 +130,16 @@ class EditorStats extends StatelessWidget {
               : scheme.onPrimaryContainer,
         ),
         AppPill(
-          label: l10n.editorDuration(
-            minutesSeconds(estimateDuration(wordCount)),
-          ),
+          label: l10n.editorDuration(minutesSeconds(duration)),
           background: colors.audioReady,
           foreground: colors.onAudioReady,
         ),
+        if (audioStatus == AudioStatus.needsMix)
+          AppPill(
+            label: l10n.audioStatusNeedsMix,
+            background: colors.audioStale,
+            foreground: colors.onAudioStale,
+          ),
       ],
     );
   }

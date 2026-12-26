@@ -177,7 +177,7 @@ void main() {
       expect(find.text('Soạn hội thoại'), findsOneWidget);
       await tap(tester, find.byType(BackButton));
       expect(titles(tester), ['Unit 6']);
-      expect(find.text('Hội thoại · 2 nhân vật · ~0:00'), findsOneWidget);
+      expect(find.text('Hội thoại · 2 nhân vật · ~0:01'), findsOneWidget);
     },
   );
 

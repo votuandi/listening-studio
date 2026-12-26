@@ -1,9 +1,15 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
+import 'package:drift/extensions/json1.dart';
 
 import '../../domain/character.dart';
+import '../../domain/lesson_settings.dart';
 import '../../domain/project.dart';
 import '../../domain/project_summary.dart';
+import '../../domain/reading_time.dart';
 import '../database.dart';
+import 'app_settings_repository.dart';
 import 'character_repository.dart';
 
 class ProjectRepository {
@@ -12,13 +18,20 @@ class ProjectRepository {
   final AppDatabase _db;
   final DateTime Function() _clock;
 
+  /// Độ dài của từng lượt theo id, để [watchAll] không tách câu lại cả thư viện
+  /// sau mỗi thay đổi.
+  final _sizes = <int, (String, TextSize)>{};
+
+  /// Mọi đường tạo bài đều qua đây. Không có [settingsJson] thì bài lấy nhịp đọc
+  /// giáo viên đã đặt làm mặc định.
   Future<Project> create({
     required String title,
     required ProjectType type,
     required ProjectAccent accent,
-    String settingsJson = '{}',
-  }) {
+    String? settingsJson,
+  }) => _db.transaction(() async {
     final now = _clock();
+    final defaults = AppSettingsRepository(_db);
     return _db
         .into(_db.projects)
         .insertReturning(
@@ -26,12 +39,14 @@ class ProjectRepository {
             title: title,
             type: type,
             accent: accent,
-            settingsJson: Value(settingsJson),
+            settingsJson: Value(
+              settingsJson ?? (await defaults.readLessonDefaults()).toJson(),
+            ),
             createdAt: now,
             updatedAt: now,
           ),
         );
-  }
+  });
 
   /// Tạo bài với số thứ tự nhỏ nhất mà tiêu đề [titleFor] chưa bài nào dùng.
   /// Hội thoại có sẵn hai nhân vật A và B.
@@ -74,14 +89,26 @@ class ProjectRepository {
     final projects = _db.projects;
     final segments = _db.segments;
     final characters = _db.characters;
-    final text = subqueryExpression<String>(
+    // Gom các lượt và nhân vật của mỗi bài thành một ô, để mỗi bài là một dòng.
+    final lines = subqueryExpression<String>(
       _db.selectOnly(segments)
-        ..addColumns([segments.content.groupConcat(separator: '\n')])
+        ..addColumns([
+          jsonGroupArray(
+            _jsonArray([
+              segments.id,
+              segments.characterId,
+              segments.renderedSpeed,
+              segments.content,
+            ]),
+          ),
+        ])
         ..where(segments.projectId.equalsExp(projects.id)),
     );
-    final characterCount = subqueryExpression<int>(
+    final cast = subqueryExpression<String>(
       _db.selectOnly(characters)
-        ..addColumns([countAll()])
+        ..addColumns([
+          jsonGroupArray(_jsonArray([characters.id, characters.speedOffset])),
+        ])
         ..where(characters.projectId.equalsExp(projects.id)),
     );
     final audios = _db.projectAudios;
@@ -89,28 +116,74 @@ class ProjectRepository {
         _db.select(projects).join([
             leftOuterJoin(audios, audios.projectId.equalsExp(projects.id)),
           ])
-          ..addColumns([text, characterCount])
+          ..addColumns([lines, cast])
           ..orderBy([
             OrderingTerm.desc(projects.updatedAt),
             OrderingTerm.desc(projects.id),
           ]);
     return query
         .map(
-          (row) => ProjectSummary(
-            project: row.readTable(projects),
-            characterCount: row.read(characterCount)!,
-            wordCount: countWords(row.read(text) ?? ''),
-            audioStatus: switch (row.readTableOrNull(audios)) {
-              null => AudioStatus.notCreated,
-              final audio => audioStatusOf(
-                isStale: audio.isStale,
-                modelId: audio.modelId,
-                activeModelId: activeModelId,
-              ),
-            },
+          (row) => _summarize(
+            row.readTable(projects),
+            lines: row.read(lines)!,
+            cast: row.read(cast)!,
+            audio: row.readTableOrNull(audios),
+            activeModelId: activeModelId,
           ),
         )
         .watch();
+  }
+
+  static Expression<String> _jsonArray(List<Expression> values) =>
+      FunctionCallExpression('json_array', values);
+
+  ProjectSummary _summarize(
+    Project project, {
+    required String lines,
+    required String cast,
+    required ProjectAudioRow? audio,
+    required String? activeModelId,
+  }) {
+    final settings = project.settings;
+    final offsets = {
+      for (final row in jsonDecode(cast) as List<Object?>)
+        if (row case [final int id, final int offset]) id: offset,
+    };
+    final sizes = <(TextSize, int)>[];
+    var wordCount = 0;
+    var speedChanged = false;
+    for (final row in jsonDecode(lines) as List<Object?>) {
+      final [id!, characterId, rendered, text!] = row! as List<Object?>;
+      final speed = settings.speedOf(offsets[characterId] ?? 0);
+      final size = _sizeOf(id as int, text as String);
+      wordCount += size.words;
+      sizes.add((size, speed));
+      speedChanged |= rendered != null && rendered != speed;
+    }
+    return ProjectSummary(
+      project: project,
+      characterCount: offsets.length,
+      wordCount: wordCount,
+      estimatedDuration: estimateDuration(sizes, settings),
+      audioStatus: audio == null
+          ? AudioStatus.notCreated
+          : audioStatusOf(
+              isStale: audio.isStale,
+              modelId: audio.modelId,
+              activeModelId: activeModelId,
+              speedChanged: speedChanged,
+              pausesChanged: !settings.hasSamePauses(audio.settings),
+            ),
+    );
+  }
+
+  TextSize _sizeOf(int segmentId, String text) {
+    if (_sizes[segmentId] case (final known, final size) when known == text) {
+      return size;
+    }
+    final size = measureText(text);
+    _sizes[segmentId] = (text, size);
+    return size;
   }
 
   /// Theo dõi một bài; null khi bài không còn.
@@ -145,12 +218,39 @@ class ProjectRepository {
     return rows > 0;
   }
 
+  /// Lưu nhịp đọc của bài và tốc độ riêng của các nhân vật. Trạng thái âm thanh
+  /// được suy ra khi đọc, nên không phải đánh dấu gì. Trả về false khi bài không
+  /// còn.
+  Future<bool> saveTuning(int id, LessonTuning tuning) => _db.transaction(
+    () async {
+      final rows =
+          await (_db.update(_db.projects)..where((p) => p.id.equals(id))).write(
+            ProjectsCompanion(
+              settingsJson: Value(tuning.settings.toJson()),
+              updatedAt: Value(_clock()),
+            ),
+          );
+      for (final MapEntry(:key, :value) in tuning.speedOffsets.entries) {
+        await (_db.update(_db.characters)
+              ..where((c) => c.id.equals(key) & c.projectId.equals(id)))
+            .write(CharactersCompanion(speedOffset: Value(value)));
+      }
+      return rows > 0;
+    },
+  );
+
   /// Xoá bài cùng nhân vật, lượt thoại và lịch sử xuất. Không xoá tệp âm thanh.
   Future<void> delete(int id) =>
       (_db.delete(_db.projects)..where((p) => p.id.equals(id))).go();
 }
 
-/// Bài nghe đã tạo không còn khớp với bài. Gọi trong cùng transaction với mọi
+extension ProjectAudioSettings on ProjectAudioRow {
+  /// Nhịp đọc lúc tạo.
+  LessonSettings get settings => LessonSettings.parse(settingsJson);
+}
+
+/// Bài nghe đã tạo không còn khớp với bài, và không cách nào ngoài tạo lại. Tốc
+/// độ và khoảng nghỉ thì không cần: chúng được so với lần tạo gần nhất. Gọi trong cùng transaction với mọi
 /// thay đổi làm khác điều sẽ nghe: chữ, thứ tự, người nói, giọng đọc.
 Future<void> markAudioStale(AppDatabase db, int projectId) =>
     (db.update(db.projectAudios)..where((a) => a.projectId.equals(projectId)))

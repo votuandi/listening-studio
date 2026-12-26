@@ -55,6 +55,7 @@ class FakeAudioCache extends Fake implements AudioCacheStore {
 /// Engine giả: mỗi câu chờ đến khi test hoàn tất. Huỷ không ngắt câu đang đọc,
 /// giống engine thật.
 class FakePreviewEngine implements TtsEngine {
+  final speeds = <double>[];
   final requests =
       <
         ({String text, String voiceId, String? jobId, Completer<PcmAudio> done})
@@ -78,6 +79,7 @@ class FakePreviewEngine implements TtsEngine {
     expect(priority, TtsPriority.preview);
     expect(cancelled, isNot(contains(jobId)), reason: 'mã đã huỷ bị dùng lại');
     final done = Completer<PcmAudio>();
+    speeds.add(speed);
     requests.add((text: text, voiceId: voiceId, jobId: jobId, done: done));
     return done.future;
   }

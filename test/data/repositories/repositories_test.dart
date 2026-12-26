@@ -13,6 +13,7 @@ import 'package:listening_studio/data/tables.dart';
 import 'package:listening_studio/domain/character.dart';
 import 'package:listening_studio/domain/dialogue.dart';
 import 'package:listening_studio/domain/dialogue_import.dart';
+import 'package:listening_studio/domain/lesson_settings.dart';
 import 'package:listening_studio/domain/project.dart';
 import 'package:listening_studio/domain/segment.dart';
 
@@ -192,7 +193,11 @@ void main() {
       expect(read.settingsJson, '{"speed":0.9}');
       expect(read.createdAt, now);
       expect(read.updatedAt, now);
-      expect((await newProject()).settingsJson, '{}');
+      // Không truyền thì ghi hẳn nhịp chuẩn vào bài.
+      expect(
+        (await newProject()).settingsJson,
+        const LessonSettings().toJson(),
+      );
     });
 
     test('sửa thì đổi thời gian sửa, giữ thời gian tạo và bài khác', () async {

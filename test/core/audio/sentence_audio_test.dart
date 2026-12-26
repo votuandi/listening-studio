@@ -8,6 +8,7 @@ import 'package:listening_studio/core/tts/tts_backend.dart';
 import 'package:listening_studio/core/tts/tts_engine.dart';
 import 'package:listening_studio/core/tts/tts_voices.dart';
 import 'package:listening_studio/data/repositories/audio_cache_repository.dart';
+import 'package:listening_studio/domain/lesson_settings.dart';
 import 'package:listening_studio/domain/voice_pack.dart';
 
 import '../../support/fake_tts_backend.dart';
@@ -80,7 +81,11 @@ void main() {
   test(
     'câu đã có trong cache thì không đọc lại, kể cả sau khi mở lại app',
     () async {
-      final first = await sentences.load('Room 5 costs £2.50.', voice: _emma);
+      final first = await sentences.load(
+        'Room 5 costs £2.50.',
+        voice: _emma,
+        speed: normalSpeed,
+      );
       await cached(1);
       // Model nhận bản đọc của TextPrep.
       expect(read(), ['Room five costs two pounds fifty.']);
@@ -91,7 +96,11 @@ void main() {
         modelVersion: (pack) => versions[pack],
       );
       for (final service in [sentences, reopened]) {
-        final again = await service.load('Room 5 costs £2.50.', voice: _emma);
+        final again = await service.load(
+          'Room 5 costs £2.50.',
+          voice: _emma,
+          speed: normalSpeed,
+        );
         expect(again.samples, hasLength(first.samples.length));
       }
       expect(read(), hasLength(1));
@@ -101,21 +110,21 @@ void main() {
   test(
     'đổi chữ, giọng, tốc độ, gói hoặc phiên bản thì đọc lại đúng câu đó',
     () async {
-      await sentences.load('One.', voice: _emma);
-      await sentences.load('Two.', voice: _emma);
+      await sentences.load('One.', voice: _emma, speed: normalSpeed);
+      await sentences.load('Two.', voice: _emma, speed: normalSpeed);
       await cached(2);
-      await sentences.load('One!', voice: _emma);
-      await sentences.load('One.', voice: _george);
-      await sentences.load('One.', voice: _emma, speed: 0.9);
-      await sentences.load('One.', voice: _luna);
+      await sentences.load('One!', voice: _emma, speed: normalSpeed);
+      await sentences.load('One.', voice: _george, speed: normalSpeed);
+      await sentences.load('One.', voice: _emma, speed: 90);
+      await sentences.load('One.', voice: _luna, speed: normalSpeed);
       versions[VoicePack.standard] = '2';
-      await sentences.load('One.', voice: _emma);
+      await sentences.load('One.', voice: _emma, speed: normalSpeed);
       await cached(7);
       expect(read(), ['One.', 'Two.', 'One!', 'One.', 'One.', 'One.', 'One.']);
 
       versions[VoicePack.standard] = '1';
-      await sentences.load('One.', voice: _emma);
-      await sentences.load('Two.', voice: _emma);
+      await sentences.load('One.', voice: _emma, speed: normalSpeed);
+      await sentences.load('Two.', voice: _emma, speed: normalSpeed);
       expect(read(), hasLength(7));
     },
   );
@@ -123,12 +132,13 @@ void main() {
   test('nghe thử chen lên trước bài đang tạo ở nền', () async {
     final render = [
       for (final text in ['One.', 'Two.', 'Three.', 'Four.', 'Five.'])
-        sentences.load(text, voice: _emma, jobId: 'render'),
+        sentences.load(text, voice: _emma, speed: normalSpeed, jobId: 'render'),
     ];
     await started('One.');
     await sentences.load(
       'Listen.',
       voice: _george,
+      speed: normalSpeed,
       jobId: 'preview',
       priority: TtsPriority.preview,
     );
@@ -145,12 +155,18 @@ void main() {
     () async {
       final render = [
         for (final text in ['One.', 'Two.', 'Three.'])
-          sentences.load(text, voice: _emma, jobId: 'render'),
+          sentences.load(
+            text,
+            voice: _emma,
+            speed: normalSpeed,
+            jobId: 'render',
+          ),
       ];
       await started('One.');
       await sentences.load(
         'Three.',
         voice: _emma,
+        speed: normalSpeed,
         jobId: 'preview',
         priority: TtsPriority.preview,
       );
@@ -161,8 +177,18 @@ void main() {
   );
 
   test('câu bị huỷ khi còn chờ thì không đọc, không vào cache', () async {
-    final first = sentences.load('One.', voice: _emma, jobId: 'a');
-    final second = sentences.load('Two.', voice: _emma, jobId: 'b');
+    final first = sentences.load(
+      'One.',
+      voice: _emma,
+      speed: normalSpeed,
+      jobId: 'a',
+    );
+    final second = sentences.load(
+      'Two.',
+      voice: _emma,
+      speed: normalSpeed,
+      jobId: 'b',
+    );
     await started('One.');
     engine.cancel('a');
     engine.cancel('b');
@@ -171,7 +197,7 @@ void main() {
     await first;
     await cached(1);
     expect(read(), ['One.']);
-    await sentences.load('One.', voice: _emma);
+    await sentences.load('One.', voice: _emma, speed: normalSpeed);
     expect(read(), ['One.']);
   });
 
@@ -179,8 +205,13 @@ void main() {
     'bấm lại khi lần trước còn đang đọc hoặc vừa bị huỷ: đọc một lần',
     () async {
       const preview = TtsPriority.preview;
-      Future<PcmAudio> press(String text, String job) =>
-          sentences.load(text, voice: _emma, jobId: job, priority: preview);
+      Future<PcmAudio> press(String text, String job) => sentences.load(
+        text,
+        voice: _emma,
+        speed: normalSpeed,
+        jobId: job,
+        priority: preview,
+      );
 
       final reading = press('One.', 'a');
       await started('One.');
@@ -207,13 +238,13 @@ void main() {
   test('lỗi đọc không vào cache, lần sau đọc lại', () async {
     for (var i = 1; i <= 2; i++) {
       await expectLater(
-        sentences.load('throw', voice: _emma),
+        sentences.load('throw', voice: _emma, speed: normalSpeed),
         throwsA(isA<TtsFailedException>()),
       );
       expect(read(), hasLength(i));
     }
     await expectLater(
-      sentences.load('?!', voice: _emma),
+      sentences.load('?!', voice: _emma, speed: normalSpeed),
       throwsA(isA<TtsNothingToReadException>()),
     );
     expect(await entries.getAll(), isEmpty);
@@ -224,10 +255,10 @@ void main() {
     () async {
       versions.remove(VoicePack.light);
       await expectLater(
-        sentences.load('One.', voice: _luna),
+        sentences.load('One.', voice: _luna, speed: normalSpeed),
         throwsA(isA<TtsVoiceUnavailableException>()),
       );
-      final audio = sentences.load('One.', voice: _emma);
+      final audio = sentences.load('One.', voice: _emma, speed: normalSpeed);
       versions[VoicePack.standard] = '2';
       await audio;
       await pumpEventQueue();
@@ -237,15 +268,19 @@ void main() {
   );
 
   test('tệp cache hỏng thì đọc lại và ghi lại', () async {
-    await sentences.load('One.', voice: _emma);
+    await sentences.load('One.', voice: _emma, speed: normalSpeed);
     await cached(1);
     final file = cache.directory.listSync().single as File;
     file.writeAsBytesSync([1, 2, 3]);
-    final audio = await sentences.load('One.', voice: _emma);
+    final audio = await sentences.load(
+      'One.',
+      voice: _emma,
+      speed: normalSpeed,
+    );
     expect(audio.samples, hasLength(4));
     expect(read(), ['One.', 'One.']);
     await cached(1);
-    await sentences.load('One.', voice: _emma);
+    await sentences.load('One.', voice: _emma, speed: normalSpeed);
     expect(read(), hasLength(2));
   });
 
@@ -253,13 +288,13 @@ void main() {
     'nâng phiên bản: không phát bản cũ, tệp cũ còn cho tới khi thiếu chỗ thì '
     'ra trước',
     () async {
-      await sentences.load('One.', voice: _emma);
+      await sentences.load('One.', voice: _emma, speed: normalSpeed);
       await cached(1);
       final old = (await entries.getAll()).single.hash;
       File('${cache.directory.path}/$old.wav')
           .setLastModifiedSync(DateTime(2020));
       versions[VoicePack.standard] = '2';
-      await sentences.load('One.', voice: _emma);
+      await sentences.load('One.', voice: _emma, speed: normalSpeed);
       await cached(2);
       expect(read(), ['One.', 'One.']);
 
@@ -272,7 +307,7 @@ void main() {
       await limited.trim();
       final left = (await entries.getAll()).single.hash;
       expect(left, isNot(old));
-      await sentences.load('One.', voice: _emma);
+      await sentences.load('One.', voice: _emma, speed: normalSpeed);
       expect(read(), hasLength(2));
     },
   );
@@ -283,9 +318,34 @@ void main() {
       openCache: () => throw const FileSystemException('đầy'),
       modelVersion: (pack) => versions[pack],
     );
-    expect((await service.load('One.', voice: _emma)).samples, hasLength(4));
-    expect((await service.load('One.', voice: _emma)).samples, hasLength(4));
+    expect(
+      (await service.load('One.', voice: _emma, speed: normalSpeed)).samples,
+      hasLength(4),
+    );
+    expect(
+      (await service.load('One.', voice: _emma, speed: normalSpeed)).samples,
+      hasLength(4),
+    );
     (await service.hold(['a']))();
+  });
+
+  test('mỗi nấc tốc độ một khoá; 1.0x vẫn là khoá của các câu đã có trong máy '
+      'trước khi chỉnh được tốc độ', () {
+    final keys = {
+      for (var speed = minSpeed; speed <= maxSpeed; speed += speedStep)
+        speed: sentences.keyOf('One.', voice: _emma, speed: speed)!,
+    };
+    expect(keys.values.toSet(), hasLength(keys.length));
+    expect(
+      keys[normalSpeed],
+      audioCacheKey(
+        spokenText: 'One.',
+        voiceId: _emma.id,
+        speed: 1,
+        modelId: VoicePack.standard.modelId,
+        modelVersion: versions[VoicePack.standard]!,
+      ),
+    );
   });
 }
 
