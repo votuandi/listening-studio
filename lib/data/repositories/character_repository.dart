@@ -117,6 +117,50 @@ class CharacterRepository {
         await touchProject(_db, character.projectId, _clock());
       });
 
+  /// Chuẩn bị nhân vật để đưa hội thoại từ file vào bài: mỗi tên trong [names]
+  /// có một nhân vật, trả về id theo [characterNameKey]. Người trùng tên giữ
+  /// giọng và màu cũ. [keepOthers] là giữ những người khác của bài; nếu không
+  /// thì họ bị xoá, khi đó bài không được còn lượt thoại nào. Báo
+  /// [CharacterException] khi quá [maxCharacters] hoặc tên không dùng được.
+  Future<Map<String, int>> prepareCast(
+    int projectId,
+    Iterable<String> names, {
+    required bool keepOthers,
+  }) => _db.transaction(() async {
+    final wanted = {for (final name in names) characterNameKey(name): name};
+    final ids = <String, int>{};
+    for (final character in await getByProject(projectId)) {
+      final key = characterNameKey(character.name);
+      if (keepOthers || wanted.containsKey(key)) {
+        ids[key] = character.id;
+      } else {
+        await (_db.delete(
+          _db.characters,
+        )..where((c) => c.id.equals(character.id))).go();
+      }
+    }
+    for (final MapEntry(:key, value: name) in wanted.entries) {
+      ids[key] ??= (await create(projectId: projectId, name: name)).id;
+    }
+    if (!keepOthers) {
+      // Thứ tự và cách viết tên theo file.
+      for (final (i, MapEntry(:key, value: name)) in wanted.entries.indexed) {
+        await (_db.update(
+          _db.characters,
+        )..where((c) => c.id.equals(ids[key]!))).write(
+          CharactersCompanion(
+            name: Value(cleanCharacterName(name)),
+            order: Value(i),
+          ),
+        );
+      }
+    }
+    for (var i = ids.length; i < minCharacters; i++) {
+      await create(projectId: projectId);
+    }
+    return ids;
+  });
+
   Future<int> countTurns(int id) =>
       _db.segments.count(where: (s) => s.characterId.equals(id)).getSingle();
 

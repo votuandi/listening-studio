@@ -88,43 +88,6 @@ class CreateAudioButton extends StatelessWidget {
   }
 }
 
-class EditorWarning extends StatelessWidget {
-  const EditorWarning(this.message, {super.key});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    return Semantics(
-      liveRegion: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: colors.warning,
-          borderRadius: BorderRadius.circular(AppRadius.button),
-          border: Border.all(color: colors.warningBorder, width: 2),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.sm),
-          child: Row(
-            spacing: AppSpacing.sm,
-            children: [
-              Icon(Icons.warning_amber_outlined, color: colors.onWarning),
-              Expanded(
-                child: Text(
-                  message,
-                  style: Theme.of(context).textTheme.bodySmall!
-                      .copyWith(color: colors.onWarning),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Thanh thông tin: [countLabel] (số câu hoặc số lượt), số từ và thời lượng
 /// ước tính.
 class EditorStats extends StatelessWidget {

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:listening_studio/core/import/import_file.dart';
+import 'package:listening_studio/core/import/import_io.dart';
 import 'package:listening_studio/core/import/passage_import.dart';
 
 import '../../support/docx.dart';
@@ -79,7 +80,7 @@ void main() {
   test('đúng 1 MB thì nhận, hơn một byte thì báo quá lớn', () async {
     final line = 'word '.padRight(1024).codeUnits;
     final bytes = [for (var i = 0; i < 1024; i++) ...line];
-    expect(bytes.length, maxTxtBytes);
+    expect(bytes.length, maxTextFileBytes);
     expect((await readPassageFile(write(bytes))).wordCount, 1024);
 
     final large = write([...bytes, 0x20]);
@@ -125,11 +126,12 @@ void main() {
       }
 
       expect(
-        (await readPassageFile(write(padded(maxTxtBytes + 1), 'a.docx'))).text,
+        (await readPassageFile(write(padded(maxTextFileBytes + 1), 'a.docx')))
+            .text,
         'Hi.',
       );
       await expectLater(
-        readPassageFile(write(padded(maxDocxBytes + 1), 'a.docx')),
+        readPassageFile(write(padded(maxOfficeFileBytes + 1), 'a.docx')),
         throwsA(
           isA<ImportException>()
               .having((e) => e.failure, 'failure', ImportFailure.tooLarge)
@@ -167,7 +169,7 @@ void main() {
   });
 
   test('.doc, .xls cũ: báo chưa hỗ trợ, dù quá lớn hay tên viết hoa', () async {
-    final big = [...ole('WordDocument'), ...List.filled(maxDocxBytes, 0)];
+    final big = [...ole('WordDocument'), ...List.filled(maxOfficeFileBytes, 0)];
     for (final (name, bytes, failure) in [
       ('de-thi.doc', ole('WordDocument'), ImportFailure.unsupportedDoc),
       ('DE THI.DOC ', big, ImportFailure.unsupportedDoc),
@@ -202,7 +204,7 @@ void main() {
 
   test('PDF, RTF và ảnh báo không đọc được, không thành chữ rác', () async {
     // Toàn ký tự in được, nên kiểm tra tỉ lệ ký tự điều khiển không bắt được.
-    final padding = List.filled(maxTxtBytes, 0x41);
+    final padding = List.filled(maxTextFileBytes, 0x41);
     for (final (name, head) in [
       ('a.pdf', '%PDF-1.4\n1 0 obj'),
       ('doi-duoi.txt', '%PDF-1.4\n1 0 obj'),

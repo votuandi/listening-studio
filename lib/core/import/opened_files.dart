@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'import_file.dart';
-import 'passage_import.dart';
+import 'import_io.dart';
 
 /// Các tệp được mở bằng app từ app khác, kể cả tệp làm app khởi động.
 final openedFilesProvider = Provider<Stream<ImportFile>>(
@@ -22,7 +22,7 @@ Stream<ImportFile> _nativeOpenedFiles() {
       try {
         final file = await channel.invokeMapMethod<String, String>(
           'take',
-          maxDocxBytes,
+          maxOfficeFileBytes,
         );
         if (file == null) return;
         controller.add(ImportFile(path: file['path']!, name: file['name']!));

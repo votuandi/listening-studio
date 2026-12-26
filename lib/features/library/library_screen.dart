@@ -5,6 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/router.dart';
 import '../../app/theme/app_dimensions.dart';
 import '../../app/theme/app_theme_extensions.dart';
+import '../../core/import/dialogue_import.dart';
+import '../../core/import/import_file.dart';
+import '../../core/import/passage_import.dart';
 import '../../core/models/voice_pack_status.dart';
 import '../../data/providers.dart';
 import '../../domain/project.dart';
@@ -15,6 +18,8 @@ import '../../ui/app_filter_chip.dart';
 import '../../ui/app_toast.dart';
 import '../../ui/empty_state.dart';
 import '../../ui/tab_page.dart';
+import '../import/import_messages.dart';
+import '../import/new_project_import.dart';
 import '../voice_packs/voice_pack_banner.dart';
 import 'library_controller.dart';
 import 'library_labels.dart';
@@ -46,32 +51,65 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     _creating = true;
     try {
       FocusManager.instance.primaryFocus?.unfocus();
-      final type = await showNewProjectSheet(context);
-      if (type == null || !mounted) return;
-      final l10n = AppLocalizations.of(context);
-      final date = dayMonth(DateTime.now());
-      final Project project;
-      try {
-        project = await ref
-            .read(projectRepositoryProvider)
-            .createNumbered(
-              titleFor: (number) => l10n.libraryDefaultTitle(date, number),
-              type: type,
-              accent: Accent.us,
-            );
-      } on Exception {
-        if (mounted) showAppToast(context, l10n.libraryCreateFailed);
-        return;
-      }
-      if (!mounted) return;
+      final choice = await showNewProjectSheet(context);
+      if (choice == null || !mounted) return;
+      final (:type, :fromFile) = choice;
+      final project = fromFile
+          ? await _importFile(type)
+          : await _createEmpty(type);
+      if (project == null || !mounted) return;
       // Để khi quay lại thấy ngay thẻ mới.
       _search.clear();
       ref.read(libraryFilterProvider.notifier).reveal(type);
       if (_scroll.hasClients) _scroll.jumpTo(0);
-      _open(project, isNew: true);
+      _open(project, isNew: !fromFile);
     } finally {
       _creating = false;
     }
+  }
+
+  Future<Project?> _createEmpty(ProjectType type) async {
+    final l10n = AppLocalizations.of(context);
+    final date = dayMonth(DateTime.now());
+    try {
+      return await ref
+          .read(projectRepositoryProvider)
+          .createNumbered(
+            titleFor: (number) => l10n.libraryDefaultTitle(date, number),
+            type: type,
+            accent: Accent.us,
+          );
+    } on Exception {
+      if (mounted) showAppToast(context, l10n.libraryCreateFailed);
+      return null;
+    }
+  }
+
+  Future<Project?> _importFile(ProjectType type) async {
+    final pick = ref.read(switch (type) {
+      ProjectType.passage => pickPassageFileProvider,
+      ProjectType.dialogue => pickDialogueFileProvider,
+    });
+    try {
+      final file = await pick();
+      if (file == null || !mounted) return null;
+      return await importNewProject(
+        context,
+        ref.read(segmentRepositoryProvider),
+        file,
+        type: type,
+        source: ImportSource.picker,
+      );
+    } on ImportException catch (error) {
+      logImportError(ImportSource.picker, error);
+      if (mounted) showImportFailure(context, error);
+    } on Exception catch (error) {
+      logImportError(ImportSource.picker, error);
+      if (mounted) {
+        showAppToast(context, AppLocalizations.of(context).libraryCreateFailed);
+      }
+    }
+    return null;
   }
 
   void _open(Project project, {bool isNew = false}) {

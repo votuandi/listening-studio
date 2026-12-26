@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/app_dimensions.dart';
 import '../../app/theme/app_theme_extensions.dart';
+import '../../core/import/dialogue_import.dart';
+import '../../core/import/import_file.dart';
 import '../../data/providers.dart';
 import '../../data/repositories/segment_repository.dart';
 import '../../domain/character.dart';
@@ -17,8 +19,12 @@ import '../../domain/segment.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_button.dart';
 import '../../ui/app_toast.dart';
+import '../../ui/confirm_dialog.dart';
 import '../../ui/dialogue_bubble.dart';
 import '../../ui/empty_state.dart';
+import '../../ui/warning_box.dart';
+import '../import/import_messages.dart';
+import '../import/import_preview_screen.dart';
 import '../library/library_labels.dart';
 import 'autosave.dart';
 import 'character_strip.dart';
@@ -78,6 +84,7 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor> {
   _TurnEdit? _edit;
   final _editKey = GlobalKey();
   bool _leaving = false;
+  bool _importing = false;
 
   int get _projectId => widget.project.id;
 
@@ -142,6 +149,52 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor> {
       }
     } finally {
       _leaving = false;
+    }
+  }
+
+  Future<void> _import() async {
+    if (_importing) return;
+    setState(() => _importing = true);
+    try {
+      final file = await ref.read(pickDialogueFileProvider)();
+      if (file == null) return;
+      final sheets = await readDialogueFile(file);
+      // Chữ đang sửa phải nằm trong máy trước khi thay hay nối lượt thoại.
+      if (!mounted || !await _flush() || !await _finishEdit()) return;
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
+      final append = _turns!.isEmpty
+          ? false
+          : await showChoiceDialog(
+              context,
+              icon: Icons.file_upload_outlined,
+              warning: false,
+              title: l10n.importChoiceTitle,
+              message: l10n.importDialogueChoiceMessage(file.name),
+              primary: (label: l10n.importAppend, value: true),
+              secondary: (label: l10n.importReplace, value: false),
+              cancelLabel: l10n.actionCancel,
+            );
+      if (append == null || !mounted) return;
+      final cast = await ref.read(projectCharactersProvider(_projectId).future);
+      if (!mounted) return;
+      final count = await showImportPreview(
+        context,
+        fileName: file.name,
+        sheets: sheets,
+        cast: cast,
+        append: append,
+        onImport: (turns) => _write(
+          () => _segments.importTurns(_projectId, turns, append: append),
+        ),
+      );
+      if (count == null || !mounted) return;
+      showAppToast(context, l10n.importDialogueDone(count));
+    } on ImportException catch (error) {
+      logImportError(ImportSource.picker, error);
+      if (mounted) showImportFailure(context, error);
+    } finally {
+      if (mounted) setState(() => _importing = false);
     }
   }
 
@@ -357,7 +410,9 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor> {
               children: [
                 Text(l10n.editorDialogueTitle),
                 Text(
-                  autosaveLabel(l10n, _status),
+                  _status == AutosaveStatus.saved && _importing
+                      ? l10n.importReading
+                      : autosaveLabel(l10n, _status),
                   style: theme.textTheme.bodySmall!.copyWith(
                     color: failed
                         ? theme.colorScheme.error
@@ -373,6 +428,16 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor> {
                   tooltip: l10n.actionRetry,
                   icon: const Icon(Icons.refresh),
                 ),
+              PopupMenuButton<void>(
+                tooltip: l10n.editorMenu,
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    enabled: ready && !_importing,
+                    onTap: _import,
+                    child: Text(l10n.importSpreadsheet),
+                  ),
+                ],
+              ),
             ],
           ),
           body: SafeArea(
@@ -476,7 +541,7 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor> {
         ],
       ),
       if (_wordCount > maxPassageWords)
-        EditorWarning(tooLongMessage(l10n, _wordCount)),
+        WarningBox(tooLongMessage(l10n, _wordCount)),
     ],
   );
 

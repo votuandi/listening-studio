@@ -1,7 +1,9 @@
 import 'package:drift/drift.dart';
 import 'package:text_prep/text_prep.dart';
 
+import '../../domain/character.dart';
 import '../../domain/dialogue.dart';
+import '../../domain/dialogue_import.dart';
 import '../../domain/passage.dart';
 import '../../domain/project.dart';
 import '../../domain/segment.dart';
@@ -192,6 +194,54 @@ class SegmentRepository {
   Future<void> _deleteDraft(int projectId) => (_db.delete(
     _db.turnDrafts,
   )..where((d) => d.projectId.equals(projectId))).go();
+
+  /// Đưa hội thoại từ file vào bài: [append] thì nối vào cuối và giữ mọi nhân
+  /// vật, nếu không thì thay hết lượt thoại và nhân vật. Lượt đang gõ dở được
+  /// giữ. Hỏng giữa chừng thì bài không đổi.
+  Future<void> importTurns(
+    int projectId,
+    List<ImportedTurn> turns, {
+    required bool append,
+  }) => _db.transaction(() async {
+    if (!append) {
+      await (_db.delete(
+        _db.segments,
+      )..where((s) => s.projectId.equals(projectId))).go();
+    }
+    final ids = await CharacterRepository(_db, clock: _clock).prepareCast(
+      projectId,
+      {for (final turn in turns) turn.speaker},
+      keepOthers: append,
+    );
+    final start = ((await getByProject(projectId)).lastOrNull?.order ?? -1) + 1;
+    await _db.batch((batch) {
+      batch.insertAll(_db.segments, [
+        for (final (i, turn) in turns.indexed)
+          SegmentsCompanion.insert(
+            projectId: projectId,
+            characterId: Value(ids[characterNameKey(turn.speaker)]),
+            content: turn.line,
+            order: start + i,
+            paragraphIndex: 0,
+          ),
+      ]);
+    });
+    await touchProject(_db, projectId, _clock());
+  });
+
+  /// Tạo hội thoại từ file; hỏng giữa chừng thì không để lại bài trống.
+  Future<Project> createDialogue({
+    required String title,
+    required Accent accent,
+    required List<ImportedTurn> turns,
+  }) => _db.transaction(() async {
+    final project = await ProjectRepository(
+      _db,
+      clock: _clock,
+    ).create(title: title, type: ProjectType.dialogue, accent: accent);
+    await importTurns(project.id, turns, append: false);
+    return project;
+  });
 
   /// Văn bản của một bài đoạn văn, đúng từng ký tự như lúc lưu.
   Future<String> readPassage(int projectId) async => joinParagraphs([

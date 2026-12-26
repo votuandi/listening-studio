@@ -3,11 +3,17 @@ import 'dart:typed_data';
 
 /// Chữ trong một tệp .txt, đã chuẩn hoá; `null` khi [bytes] không phải văn bản.
 String? parseTxt(Uint8List bytes) {
+  final text = decodeText(bytes);
+  return text == null ? null : normalizeImportedText(text);
+}
+
+/// Giải mã theo bảng mã đoán được, chưa chuẩn hoá; `null` khi [bytes] không
+/// phải văn bản.
+String? decodeText(Uint8List bytes) {
   final text = _decode(bytes);
   final controls = _controls.allMatches(text).length;
   // Tệp nhị phân đổi đuôi có hơn 10% ký tự điều khiển.
-  if (controls * 100 > text.length) return null;
-  return normalizeImportedText(text);
+  return controls * 100 > text.length ? null : text;
 }
 
 /// Mọi kiểu xuống dòng thành `\n`, bỏ khoảng trắng thừa trong dòng và dòng

@@ -805,11 +805,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get newProjectSubtitle => 'Chọn loại bài nghe';
 
   @override
-  String get newProjectPassageDescription => 'Một người đọc từ đầu đến cuối';
+  String get newProjectPassageDescription =>
+      'Một người đọc. Gõ tay hoặc import .txt, .docx';
 
   @override
   String get newProjectDialogueDescription =>
-      '2–4 nhân vật nói chuyện với nhau';
+      '2–4 nhân vật. Thêm từng lượt hoặc import Excel';
 
   @override
   String get editorPassageTitle => 'Soạn đoạn văn';
@@ -1113,7 +1114,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get importXlsMessage =>
-      'Định dạng .xls cũ chưa được hỗ trợ. Mở file trong Excel/WPS → Lưu thành → .xlsx hoặc .csv.';
+      'Định dạng .xls cũ chưa được hỗ trợ. Mở file trong Excel/WPS → Lưu thành → .xlsx hoặc .csv rồi import lại.';
 
   @override
   String get importGuideOpen => 'Xem hướng dẫn';
@@ -1139,7 +1140,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get importGuideXlsStep3 =>
-      'Chọn loại tệp .xlsx hoặc .csv rồi bấm Lưu.';
+      'Chọn loại tệp .xlsx hoặc .csv, bấm Lưu rồi import lại file mới.';
 
   @override
   String get importGuideDocSample => 'de-thi.doc';
@@ -1155,4 +1156,159 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get importGuideFileType => 'Loại tệp';
+
+  @override
+  String importTooManyRows(int max) {
+    final intl.NumberFormat maxNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String maxString = maxNumberFormat.format(max);
+
+    return 'File có hơn $maxString dòng nên không import được. Hãy chia thành nhiều file.';
+  }
+
+  @override
+  String get importSpreadsheet => 'Import Excel/CSV';
+
+  @override
+  String importDialogueChoiceMessage(String name) {
+    return 'Bạn muốn đưa lời thoại trong file $name vào thế nào?';
+  }
+
+  @override
+  String importDialogueDone(int turns) {
+    final intl.NumberFormat turnsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String turnsString = turnsNumberFormat.format(turns);
+
+    return 'Đã import $turnsString lượt';
+  }
+
+  @override
+  String get importPreviewTitle => 'Xem trước import';
+
+  @override
+  String importPreviewSource(String name, String sheet) {
+    return '$name · $sheet';
+  }
+
+  @override
+  String get importPreviewTurns => 'lượt hợp lệ';
+
+  @override
+  String get importPreviewCharacters => 'nhân vật';
+
+  @override
+  String get importPreviewSkipped => 'dòng bỏ qua';
+
+  @override
+  String get importPreviewHeader => 'Dòng đầu là tiêu đề';
+
+  @override
+  String get importPreviewSheet => 'Sheet';
+
+  @override
+  String importPreviewRows(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Xem trước $countString dòng';
+  }
+
+  @override
+  String importPreviewRowNumber(int number) {
+    return 'Dòng $number';
+  }
+
+  @override
+  String importPreviewSubmit(int turns) {
+    final intl.NumberFormat turnsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String turnsString = turnsNumberFormat.format(turns);
+
+    return 'Import $turnsString lượt';
+  }
+
+  @override
+  String get importRowEmptyLine => 'lời thoại trống, dòng này sẽ bị bỏ qua';
+
+  @override
+  String get importRowBlank => 'Dòng trống, sẽ bị bỏ qua';
+
+  @override
+  String get importRowNoSpeaker =>
+      'Chưa có tên nhân vật, dòng này sẽ bị bỏ qua';
+
+  @override
+  String get importRowRemoved => 'đã bỏ nhân vật, dòng này sẽ bị bỏ qua';
+
+  @override
+  String get importNamesTitle => 'Nhân vật tìm thấy';
+
+  @override
+  String get importNamesHint => 'Chọn các tên cùng một người rồi bấm Gộp.';
+
+  @override
+  String importNamesTooMany(int max, int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Tối đa $max nhân vật. Đang có $countString tên, hãy gộp hoặc bỏ bớt.';
+  }
+
+  @override
+  String importNamesTooLong(int max) {
+    return 'Tên nhân vật dài tối đa $max ký tự. Hãy sửa file, hoặc gộp hay bỏ tên quá dài. Cột A phải là tên nhân vật, cột B là lời thoại.';
+  }
+
+  @override
+  String importNamesTurns(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString lượt';
+  }
+
+  @override
+  String importNamesInProject(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Đang có trong bài · $countString lượt trong file';
+  }
+
+  @override
+  String importNamesMore(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'và $countString tên khác';
+  }
+
+  @override
+  String get importNamesMerge => 'Gộp';
+
+  @override
+  String get importNamesRemove => 'Bỏ';
+
+  @override
+  String get importNamesReset => 'Đặt lại';
+
+  @override
+  String get importNoTurns =>
+      'Không có lời thoại nào. Cột A phải là tên nhân vật, cột B là lời thoại.';
+
+  @override
+  String get newProjectFromFile => 'hoặc bắt đầu từ file';
+
+  @override
+  String get newProjectPassageFile => '.docx / .txt';
+
+  @override
+  String get newProjectDialogueFile => '.xlsx / .csv';
 }

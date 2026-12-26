@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:listening_studio/core/import/import_file.dart';
+import 'package:listening_studio/core/import/import_io.dart';
 import 'package:listening_studio/core/import/passage_import.dart';
 import 'package:listening_studio/data/database.dart';
 import 'package:listening_studio/data/providers.dart';
@@ -156,7 +157,7 @@ void main() {
   for (final (name, content, message) in [
     (
       'quá 1 MB',
-      'a' * (maxTxtBytes + 1),
+      'a' * (maxTextFileBytes + 1),
       'File lớn hơn 1 MB nên không import được. Hãy chia thành file nhỏ hơn.',
     ),
     (
@@ -237,12 +238,12 @@ void main() {
       ole('Workbook'),
       'Chưa hỗ trợ file .xls',
       'Định dạng .xls cũ chưa được hỗ trợ. Mở file trong Excel/WPS → Lưu thành '
-          '→ .xlsx hoặc .csv.',
+          '→ .xlsx hoặc .csv rồi import lại.',
       'Chuyển file .xls sang .xlsx hoặc .csv',
       [
         'Mở file trong Excel hoặc WPS.',
         'Chọn Tệp → Lưu thành (File → Save As).',
-        'Chọn loại tệp .xlsx hoặc .csv rồi bấm Lưu.',
+        'Chọn loại tệp .xlsx hoặc .csv, bấm Lưu rồi import lại file mới.',
       ],
     ),
   ]) {

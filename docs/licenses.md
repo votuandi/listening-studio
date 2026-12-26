@@ -128,6 +128,7 @@ App chính, theo `pubspec.lock` ở gốc repo:
 | `background_downloader` | 9.8.1 | BSD-3-Clause và MIT |
 | AndroidX WorkManager, Preference, Core và kotlinx-serialization (qua `background_downloader`) | 2.11.0, 1.2.1, 1.17.0, 1.9.0 | Apache-2.0 |
 | `archive`, `posix` | 4.8.0, 6.5.4 | MIT |
+| `csv` | 9.0.0 | MIT |
 | `file_picker` và các gói theo nền tảng (`android_file_picker` 2.4.1, `file_picker_darwin` 2.7.1) | 13.6.3 | MIT |
 | `cross_file` (kéo theo bởi `file_picker`) | 0.3.5+5 | BSD-3-Clause |
 | `unorm_dart` (qua `packages/text_prep`) | 0.3.4 | MIT |
@@ -140,8 +141,9 @@ Gói dự kiến cho app chính. License theo pub.dev của bản mới nhất; 
 
 | Thành phần | Bản đã tra | License |
 | --- | --- | --- |
-| `excel`, `csv` | 4.0.6, 9.0.0 | MIT |
 | `ffi` | 2.2.0 | BSD-3-Clause |
+
+`excel` 4.0.6 (MIT) **không dùng**, dù license hợp lệ: bản này đòi `archive` 3 và `xml` dưới 7, còn app dùng `archive` 4 và `xml` 7 để đọc .docx, ép phiên bản thì không biên dịch được. App đọc .xlsx bằng `archive` và `xml` sẵn có (US-19).
 
 ## Font
 
