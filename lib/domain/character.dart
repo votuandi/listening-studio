@@ -63,6 +63,7 @@ class Character {
     required this.voiceId,
     required this.order,
     required this.colorIndex,
+    this.speedOffset = 0,
   });
 
   final int id;
@@ -77,6 +78,11 @@ class Character {
   /// chip, bong bóng thoại và trình phát đều lấy màu từ đây, không theo [order].
   final int colorIndex;
 
+  /// Tốc độ đọc riêng, lệch bao nhiêu phần trăm so với tốc độ chung của bài. Lưu
+  /// độ lệch chứ không lưu tốc độ, nên đổi tốc độ chung thì người nói chậm vẫn
+  /// chậm hơn, và không bao giờ lệch quá mức cho phép.
+  final int speedOffset;
+
   /// [voiceId] là hàm để phân biệt "giữ nguyên" với "bỏ giọng" (`() => null`).
   Character copyWith({String? name, String? Function()? voiceId, int? order}) =>
       Character(
@@ -86,9 +92,11 @@ class Character {
         voiceId: voiceId == null ? this.voiceId : voiceId(),
         order: order ?? this.order,
         colorIndex: colorIndex,
+        speedOffset: speedOffset,
       );
 
-  Object get _fields => (id, projectId, name, voiceId, order, colorIndex);
+  Object get _fields =>
+      (id, projectId, name, voiceId, order, colorIndex, speedOffset);
 
   @override
   bool operator ==(Object other) =>

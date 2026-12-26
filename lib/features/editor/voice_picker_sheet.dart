@@ -120,6 +120,7 @@ class _VoicePickerState extends ConsumerState<_VoicePicker>
                       togglePreview(
                         voice.id,
                         reader.firstLine ?? l10n.voicesSampleText,
+                        speed: reader.speed,
                       ),
                     );
                   },

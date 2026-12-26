@@ -128,7 +128,7 @@ class RenderQueue extends Notifier<Map<int, RenderStatus>> {
     final script = job.script;
     if (script == null) return;
     final isCurrent =
-        script.pack == ref.read(activeVoicePackProvider) &&
+        script.pack == (ref.read(activeVoicePackProvider) ?? script.pack) &&
         await ref.read(projectAudioRepositoryProvider).isCurrent(script);
     if (isCurrent || !ref.mounted || job != _current) return;
     if (job.control.isCancelled) return;
@@ -167,9 +167,11 @@ class RenderQueue extends Notifier<Map<int, RenderStatus>> {
     final id = job.projectId;
     _set(id, const RenderRunning(RenderProgress()));
     try {
-      final pack = ref.read(activeVoicePackProvider);
-      if (pack == null) throw const RenderNoVoiceException();
       final audios = ref.read(projectAudioRepositoryProvider);
+      final pack =
+          ref.read(activeVoicePackProvider) ?? await audios.findPackForMix(id);
+      if (!ref.mounted) return null;
+      if (pack == null) throw const RenderNoVoiceException();
       final script = job.script = await audios.readScript(id, pack);
       if (script == null || !ref.mounted) return null;
       if (job.control.isCancelled) return null;

@@ -1,5 +1,7 @@
 import 'package:text_prep/text_prep.dart' show Accent;
 
+import 'lesson_settings.dart';
+
 export 'package:text_prep/text_prep.dart' show Accent;
 
 enum ProjectType { passage, dialogue }
@@ -40,8 +42,9 @@ class Project {
   /// giọng cho từng nhân vật.
   final String? voiceId;
 
-  /// Tuỳ chỉnh bài nghe (tốc độ, khoảng nghỉ, số lần phát) dạng JSON.
+  /// Tuỳ chỉnh bài nghe dạng JSON, đọc qua [settings].
   final String settingsJson;
+  LessonSettings get settings => LessonSettings.parse(settingsJson);
   final DateTime createdAt;
   final DateTime updatedAt;
 

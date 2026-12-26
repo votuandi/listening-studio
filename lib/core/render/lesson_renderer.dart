@@ -7,9 +7,9 @@ import 'package:flutter/foundation.dart';
 import 'package:text_prep/text_prep.dart';
 
 import '../../data/repositories/project_audio_repository.dart';
+import '../../domain/reading_time.dart';
 import '../../domain/render_script.dart';
 import '../audio/sentence_audio.dart';
-import '../tts/spoken_sample.dart';
 import '../tts/tts_backend.dart';
 import '../tts/tts_voices.dart';
 import 'project_audio_store.dart';
@@ -142,21 +142,18 @@ class RenderControl {
 
 /// Tạo bài nghe: chuẩn hoá, đọc từng câu (hoặc lấy từ cache), ghi nối tiếp ra
 /// WAV kèm timeline, rồi thay bản cũ. Hỏng hay bị huỷ ở đâu thì bản cũ vẫn còn
-/// nguyên. Mỗi lúc chỉ tạo một bài, xem `RenderQueue`.
+/// nguyên. Bài chỉ đổi khoảng nghỉ thì ghép lại từ bản đang có, không gọi model
+/// và không cần cache. Mỗi lúc chỉ tạo một bài, xem `RenderQueue`.
 class LessonRenderer {
   LessonRenderer({
     required this._sentences,
     required this._audios,
     required this._store,
-    this.pauses = const Pauses(),
   });
 
   final SentenceAudio _sentences;
   final ProjectAudioRepository _audios;
   final ProjectAudioStore _store;
-
-  /// US-26 cho chỉnh theo từng bài.
-  final Pauses pauses;
 
   /// Lỗi luôn là [RenderException].
   Future<void> render(
@@ -190,10 +187,11 @@ class LessonRenderer {
     if (!sentences.any((sentence) => sentence.spoken != null)) {
       throw const RenderNothingToReadException();
     }
+    if (await _mix(script, control, onProgress, sentences)) return;
     final voices = [
       for (final line in script.lines) findTtsVoice(line.voiceId ?? ''),
     ];
-    final lengths = _lengths(sentences, voices);
+    final lengths = _lengths(script.lines, sentences, voices);
     // Cache có thể phải dọn trong lúc tạo: giữ mọi câu của bài, kể cả câu có sẵn
     // mà tới cuối bài mới ghép.
     final release = await _sentences.hold(lengths.keys);
@@ -226,7 +224,7 @@ class LessonRenderer {
     try {
       final timeline = TimelineBuilder(
         sampleRate: PcmAudio.sampleRate,
-        pauses: pauses,
+        pauses: script.settings.pauses,
       );
       for (final (i, sentence) in sentences.indexed) {
         final line = script.lines[sentence.line];
@@ -267,11 +265,15 @@ class LessonRenderer {
             i + 1,
             spoken,
             voice,
+            line.speed,
             control,
             onSynthesized: () => synthesized++,
           ),
         );
-        estimate.finish(_sentences.keyOf(spoken, voice: voice), watch.elapsed);
+        estimate.finish(
+          _sentences.keyOf(spoken, voice: voice, speed: line.speed),
+          watch.elapsed,
+        );
         final silence = timeline.add(
           segmentId: line.segmentId,
           characterId: line.characterId,
@@ -291,30 +293,96 @@ class LessonRenderer {
         ),
       );
       final built = timeline.build();
+      await draft.append(built.trailingSilence, Float32List(0));
       final directory = await draft.finish(built);
       isFinished = true;
-      final old = await _audios.find(script.projectId);
-      var isSaved = false;
-      try {
-        isSaved =
-            !control.isCancelled &&
-            await _audios.save(
-              script,
-              directory: directory,
-              duration: built.duration,
-            );
-      } finally {
-        if (!isSaved) await _store.delete(directory);
-      }
-      if (!isSaved) throw const RenderCancelledException();
+      await _save(script, control, directory, built);
       // Chỉ có số lượng: nội dung bài không được vào log.
       debugPrint(
         'render: ${sentences.length} sentences, $synthesized synthesized',
       );
-      if (old != null) await _store.delete(old.directory);
     } finally {
       if (!isFinished) await draft.discard();
     }
+  }
+
+  /// Ghép lại từ bản đang có khi chỉ khoảng nghỉ đã đổi. Trả về false khi phải
+  /// tạo như thường.
+  Future<bool> _mix(
+    RenderScript script,
+    RenderControl control,
+    void Function(RenderProgress progress) onProgress,
+    List<_Sentence> sentences,
+  ) async {
+    final audio = await _audios.findForMix(script);
+    if (audio == null) return false;
+    final old = await _store.readTimeline(audio.directory);
+    // Tệp mất, hoặc bản app mới tách câu khác đi.
+    if (old == null ||
+        !listEquals(
+          [for (final s in old.sentences) (s.segmentId, s.text)],
+          [for (final s in sentences) (script.lines[s.line].segmentId, s.text)],
+        )) {
+      return false;
+    }
+    onProgress(
+      RenderProgress(
+        stage: RenderStage.saving,
+        done: sentences.length,
+        total: sentences.length,
+        remaining: Duration.zero,
+      ),
+    );
+    final mixed = old.withPauses(script.settings.pauses);
+    await _store.deleteUnused(await _audios.directories());
+    final draft = await _store.create(script.projectId);
+    var isFinished = false;
+    try {
+      try {
+        await draft.copyFrom(_store.wavPath(audio.directory), old, mixed);
+      } on ProjectAudioLostException {
+        return false;
+      }
+      final directory = await draft.finish(mixed);
+      isFinished = true;
+      await _save(
+        script,
+        control,
+        directory,
+        mixed,
+        movePosition: (position) => old.movePosition(position, mixed),
+      );
+    } finally {
+      if (!isFinished) await draft.discard();
+    }
+    debugPrint('render: ${sentences.length} sentences, 0 synthesized');
+    return true;
+  }
+
+  /// Cho bài dùng bản vừa ghi xong ở [directory] rồi xoá bản cũ.
+  Future<void> _save(
+    RenderScript script,
+    RenderControl control,
+    String directory,
+    Timeline timeline, {
+    Duration Function(Duration position)? movePosition,
+  }) async {
+    final old = await _audios.find(script.projectId);
+    var isSaved = false;
+    try {
+      isSaved =
+          !control.isCancelled &&
+          await _audios.save(
+            script,
+            directory: directory,
+            duration: timeline.duration,
+            movePosition: movePosition,
+          );
+    } finally {
+      if (!isSaved) await _store.delete(directory);
+    }
+    if (!isSaved) throw const RenderCancelledException();
+    if (old != null) await _store.delete(old.directory);
   }
 
   /// Đọc một câu; lỗi thì thử lại đúng một lần. Xoá gói giọng làm engine bỏ câu
@@ -324,6 +392,7 @@ class LessonRenderer {
     int number,
     String spoken,
     TtsVoice voice,
+    int speed,
     RenderControl control, {
     required void Function() onSynthesized,
   }) async {
@@ -332,6 +401,7 @@ class LessonRenderer {
         return await _sentences.loadSpoken(
           spoken,
           voice: voice,
+          speed: speed,
           jobId: control.jobId,
           onSynthesized: onSynthesized,
         );
@@ -351,12 +421,20 @@ class LessonRenderer {
   }
 
   /// Khoá cache của mọi câu đọc được → số ký tự của bản đọc.
-  Map<String, int> _lengths(List<_Sentence> sentences, List<TtsVoice?> voices) {
+  Map<String, int> _lengths(
+    List<RenderLine> lines,
+    List<_Sentence> sentences,
+    List<TtsVoice?> voices,
+  ) {
     final lengths = <String, int>{};
     for (final _Sentence(:line, :spoken) in sentences) {
       final voice = voices[line];
       if (spoken == null || voice == null) continue;
-      final key = _sentences.keyOf(spoken, voice: voice);
+      final key = _sentences.keyOf(
+        spoken,
+        voice: voice,
+        speed: lines[line].speed,
+      );
       if (key != null) lengths[key] = spoken.length;
     }
     return lengths;

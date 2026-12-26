@@ -65,17 +65,9 @@ const lessonSkip = Duration(seconds: 5);
 /// này sống suốt tiến trình. Không dùng `just_audio_background` vì gói đó chỉ
 /// cho phép một `AudioPlayer`, còn app có thêm hai trình phát để nghe thử.
 class BackgroundLessonPlayer extends BaseAudioHandler implements LessonPlayer {
-  BackgroundLessonPlayer._() {
-    _player
-      ..playerEventStream.listen(
-        (_) => _update(),
-        onError: (Object _) => _fail(),
-      )
-      ..errorStream.listen((_) => _fail())
-      ..processingStateStream.listen((state) {
-        // `just_audio` vẫn coi là đang phát, nên tua lại sẽ tự kêu.
-        if (state == ProcessingState.completed) unawaited(_player.pause());
-      }, onError: (Object _) {});
+  BackgroundLessonPlayer._()
+    : _player = AudioPlayer(handleInterruptions: false) {
+    _listen();
     unawaited(_followSession());
     // Hỏng thì vẫn nghe được khi app đang mở, chỉ không có màn hình khoá.
     AudioService.init(
@@ -96,12 +88,31 @@ class BackgroundLessonPlayer extends BaseAudioHandler implements LessonPlayer {
     );
   }
 
+  /// Không nối với hệ điều hành.
+  @visibleForTesting
+  BackgroundLessonPlayer.test(this._player) {
+    _listen();
+  }
+
+  void _listen() {
+    _player
+      ..playerEventStream.listen(
+        (_) => _update(),
+        onError: (Object _) => _fail(),
+      )
+      ..errorStream.listen((_) => _fail())
+      ..processingStateStream.listen((state) {
+        // `just_audio` vẫn coi là đang phát, nên tua lại sẽ tự kêu.
+        if (state == ProcessingState.completed) unawaited(_player.pause());
+      }, onError: (Object _) {});
+  }
+
   static final instance = BackgroundLessonPlayer._();
 
   static const _tick = Duration(milliseconds: 50);
 
   final _l10n = lookupAppLocalizations(AppLocalizations.supportedLocales.first);
-  final _player = AudioPlayer(handleInterruptions: false);
+  final AudioPlayer _player;
   final _changes = StreamController<LessonPlayback>.broadcast();
   final _failures = StreamController<void>.broadcast();
   LessonTrack? _track;

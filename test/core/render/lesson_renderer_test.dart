@@ -15,7 +15,9 @@ import 'package:listening_studio/data/repositories/character_repository.dart';
 import 'package:listening_studio/data/repositories/project_audio_repository.dart';
 import 'package:listening_studio/data/repositories/project_repository.dart';
 import 'package:listening_studio/data/repositories/segment_repository.dart';
+import 'package:listening_studio/domain/lesson_settings.dart';
 import 'package:listening_studio/domain/project.dart';
+import 'package:listening_studio/domain/project_summary.dart';
 import 'package:listening_studio/domain/voice_pack.dart';
 
 import '../../support/fake_render.dart';
@@ -532,6 +534,237 @@ void main() {
       await disk.size();
       expect(engine.read, ['New.', 'Two.', 'Three.']);
       expect((await result(id)).$2.sentences, hasLength(3));
+    });
+  });
+
+  group('nhịp đọc của bài', () {
+    late ProjectRepository projects;
+    setUp(() => projects = ProjectRepository(db));
+
+    Future<LessonTuning> tuning(int id) async =>
+        LessonTuning((await projects.findById(id))!.settings, {
+          for (final c in await CharacterRepository(db).getByProject(id))
+            c.id: c.speedOffset,
+        });
+    Future<void> tune(int id, LessonTuning tuning) async {
+      expect(await projects.saveTuning(id, tuning), isTrue);
+      engine.read.clear();
+      engine.speeds.clear();
+    }
+
+    Future<AudioStatus> status(int id) async =>
+        (await projects
+                .watchAll(activeModelId: VoicePack.standard.modelId)
+                .first)
+            .firstWhere((s) => s.project.id == id)
+            .audioStatus;
+
+    /// Các mẫu của từng câu, lấy từ WAV theo timeline; ngoài câu là im lặng.
+    Future<List<Int16List>> spoken(int id) async {
+      final (wav, timeline) = await result(id);
+      expect(wav, hasLength(44 + timeline.sampleCount * 2));
+      expect(
+        ByteData.sublistView(wav).getUint32(40, Endian.little),
+        timeline.sampleCount * 2,
+      );
+      final samples = Int16List.fromList([
+        for (var i = 0; i < timeline.sampleCount; i++)
+          ByteData.sublistView(wav).getInt16(44 + i * 2, Endian.little),
+      ]);
+      var end = 0;
+      for (final s in timeline.sentences) {
+        expect(samples.sublist(end, s.startSample), everyElement(0));
+        end = s.endSample;
+      }
+      expect(samples.sublist(end), everyElement(0));
+      return [
+        for (final s in timeline.sentences)
+          samples.sublist(s.startSample, s.endSample),
+      ];
+    }
+
+    test('đổi tốc độ chung: đọc lại mọi câu bằng tham số speed của model; đổi '
+        'về thì bài lại là mới', () async {
+      final id = await dialogue(['One. Two.', 'Three.']);
+      await render(id);
+      expect(engine.speeds, [1.0, 1.0, 1.0]);
+      final before = await tuning(id);
+      await tune(id, before.withSettings(const LessonSettings(speed: 85)));
+      expect(await status(id), AudioStatus.stale);
+      await render(id);
+      expect(engine.read, ['One.', 'Two.', 'Three.']);
+      expect(engine.speeds, [0.85, 0.85, 0.85]);
+      expect(await status(id), AudioStatus.ready);
+
+      // Câu ở tốc độ cũ còn trong cache nên quay lại không phải đọc.
+      await tune(id, before);
+      expect(await status(id), AudioStatus.stale);
+      await render(id);
+      expect(engine.read, isEmpty);
+      expect(await status(id), AudioStatus.ready);
+    });
+
+    test('đổi tốc độ một nhân vật: chỉ đọc lại câu của người đó', () async {
+      final id = await dialogue(['One.', 'Two.', 'Three.', 'Four.']);
+      await render(id);
+      final before = await tuning(id);
+      final second = before.speedOffsets.keys.last;
+      await tune(id, before.withSpeed(second, 90));
+      await render(id);
+      expect(engine.read, ['Two.', 'Four.']);
+      expect(engine.speeds, [0.9, 0.9]);
+    });
+
+    test('đổi khoảng nghỉ: 0 lời gọi model kể cả khi cache đã trống, tiếng giữ '
+        'nguyên từng mẫu, timeline đúng', () async {
+      final id = await dialogue(['One. Two!', '...', 'Three four. Five.']);
+      engine.unknownWords['Two!'] = ['Two'];
+      await render(id);
+      final before = await spoken(id);
+      cache.entries.clear();
+      for (final settings in const [
+        LessonSettings(
+          sentencePauseMs: 1000,
+          turnPauseMs: 2500,
+          edgePauseMs: 3000,
+        ),
+        LessonSettings(sentencePauseMs: 0, turnPauseMs: 0),
+        LessonSettings(sentencePauseMs: 0, turnPauseMs: 0, edgePauseMs: 100),
+        LessonSettings(),
+      ]) {
+        await tune(id, LessonTuning(settings));
+        expect(await status(id), AudioStatus.needsMix);
+        await render(id);
+        expect(engine.read, isEmpty);
+        expect(await status(id), AudioStatus.ready);
+        expect(await spoken(id), before);
+
+        final timeline = (await result(id)).$2;
+        final sentence = settings.sentencePauseMs * 24;
+        final turn = settings.turnPauseMs * 24;
+        final edge = settings.edgePauseMs * 24;
+        final starts = [for (final s in timeline.sentences) s.startSample];
+        // Dài 4, 4, 0, 11 và 5 mẫu. Hết lượt chỉ nghỉ giữa lượt.
+        expect(starts[0], edge);
+        expect(starts[1], edge + 4 + sentence);
+        expect(starts[3], edge + 8 + sentence + turn);
+        expect(starts[4], edge + 19 + 2 * sentence + turn);
+        expect(timeline.sampleCount, 2 * edge + 24 + 2 * sentence + turn);
+        expect(timeline.sentences[1].unknownWords, ['Two']);
+        expect(
+          (await audios.find(id))!.durationMs,
+          timeline.duration.inMilliseconds,
+        );
+        // Bản cũ đã được dọn.
+        expect(storedAudio(store), [(await audios.find(id))!.directory]);
+      }
+    });
+
+    test('ghép lại giống hệt tạo mới với cùng khoảng nghỉ', () async {
+      const settings = LessonSettings(
+        sentencePauseMs: 700,
+        turnPauseMs: 1100,
+        edgePauseMs: 900,
+      );
+      const lines = ['One. Two.', '?!', 'Three.', 'Four. Five. Six.'];
+      final mixed = await dialogue(lines);
+      await render(mixed);
+      await tune(mixed, LessonTuning(settings));
+      await render(mixed);
+      final fresh = await dialogue(lines);
+      await tune(fresh, LessonTuning(settings));
+      await render(fresh);
+      final (wavA, timelineA) = await result(mixed);
+      final (wavB, timelineB) = await result(fresh);
+      expect(wavA, wavB);
+      expect(
+        [for (final s in timelineA.sentences) (s.startSample, s.endSample)],
+        [for (final s in timelineB.sentences) (s.startSample, s.endSample)],
+      );
+      expect(timelineA.sampleCount, timelineB.sampleCount);
+    });
+
+    test('ghép lại thì vẫn nghe tiếp đúng chỗ; tạo lại thì từ đầu', () async {
+      final id = await dialogue(['One.', 'Two.']);
+      await render(id);
+      Future<void> listenTo(Duration position) async => audios.savePosition(
+        id,
+        directory: (await audios.find(id))!.directory,
+        position: position,
+      );
+      // Giữa khoảng nghỉ 0,8 giây.
+      await listenTo(const Duration(milliseconds: 400));
+      await tune(
+        id,
+        LessonTuning(
+          const LessonSettings(turnPauseMs: 3000, edgePauseMs: 2000),
+        ),
+      );
+      await render(id);
+      final row = (await audios.find(id))!;
+      // Cuối câu 1, sau 2 giây nghỉ đầu bài.
+      expect(row.positionMs, 2000);
+      expect((await result(id)).$2.sentenceAt(const Duration(seconds: 2)), 0);
+
+      await tune(id, LessonTuning(const LessonSettings(speed: 85)));
+      await render(id);
+      expect((await audios.find(id))!.positionMs, 0);
+    });
+
+    test(
+      'đổi cả tốc độ lẫn khoảng nghỉ, hoặc sửa chữ: tạo như thường',
+      () async {
+        final id = await dialogue(['One.', 'Two.']);
+        await render(id);
+        await tune(
+          id,
+          LessonTuning(const LessonSettings(speed: 90, turnPauseMs: 0)),
+        );
+        await render(id);
+        expect(engine.read, ['One.', 'Two.']);
+        expect(await status(id), AudioStatus.ready);
+
+        await tune(id, LessonTuning(const LessonSettings(speed: 90)));
+        final turns = await segments.getByProject(id);
+        await segments.setContent(turns.first.id, 'New.');
+        await render(id);
+        expect(engine.read, ['New.']);
+        expect(await status(id), AudioStatus.ready);
+      },
+    );
+
+    test(
+      'tệp của bản cũ mất hoặc bị cắt: tạo lại từ cache, vẫn đủ câu',
+      () async {
+        final id = await dialogue(['One.', 'Two.']);
+        await render(id);
+        for (final (i, breakFile) in <void Function(File)>[
+          (file) => file.deleteSync(),
+          (file) =>
+              file.writeAsBytesSync(file.readAsBytesSync().sublist(0, 60)),
+          (file) => file.parent.deleteSync(recursive: true),
+        ].indexed) {
+          breakFile(File(store.wavPath((await audios.find(id))!.directory)));
+          await tune(
+            id,
+            LessonTuning(LessonSettings(turnPauseMs: 100 * (i + 1))),
+          );
+          await render(id);
+          expect(engine.read, isEmpty);
+          expect(await spoken(id), hasLength(2));
+          expect(await status(id), AudioStatus.ready);
+          expect(storedAudio(store), hasLength(1));
+        }
+      },
+    );
+
+    test('không đổi gì mà tạo lại thì vẫn qua model hoặc cache', () async {
+      final id = await dialogue(['One.']);
+      await render(id);
+      cache.entries.clear();
+      engine.read.clear();
+      await render(id);
+      expect(engine.read, ['One.']);
     });
   });
 }

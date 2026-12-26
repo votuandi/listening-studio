@@ -1,9 +1,12 @@
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 
+import '../../domain/lesson_settings.dart';
 import '../../domain/project.dart';
 import '../../domain/render_script.dart';
 import '../../domain/voice_pack.dart';
 import '../database.dart';
+import 'character_repository.dart';
 import 'project_repository.dart';
 import 'segment_repository.dart';
 import 'voice_repository.dart';
@@ -37,11 +40,18 @@ class ProjectAudioRepository {
         final cast = await VoiceRepository(_db).readSpoken(projectId, pack);
         if (cast == null) return null;
         final (project, voices) = cast;
+        final tuning = LessonTuning(project.settings, {
+          for (final character in await CharacterRepository(
+            _db,
+          ).getByProject(projectId))
+            character.id: character.speedOffset,
+        });
         final isPassage = project.type == ProjectType.passage;
         return RenderScript(
           projectId: projectId,
           title: project.title,
           pack: pack,
+          settings: project.settings,
           lines: [
             for (final segment in await SegmentRepository(
               _db,
@@ -51,6 +61,7 @@ class ProjectAudioRepository {
                 characterId: segment.characterId,
                 text: segment.content,
                 voiceId: voices[isPassage ? null : segment.characterId]?.id,
+                speed: tuning.speedOf(segment.characterId),
               ),
           ],
         );
@@ -59,19 +70,64 @@ class ProjectAudioRepository {
   /// Bài vẫn đúng như [script]. False khi bài đã đổi hoặc không còn.
   Future<bool> isCurrent(RenderScript script) async {
     final now = await readScript(script.projectId, script.pack);
-    return now != null && _isSame(now.lines, script.lines);
+    return now != null &&
+        now.settings.hasSamePauses(script.settings) &&
+        listEquals(now.lines, script.lines);
+  }
+
+  /// Bản đang có chỉ khác [script] ở khoảng nghỉ, nên ghép lại từ tệp của nó là
+  /// đủ. Null khi có câu phải đọc lại, chưa có bản nào, hoặc không đổi gì: khi
+  /// đó bấm tạo lại là để dùng model hay cách đọc mới của app.
+  Future<ProjectAudioRow?> findForMix(RenderScript script) =>
+      _db.transaction(() async {
+        final audio = await find(script.projectId);
+        if (audio == null ||
+            audio.isStale ||
+            audio.settings.hasSamePauses(script.settings) ||
+            audio.modelId != script.pack.modelId) {
+          return null;
+        }
+        final rendered = {
+          for (final segment in await SegmentRepository(
+            _db,
+          ).getByProject(script.projectId))
+            segment.id: segment.renderedSpeed,
+        };
+        final isRead = script.lines.every(
+          (line) => rendered[line.segmentId] == line.speed,
+        );
+        return isRead ? audio : null;
+      });
+
+  /// Gói của bản đang có nếu chỉ cần ghép lại. Ghép không đọc câu nào nên làm
+  /// được cả khi gói đó đã bị xoá.
+  Future<VoicePack?> findPackForMix(int projectId) async {
+    final audio = await find(projectId);
+    for (final pack in VoicePack.values) {
+      if (pack.modelId != audio?.modelId) continue;
+      final script = await readScript(projectId, pack);
+      if (script != null && await findForMix(script) != null) return pack;
+    }
+    return null;
   }
 
   /// Thay bài nghe đang có bằng bản ở [directory], tạo từ [script]. Bài đã bị
-  /// sửa trong lúc tạo thì bản mới vẫn được lưu nhưng là bản cũ. Trả về false
-  /// và không ghi gì khi bài không còn.
+  /// sửa trong lúc tạo thì bản mới vẫn được lưu nhưng là bản cũ. [movePosition]
+  /// đổi chỗ nghe dở của bản cũ sang bản mới; không có thì nghe từ đầu. Trả về
+  /// false và không ghi gì khi bài không còn.
   Future<bool> save(
     RenderScript script, {
     required String directory,
     required Duration duration,
+    Duration Function(Duration position)? movePosition,
   }) => _db.transaction(() async {
     final now = await readScript(script.projectId, script.pack);
     if (now == null) return false;
+    var position = Duration.zero;
+    if (movePosition != null) {
+      final old = await find(script.projectId);
+      position = movePosition(Duration(milliseconds: old?.positionMs ?? 0));
+    }
     await _db
         .into(_db.projectAudios)
         .insertOnConflictUpdate(
@@ -80,24 +136,40 @@ class ProjectAudioRepository {
             directory: directory,
             durationMs: duration.inMilliseconds,
             modelId: script.pack.modelId,
-            isStale: Value(!_isSame(now.lines, script.lines)),
+            isStale: Value(
+              !listEquals(
+                now.lines.map(_content).toList(),
+                script.lines.map(_content).toList(),
+              ),
+            ),
             createdAt: _clock(),
-            // Chỗ nghe dở của bản cũ không còn đúng với bản mới.
-            positionMs: const Value(0),
+            positionMs: Value(position.inMilliseconds),
+            settingsJson: Value(script.settings.toJson()),
           ),
         );
     // Lượt bị sửa trong lúc tạo thì giữ dấu.
-    final rendered = script.lines.toSet();
+    final rendered = script.lines.map(_content).toSet();
     final fresh = [
       for (final line in now.lines)
-        if (rendered.contains(line)) line.segmentId,
+        if (rendered.contains(_content(line))) line.segmentId,
     ];
+    final bySpeed = <int, List<int>>{};
+    for (final line in script.lines) {
+      (bySpeed[line.speed] ??= []).add(line.segmentId);
+    }
     await _db.batch((batch) {
       for (final id in fresh) {
         batch.update(
           _db.segments,
           const SegmentsCompanion(audioStale: Value(false)),
           where: (s) => s.id.equals(id) & s.audioStale,
+        );
+      }
+      for (final MapEntry(key: speed, value: ids) in bySpeed.entries) {
+        batch.update(
+          _db.segments,
+          SegmentsCompanion(renderedSpeed: Value(speed)),
+          where: (s) => s.id.isIn(ids),
         );
       }
     });
@@ -119,8 +191,10 @@ class ProjectAudioRepository {
             ProjectAudiosCompanion(positionMs: Value(position.inMilliseconds)),
           );
 
-  static bool _isSame(List<RenderLine> a, List<RenderLine> b) =>
-      a.length == b.length && a.indexed.every((line) => b[line.$1] == line.$2);
+  /// Phần của một lượt mà đổi rồi thì chỉ có tạo lại. Tốc độ không nằm trong
+  /// này: nó được so riêng, để đổi về như cũ thì bài lại là mới.
+  static Object _content(RenderLine line) =>
+      (line.segmentId, line.characterId, line.text, line.voiceId);
 
   SimpleSelectStatement<$ProjectAudiosTable, ProjectAudioRow> _byProject(
     int projectId,

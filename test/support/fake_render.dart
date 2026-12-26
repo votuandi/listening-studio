@@ -17,6 +17,9 @@ import 'fake_tts_backend.dart';
 /// gọi [release]. Mỗi câu dài một mẫu cho mỗi ký tự của bản đọc.
 class FakeRenderEngine implements TtsEngine {
   final read = <String>[];
+
+  /// Tốc độ của từng lần đọc, cùng thứ tự với [read].
+  final speeds = <double>[];
   final cancelled = <String>{};
   final hold = <String>{};
 
@@ -44,6 +47,7 @@ class FakeRenderEngine implements TtsEngine {
     if (cancelled.contains(jobId)) throw const TtsCancelledException();
     lastPriority = priority;
     read.add(text);
+    speeds.add(speed);
     if (hold.contains(text)) await (_held[text] = Completer()).future;
     if (errors[text] case final list? when list.isNotEmpty) {
       throw list.removeAt(0);
@@ -138,6 +142,7 @@ class FakeLessonPlayer implements LessonPlayer {
 
   /// Đặt trước [load] thì việc nạp chờ đến khi hoàn tất.
   Completer<void>? loading;
+  bool isLoading = false;
 
   static const LessonPlayback _stopped = (
     track: null,
@@ -187,7 +192,9 @@ class FakeLessonPlayer implements LessonPlayer {
   }) async {
     if (_playback.track != null) _changes.add(_playback);
     _playback = _stopped;
+    isLoading = true;
     await loading?.future;
+    isLoading = false;
     if (broken) throw Exception('hỏng');
     calls.add('load ${track.path} ${position.inMilliseconds} ${speed}x');
     _playback = (

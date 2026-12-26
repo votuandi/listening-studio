@@ -87,7 +87,7 @@ Mục tiêu: giáo viên tạo được bài nghe dạng đoạn văn bằng cá
   - Danh sách, tìm, lọc theo loại, sắp xếp, tạo bài và màn soạn tối thiểu (chỉ sửa tiêu đề) đã có. Còn nợ máy thật (`before_release`): cuộn 200 bài trên máy Android và iOS thật.
   - Nhãn audio trên thẻ đã theo trạng thái thật (US-23). Nút nghe trên thẻ có từ US-25, hiện khi bài đã có âm thanh, kể cả bản cần tạo lại. Menu ⋮ trên thẻ chờ US-38.
   - Hai nút "bắt đầu từ file" ở bảng ＋ và mô tả có nhắc import đã thêm cùng US-19.
-  - Thời lượng trên thẻ và ở màn soạn tính 150 từ/phút ở tốc độ 1×, chưa trừ tag (US-27). Bài chưa có tuỳ chỉnh tốc độ; US-26 thêm tốc độ vào `estimateDuration`, dùng chung hai chỗ.
+  - Thời lượng trên thẻ và ở màn soạn dùng chung `estimateDuration` (`lib/domain/reading_time.dart`): 150 từ/phút ở tốc độ 1×, theo tốc độ từng người đọc, cộng các khoảng nghỉ (US-26). Chưa trừ tag (US-27).
   - Sửa nhân vật hay lượt thoại nay đổi `projects.updated_at` ngay trong repository.
 - [ ] [US-12](stories/US-12.md) Editor đoạn văn (5 SP, Must)
   - Khung soạn tự lưu, số liệu, xem trước dạng câu, giới hạn 5.000 từ và hoàn tác/làm lại đã có. Còn nợ máy thật (`before_release`): gõ mượt trong bài 5.000 từ, và tắt app từ màn đa nhiệm ngay sau khi gõ, trên Android và iOS.
@@ -184,7 +184,7 @@ Mục tiêu: có bản demo end-to-end. Giáo viên soạn bài, gán giọng, b
   - Đo trên máy ảo với gói Chuẩn, từ lúc bấm tới lúc có tiếng: câu 11 từ khi model đã nạp 6,1 giây, lần đầu tiên kể cả nạp model 7,1 giây (câu 2 từ), lấy từ cache 0,17 giây. Gần như toàn bộ là thời gian model sinh giọng, nên AC1 phụ thuộc RTF của máy thật (US-01). Cần chủ dự án xem: máy thật không đạt 1,5 giây thì phải chọn gói Nhẹ hoặc sửa AC. Máy sinh chậm hơn tốc độ đọc thì lượt nhiều câu có khoảng chờ giữa hai câu, nút hiện vòng xoay.
   - Sửa chữ, xoá, đổi người nói, đổi giọng, mở bảng khác, rời màn hoặc xuống nền thì dừng tiếng. Đổi chỗ lượt thì vẫn nghe tiếp. Đang sửa mà bấm ▶ thì đọc đúng chữ vừa gõ.
   - Câu model đang đọc dở không ngắt được (US-08), nên bấm câu khác phải chờ nó đọc xong; câu đó vẫn vào cache.
-  - Chỗ nối cho story sau: `SentenceAudio.load` (`lib/core/audio/sentence_audio.dart`) lấy âm thanh một câu từ cache hoặc engine, US-23 gọi nó với `TtsPriority.render`; `speed` đang là 1 cho tới US-26.
+  - Chỗ nối cho story sau: `SentenceAudio.load` (`lib/core/audio/sentence_audio.dart`) lấy âm thanh một câu từ cache hoặc engine, US-23 gọi nó với `TtsPriority.render`; `speed` là phần trăm dạng số nguyên (US-26).
   - Review US-21 nêu máy chỉ có gói Nhẹ có thể bị gán giọng gói Chuẩn khi trạng thái gói chưa tải xong (`project_voices.dart`): không xảy ra, vì `main` mở xong trình tải rồi mới mở app nên gói mặc định đã biết từ khung hình đầu. Đã sửa góp ý còn lại: bấm mở bảng giọng khi dữ liệu còn đang đọc thì chờ thay vì báo lỗi.
   - Chưa làm, ngoài phạm vi: chip nhân vật (`character_strip.dart`) có thao tác bấm giữ nhưng nút trợ năng đó không có nhãn cho TalkBack.
 - [ ] [US-23](stories/US-23.md) Pipeline tạo bài nghe (render, ghép, tiến trình) (8 SP, Must)
@@ -194,7 +194,7 @@ Mục tiêu: có bản demo end-to-end. Giáo viên soạn bài, gán giọng, b
   - Mỗi lần tạo là một thư mục riêng trong `project_audio/` của Application Support; bảng `project_audios` (schema v8) trỏ tới thư mục đang dùng. Tạo hỏng, bị huỷ hay app bị tắt thì bản cũ còn nguyên; thư mục thừa được dọn ở lần tạo sau, nên xoá bài chưa trả chỗ ngay.
   - Vuốt app khỏi màn đa nhiệm thì việc tạo dừng, câu đã đọc vẫn trong cache. Android 15 trở lên giới hạn dịch vụ nền 6 giờ mỗi ngày.
   - Lên Google Play phải khai lý do dùng foreground service loại `mediaProcessing` và `dataSync` trong Play Console (US-41).
-  - Chưa có cân bằng âm lượng giữa các giọng (US-30), nên bước thứ ba của mockup R01 ghi "Ghép các câu và lưu bài". Phụ đề bỏ tốc độ cho tới US-26.
+  - Chưa có cân bằng âm lượng giữa các giọng (US-30), nên bước thứ ba của mockup R01 ghi "Ghép các câu và lưu bài".
 - [ ] [US-24](stories/US-24.md) Cache audio theo câu (3 SP, Must)
   - Từ US-22: khoá `audioCacheKey` (chữ sau `TextPrep`, giọng, tốc độ, model, phiên bản, `g2pVersion`), `AudioCacheStore.read`/`write` (`lib/core/audio/audio_cache.dart`), cột `audio_cache.unknown_words` (schema v7) và test cho khoá, có/không có trong cache, tệp mất hoặc hỏng, ghi dở.
   - Đã có đủ 4 AC: giới hạn 500 MB đo theo tệp thật, dọn LRU, giữ câu đang dùng, dòng "Tạo lại N câu" ở màn tiến trình và log chỉ có số câu (`render: 24 sentences, 1 synthesized`). Còn nợ (`before_release`): đi hết journey trên máy Android thật và iPhone.
@@ -218,7 +218,16 @@ Mục tiêu: có bản demo end-to-end. Giáo viên soạn bài, gán giọng, b
 Mục tiêu: bài nghe có cấu trúc và nhịp đọc giống đề thi thật, đọc đúng tên riêng, đánh vần và số điện thoại.
 
 - [ ] [US-26](stories/US-26.md) Tuỳ chỉnh tốc độ và khoảng nghỉ (3 SP, Must)
-  - Từ US-23: khoảng nghỉ truyền qua `LessonRenderer.pauses`; tốc độ thêm vào `RenderLine` và `SentenceAudio.loadSpoken`. Đổi một trong hai thì phải gọi `markAudioStale`.
+  - Đã có đủ 4 AC. Còn nợ (`before_release`): đi hết journey trên máy Android thật và iPhone; nghe so sánh các mức tốc độ bằng loa thật.
+  - Tốc độ lưu bằng số nguyên phần trăm (85 là 0.85x), chỉ đổi sang số thập phân ở `SentenceAudio`, nên mỗi nấc đúng một khoá cache; 1.0x giữ nguyên khoá cũ.
+  - Nhân vật lưu độ lệch so với tốc độ chung (`characters.speed_offset`), không lưu tốc độ tuyệt đối: đổi tốc độ chung thì tương quan giữa các nhân vật giữ nguyên và không bao giờ lệch quá 0.15. Tốc độ thật luôn nằm trong 0.7–1.2; chạm biên rồi kéo về thì độ lệch cũ trở lại.
+  - "Cần tạo lại" do tốc độ và "Chỉ cần ghép lại" được suy ra khi đọc, không đánh dấu: so `segments.rendered_speed` và `project_audios.settings_json` (schema v10) với cài đặt hiện tại. Nhờ vậy đổi về như cũ thì bài lại là mới, và đổi cài đặt giữa lúc tạo thì bài không thành "Đã tạo". Sửa chữ, giọng, người nói vẫn dùng `markAudioStale`.
+  - Chỉ đổi khoảng nghỉ thì ghép lại từ WAV và timeline đang có, không cần cache, cũng không cần gói giọng (gói đã xoá vẫn ghép được); chỗ nghe dở chuyển theo đúng câu. Tệp cũ mất hoặc hỏng thì tạo như thường.
+  - Nghỉ đầu và cuối bài là một thanh trượt, hai đầu bằng nhau, mặc định 0 giây. Mẫu: A2 0.85x, câu 1.0 giây, lượt 1.5 giây; B1 0.95x, 0.6, 1.0 (theo mockup B04); B2+ 1.0x, 0.3, 0.6. Story chỉ cho tốc độ và nghỉ câu của A2, các số còn lại tự chọn. Mẫu không đổi nghỉ đầu, cuối và tốc độ riêng của nhân vật.
+  - Nút trong mockup ghi "Lưu làm mặc định", app ghi "Đặt làm mặc định cho bài mới" theo AC3. Phần "Cấu trúc bài thi" của B04 thuộc US-28.
+  - Ước tính 150 từ/phút dài hơn thực tế: US-23 đo 510 từ thành 155 giây, tức khoảng 197 từ/phút kể cả nghỉ. Chưa đổi vì mới đo một bài; cân nhắc chỉnh khi có số đo của nhiều giọng.
+  - Đã sửa góp ý review US-25: nhảy hoặc đổi tốc độ nghe khi trình phát còn đang nạp không còn bị mất; phần tính vị trí của `lesson_player.dart` có test bằng đồng hồ giả.
+  - Chưa sửa góp ý review US-25: `MainActivity.kt` `cleanUpFlutterEngine` dừng `RenderService` khi màn hình đóng, dù engine còn sống nhờ dịch vụ phát, nên việc tạo bài có thể mất thông báo nền. Không test tự động được; đề xuất dừng bằng `FlutterEngine.EngineLifecycleListener.onEngineWillDestroy`, làm cùng lần kiểm trên máy thật.
 - [ ] [US-27](stories/US-27.md) Tag inline: pause, spell, digits (5 SP, Must)
   - Từ review US-23: tag chưa được tách nên `[pause 2]` bị đọc thành "[pause two]", và nay đi vào cả bài nghe, `timeline.json` và danh sách câu.
   - Từ review US-21 và US-22: tag đứng riêng một dòng (`[pause 2]`) có thể thành câu nghe thử đầu tiên của người đọc (`firstSentence`), và thành một câu có nút ▶ ở "Xem trước dạng câu".
@@ -243,6 +252,7 @@ Mục tiêu: giáo viên mang được bài nghe ra khỏi app, để phát trê
 Mục tiêu: app chạy ổn định trên máy yếu, giấy tờ license đầy đủ, có bản beta để giáo viên thật dùng thử, sau đó lên store.
 
 - [ ] [US-36](stories/US-36.md) Cài đặt chung của app (2 SP, Should)
+  - Từ US-26: nhịp đọc mặc định của bài mới nằm trong bảng `app_settings` (`AppSettingsRepository`, `lessonDefaultsProvider`); `ProjectRepository.create` tự áp cho mọi cách tạo bài. Màn Cài đặt chung chỉ cần đọc và ghi qua đó; các mục khác thêm khoá mới vào cùng bảng.
 - [ ] [US-37](stories/US-37.md) Fallback TTS hệ điều hành và phát hiện máy yếu (5 SP, Should)
 - [ ] [US-38](stories/US-38.md) Nhân bản, đổi tên, xoá project (2 SP, Should)
   - Từ US-23: chưa màn nào gọi xoá bài. Khi thêm nút xoá, gọi `RenderQueue.cancel` rồi xoá thư mục trong `project_audio/` của bài (`ProjectAudioStore.delete`) ngay, để trả chỗ mà không chờ lần tạo sau.

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,7 +16,9 @@ import 'package:listening_studio/data/database.dart';
 import 'package:listening_studio/data/providers.dart';
 import 'package:listening_studio/data/repositories/project_repository.dart';
 import 'package:listening_studio/data/repositories/segment_repository.dart';
+import 'package:listening_studio/domain/lesson_settings.dart';
 import 'package:listening_studio/domain/project.dart';
+import 'package:listening_studio/domain/project_summary.dart';
 import 'package:listening_studio/domain/voice_pack.dart';
 
 import '../../support/fake_render.dart';
@@ -156,6 +160,48 @@ void main() {
     },
   );
 
+  test('đổi cài đặt trong lúc tạo: không thành đã tạo; bấm tạo lại thì theo '
+      'cài đặt mới', () async {
+    final projects = ProjectRepository(db);
+    final id = await passage('A', 'One.\n\nTwo.');
+    Future<AudioStatus> audio() async =>
+        (await projects
+                .watchAll(activeModelId: VoicePack.standard.modelId)
+                .first)
+            .single
+            .audioStatus;
+    for (final (settings, expected, speeds) in const [
+      (LessonSettings(speed: 85), AudioStatus.stale, [0.85, 0.85]),
+      (
+        LessonSettings(speed: 85, turnPauseMs: 0),
+        AudioStatus.needsMix,
+        <double>[],
+      ),
+    ]) {
+      // Bản đang tạo dùng cài đặt trước đó.
+      await segments.savePassage(id, 'One.\n\nTwo.');
+      await projects.saveTuning(
+        id,
+        LessonTuning(LessonSettings(speed: speeds.isEmpty ? 85 : 100)),
+      );
+      container.invalidate(audioCacheStoreProvider);
+      engine.hold.add('Two.');
+      queue().start(id);
+      await until(() => engine.isReading('Two.'));
+      await projects.saveTuning(id, LessonTuning(settings));
+      engine.release('Two.');
+      await until(() => status(id) is RenderDone);
+      expect(await audio(), expected);
+
+      engine.speeds.clear();
+      queue().start(id);
+      await until(() => status(id) is! RenderDone);
+      await until(() => status(id) is RenderDone);
+      expect(engine.speeds, speeds);
+      expect(await audio(), AudioStatus.ready);
+    }
+  });
+
   test('chưa có gói hoặc bài hỏng thì báo lỗi, bài sau vẫn chạy', () async {
     final a = await passage('A', 'One.');
     final b = await passage('B', 'Two.');
@@ -178,6 +224,69 @@ void main() {
     queue().start(a);
     await until(() => status(a) is RenderFailed);
     expect((status(a)! as RenderFailed).error, isA<RenderNoVoiceException>());
+  });
+
+  test('không còn gói giọng nào: chỉ đổi khoảng nghỉ thì vẫn ghép lại được; '
+      'phải đọc lại, hoặc tệp cũ đã mất, thì báo thiếu giọng', () async {
+    final projects = ProjectRepository(db);
+    final audios = container.read(projectAudioRepositoryProvider);
+    final id = await passage('A', 'One. Two.');
+    Future<void> create() async {
+      queue().start(id);
+      await until(
+        () => status(id) is RenderWaiting || status(id) is RenderRunning,
+      );
+      await until(() => status(id) is RenderDone || status(id) is RenderFailed);
+    }
+
+    await create();
+    await downloads.remove(VoicePack.standard);
+    await until(() => container.read(activeVoicePackProvider) == null);
+    container.invalidate(audioCacheStoreProvider);
+    engine.read.clear();
+
+    await projects.saveTuning(
+      id,
+      LessonTuning(const LessonSettings(sentencePauseMs: 2000)),
+    );
+    expect(await audios.findPackForMix(id), VoicePack.standard);
+    await create();
+    expect(status(id), isA<RenderDone>());
+    expect(engine.read, isEmpty);
+    final row = (await audios.find(id))!;
+    final timeline = (await store.readTimeline(row.directory))!;
+    expect(
+      timeline.sentences[1].start - timeline.sentences[0].end,
+      const Duration(seconds: 2),
+    );
+    // Không còn gì để ghép.
+    expect(await audios.findPackForMix(id), isNull);
+
+    Future<void> expectNoVoice() async {
+      await create();
+      expect(
+        status(id),
+        isA<RenderFailed>().having(
+          (s) => s.error,
+          'error',
+          isA<RenderNoVoiceException>(),
+        ),
+      );
+    }
+
+    await projects.saveTuning(
+      id,
+      LessonTuning(const LessonSettings(speed: 85)),
+    );
+    expect(await audios.findPackForMix(id), isNull);
+    await expectNoVoice();
+
+    await projects.saveTuning(
+      id,
+      LessonTuning(const LessonSettings(sentencePauseMs: 0)),
+    );
+    File(store.wavPath(row.directory)).deleteSync();
+    await expectNoVoice();
   });
 
   test('bài đã xoá thì bỏ qua', () async {

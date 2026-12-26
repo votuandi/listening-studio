@@ -123,6 +123,11 @@ class ProjectAudioStore {
   }
 }
 
+/// Tệp của bản đang có không còn đọc được.
+class ProjectAudioLostException implements Exception {
+  const ProjectAudioLostException();
+}
+
 /// Một bài đang được ghi dần, nên bài dài cũng không nằm trọn trong bộ nhớ.
 class ProjectAudioDraft {
   ProjectAudioDraft._(this._path);
@@ -140,6 +145,52 @@ class ProjectAudioDraft {
         file.writeFromSync(encodePcm16(samples));
       } finally {
         file.closeSync();
+      }
+    });
+  }
+
+  /// Ghi các câu của bản [old] ở [path] theo khoảng nghỉ của [timeline], bản
+  /// ghép lại của nó. Chép thẳng từng mẫu nên tiếng không đổi. Ném
+  /// [ProjectAudioLostException] khi không đọc được bản cũ.
+  Future<void> copyFrom(String path, Timeline old, Timeline timeline) {
+    final wav = _wav;
+    return Isolate.run(() {
+      final RandomAccessFile source;
+      try {
+        source = File(path).openSync();
+      } on FileSystemException {
+        throw const ProjectAudioLostException();
+      }
+      // Đọc từng câu: bài dài chiếm cả trăm MB.
+      Uint8List read(TimelineSentence sentence) {
+        final length = (sentence.endSample - sentence.startSample) * 2;
+        final Uint8List bytes;
+        try {
+          source.setPositionSync(wavHeaderLength + sentence.startSample * 2);
+          bytes = source.readSync(length);
+        } on FileSystemException {
+          throw const ProjectAudioLostException();
+        }
+        if (bytes.length != length) throw const ProjectAudioLostException();
+        return bytes;
+      }
+
+      try {
+        final file = File(wav).openSync(mode: FileMode.append);
+        try {
+          var end = 0;
+          for (final (i, sentence) in timeline.sentences.indexed) {
+            file
+              ..writeFromSync(Uint8List((sentence.startSample - end) * 2))
+              ..writeFromSync(read(old.sentences[i]));
+            end = sentence.endSample;
+          }
+          file.writeFromSync(Uint8List(timeline.trailingSilence * 2));
+        } finally {
+          file.closeSync();
+        }
+      } finally {
+        source.closeSync();
       }
     });
   }

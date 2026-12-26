@@ -29,27 +29,11 @@ import 'voice_picker_sheet.dart';
 Future<void> showCastVoicesSheet(BuildContext context, int projectId) async {
   final l10n = AppLocalizations.of(context);
   final container = ProviderScope.containerOf(context, listen: false);
-  final ProjectVoices voices;
-  // Vừa mở bài đã bấm thì dữ liệu còn đang đọc.
-  final ready = Completer<ProjectVoices>();
-  final subscription = container.listen(projectVoicesProvider(projectId), (
-    _,
-    voices,
-  ) {
-    if (ready.isCompleted) return;
-    if (voices case AsyncData(:final value)) ready.complete(value);
-    if (voices case AsyncError(:final error)) ready.completeError(error);
-  }, fireImmediately: true);
-  try {
-    voices = await ready.future.timeout(const Duration(seconds: 5));
-  } on Object {
-    if (context.mounted) showAppToast(context, l10n.libraryErrorMessage);
-    return;
-  } finally {
-    subscription.close();
-  }
+  final voices = await loadProjectVoices(container, projectId);
+  if (!context.mounted) return;
+  if (voices == null) return showAppToast(context, l10n.libraryErrorMessage);
   // Bấm hai lần trong lúc chờ thì chỉ mở một bảng.
-  if (!context.mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
+  if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
   final Project(:title, :type) = voices.project;
   final isPassage = type == ProjectType.passage;
   await showAppSheet<void>(
@@ -112,6 +96,7 @@ class _CastVoicesState extends ConsumerState<_CastVoices> with VoicePreviewing {
       togglePreview(
         reader.spoken!.id,
         reader.firstLine ?? AppLocalizations.of(context).voicesSampleText,
+        speed: reader.speed,
       ),
     );
   }

@@ -10,6 +10,7 @@ import 'package:listening_studio/core/models/model_store.dart';
 import 'package:listening_studio/core/tts/tts_providers.dart';
 import 'package:listening_studio/core/tts/tts_voices.dart';
 import 'package:listening_studio/data/providers.dart';
+import 'package:listening_studio/domain/lesson_settings.dart';
 import 'package:listening_studio/domain/project.dart';
 import 'package:listening_studio/domain/voice_pack.dart';
 import 'package:listening_studio/ui/dialogue_bubble.dart';
@@ -215,6 +216,7 @@ void main() {
               .load(
                 '$number people walked slowly to the old market by the river.',
                 voice: findTtsVoice('bm_george')!,
+                speed: normalSpeed,
                 jobId: 'render',
               )
               .then((_) => rendered++),

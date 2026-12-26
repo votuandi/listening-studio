@@ -53,6 +53,79 @@ void main() {
     expect(silences, [0, 0, 36000]);
   });
 
+  test('nghỉ đầu và cuối bài: chỉ hai đầu, kể cả khi có câu không tiếng', () {
+    const pauses = Pauses(edge: Duration(milliseconds: 1500));
+    final (timeline, silences) = mix([
+      (1, 0), (1, 100), (2, 100), (2, 0), //
+    ], pauses: pauses);
+    expect(silences, [0, 36000, 19200, 0]);
+    expect(spans(timeline), [
+      (0, 0), (36000, 36100), (55300, 55400), (55400, 55400), //
+    ]);
+    expect(timeline.sampleCount, 55400 + 36000);
+    expect(timeline.trailingSilence, 36000);
+    // Trong lúc nghỉ đầu bài chưa câu nào được tô, nghỉ cuối thuộc câu cuối.
+    expect(timeline.sentenceAt(const Duration(milliseconds: 1499)), isNull);
+    expect(timeline.sentenceAt(const Duration(milliseconds: 1500)), 1);
+    expect(timeline.sentenceAt(timeline.duration), 2);
+    expect(timeline.turnStarts, [timeline.sentences[2].start]);
+  });
+
+  test('bài không có tiếng thì không có nghỉ đầu và cuối', () {
+    const pauses = Pauses(edge: Duration(seconds: 5));
+    final (timeline, silences) = mix([(1, 0), (2, 0)], pauses: pauses);
+    expect(silences, [0, 0]);
+    expect(timeline.sampleCount, 0);
+  });
+
+  test('đổi khoảng nghỉ của bài đã ghép giống hệt ghép từ đầu', () {
+    const clips = [(1, 100), (1, 0), (1, 50), (2, 0), (3, 70), (3, 1)];
+    const before = Pauses(edge: Duration(milliseconds: 300));
+    for (final after in const [
+      Pauses(),
+      Pauses(sentence: Duration.zero, turn: Duration.zero),
+      Pauses(
+        sentence: Duration(seconds: 2),
+        turn: Duration(seconds: 5),
+        edge: Duration(seconds: 5),
+      ),
+    ]) {
+      final (old, _) = mix(clips, pauses: before);
+      final (expected, _) = mix(clips, pauses: after);
+      expect(old.withPauses(after).toJson(), expected.toJson());
+    }
+  });
+
+  test('chỗ đang nghe chuyển sang bản có khoảng nghỉ khác: đúng câu, đúng chỗ '
+      'trong câu; đang ở khoảng lặng thì đứng ở cuối câu trước', () {
+    final (old, _) = mix([(1, 24000), (1, 24000), (2, 24000)]);
+    final wider = old.withPauses(
+      const Pauses(
+        sentence: Duration(seconds: 2),
+        turn: Duration(seconds: 3),
+        edge: Duration(seconds: 1),
+      ),
+    );
+    Duration ms(int value) => Duration(milliseconds: value);
+    for (final (from, to) in [
+      (0, 0),
+      (500, 1500),
+      (1000, 2000),
+      // Khoảng lặng cũ 1,0–1,4 giây.
+      (1200, 2000),
+      (1400, 4000),
+      (1900, 4500),
+      // Lượt 2 cũ bắt đầu ở 3,2 giây.
+      (3200, 8000),
+      (3700, 8500),
+    ]) {
+      expect(old.movePosition(ms(from), wider), ms(to), reason: '$from');
+    }
+    expect(wider.movePosition(ms(8500), old), ms(3700));
+    // Đang ở nghỉ đầu bài.
+    expect(wider.movePosition(ms(400), old), Duration.zero);
+  });
+
   test('mốc thời gian tính từ số mẫu nên không dồn sai số', () {
     // 1/3 mili giây mỗi câu: làm tròn từng câu rồi cộng sẽ lệch.
     final (timeline, _) = mix([for (var i = 0; i < 3000; i++) (1, 8)]);

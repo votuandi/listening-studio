@@ -341,4 +341,36 @@ void main() {
     await expectSaved(id, 2000);
     go(show);
   });
+
+  test('nhảy và đổi tốc độ nghe trong lúc trình phát còn đang nạp: áp dụng khi '
+      'nạp xong, không nháy về chỗ cũ', () async {
+    final id = await newProject();
+    await render(id);
+    final loading = player.loading = Completer<void>();
+    final provider = lessonControllerProvider(id);
+    container.listen(provider, (_, _) {});
+    final controller = container.read(provider.notifier);
+    final started = controller.start();
+    await until(() => player.isLoading);
+    await controller.seek(const Duration(seconds: 5));
+    await controller.seek(const Duration(seconds: 12));
+    await controller.setSpeed(1.25);
+    expect(state(id).sentence, 1);
+    final sentences = <int?>[];
+    container.listen(provider, (_, next) => sentences.add(next.sentence));
+    loading.complete();
+    await started;
+    expect(player.calls, [
+      startsWith('load '),
+      'speed 1.25',
+      'seek 12000',
+      'play',
+    ]);
+    expect(player.playback.position, const Duration(seconds: 12));
+    expect(state(id).isPlaying, isTrue);
+    expect(sentences.toSet(), {1});
+    // Sau đó lại đi theo trình phát.
+    player.moveTo(const Duration(seconds: 22));
+    expect(state(id).sentence, 2);
+  });
 }

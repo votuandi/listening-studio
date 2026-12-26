@@ -12,6 +12,8 @@ import '../../core/tts/tts_backend.dart';
 import '../../core/tts/tts_engine.dart';
 import '../../core/tts/tts_providers.dart';
 import '../../core/tts/tts_voices.dart';
+import '../../domain/lesson_settings.dart';
+import '../../domain/reading_time.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/tts_error_message.dart';
 
@@ -24,9 +26,9 @@ typedef VoicePreviewState = ({
   List<String> unknownWords,
 });
 
-/// Một lượt thoại hoặc một câu của bài để nghe thử. Khác chữ hoặc khác giọng là
-/// một bản khác, nên nút của bản mới không nhận tình trạng của bản cũ.
-typedef PreviewText = ({int id, String text, String? voiceId});
+/// Một lượt thoại hoặc một câu của bài để nghe thử. Khác chữ, giọng hay tốc độ
+/// là một bản khác, nên nút của bản mới không nhận tình trạng của bản cũ.
+typedef PreviewText = ({int id, String text, String? voiceId, int speed});
 
 /// Tạo hoặc lấy âm thanh của một câu cho tác vụ `jobId`.
 typedef _LoadClip = Future<PcmAudio> Function(String jobId);
@@ -58,17 +60,19 @@ class VoicePreview extends Notifier<VoicePreviewState?> {
     return null;
   }
 
-  /// Đọc [text] bằng [voiceId], hoặc dừng nếu chính giọng đó đang đọc. Giọng
+  /// Đọc [text] bằng [voiceId] ở tốc độ [speed] phần trăm, hoặc dừng nếu chính giọng đó đang đọc. Giọng
   /// khác đang đọc thì dừng ngay. Ném [TtsException] khi không tạo được câu,
   /// [Exception] khác khi không phát được.
-  Future<void> toggle(String voiceId, String text) => _toggle(voiceId, [
-    (jobId) async => _engine.synthesize(
-      spokenSample(text),
-      voiceId: voiceId,
-      jobId: jobId,
-      priority: TtsPriority.preview,
-    ),
-  ]);
+  Future<void> toggle(String voiceId, String text, {int speed = normalSpeed}) =>
+      _toggle(voiceId, [
+        (jobId) async => _engine.synthesize(
+          spokenSample(text),
+          voiceId: voiceId,
+          speed: speed / normalSpeed,
+          jobId: jobId,
+          priority: TtsPriority.preview,
+        ),
+      ]);
 
   /// Như [toggle], nhưng đọc trọn [target] của bài, từng câu một, dùng chung
   /// cache với lúc tạo cả bài.
@@ -76,7 +80,7 @@ class VoicePreview extends Notifier<VoicePreviewState?> {
     final sentences = readableSentences(target.text);
     final keys = [
       for (final sentence in sentences)
-        ?_sentences.keyOf(explain(sentence), voice: voice),
+        ?_sentences.keyOf(explain(sentence), voice: voice, speed: target.speed),
     ];
     return _toggle(target, hold: () => _sentences.hold(keys), [
       // Không có câu nào thì đưa cả đoạn chữ cho engine để nhận đúng lỗi của nó.
@@ -84,6 +88,7 @@ class VoicePreview extends Notifier<VoicePreviewState?> {
         (jobId) => _sentences.load(
           sentence,
           voice: voice,
+          speed: target.speed,
           jobId: jobId,
           priority: TtsPriority.preview,
         ),
@@ -217,8 +222,11 @@ mixin VoicePreviewing<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     });
   }
 
-  Future<void> togglePreview(String voiceId, String text) =>
-      _report((preview) => preview.toggle(voiceId, text));
+  Future<void> togglePreview(
+    String voiceId,
+    String text, {
+    int speed = normalSpeed,
+  }) => _report((preview) => preview.toggle(voiceId, text, speed: speed));
 
   Future<void> _report(
     Future<void> Function(VoicePreview preview) toggle,

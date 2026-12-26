@@ -1,6 +1,6 @@
 import '../../domain/character.dart';
 import '../../domain/dialogue_import.dart';
-import '../../domain/project_summary.dart';
+import '../../domain/reading_time.dart';
 import 'header_labels.dart';
 import 'import_file.dart';
 import 'txt_import.dart';

@@ -89,6 +89,9 @@ class LessonController extends Notifier<LessonState> {
   LessonTrack? _track;
   bool _isLoading = false;
 
+  /// Chỗ giáo viên nhảy tới trong lúc trình phát còn đang nạp.
+  Duration? _wanted;
+
   /// Đã rời màn, dù hiệu ứng đóng còn chạy: việc đang chờ không được phát nữa.
   bool _hasLeft = false;
   Duration? _saved;
@@ -168,17 +171,7 @@ class LessonController extends Notifier<LessonState> {
           title: project?.title ?? '',
           duration: _duration,
         );
-        final position = _position.value;
-        _isLoading = true;
-        try {
-          await _player.load(
-            track,
-            position: position < _duration ? position : Duration.zero,
-            speed: state.speed,
-          );
-        } finally {
-          _isLoading = false;
-        }
+        await _load(track);
         // Rời màn hoặc mở bài khác trong lúc nạp.
         if (!ref.mounted || !_isLoaded) return;
       }
@@ -187,6 +180,30 @@ class LessonController extends Notifier<LessonState> {
       if (!ref.mounted) return;
       _track = null;
       _set(isPlaying: false, hasFailed: true);
+    }
+  }
+
+  /// Nạp [track] ở chỗ đang nghe, rồi áp dụng những gì giáo viên bấm trong lúc
+  /// chờ.
+  Future<void> _load(LessonTrack track) async {
+    final position = _position.value;
+    final speed = state.speed;
+    _isLoading = true;
+    try {
+      try {
+        await _player.load(
+          track,
+          position: position < _duration ? position : Duration.zero,
+          speed: speed,
+        );
+      } finally {
+        _isLoading = false;
+      }
+      if (!ref.mounted || !_isLoaded) return;
+      if (state.speed != speed) await _player.setSpeed(state.speed);
+      if (_wanted case final wanted?) await _player.seek(wanted);
+    } finally {
+      _wanted = null;
     }
   }
 
@@ -205,7 +222,12 @@ class LessonController extends Notifier<LessonState> {
         ? _duration
         : position;
     _show(target, isPlaying: state.isPlaying);
-    if (_isLoaded) await _player.seek(target);
+    if (_isLoading) {
+      _wanted = target;
+    } else if (_isLoaded) {
+      _wanted = null;
+      await _player.seek(target);
+    }
     if (ref.mounted && !state.isPlaying) _save();
   }
 
@@ -228,6 +250,7 @@ class LessonController extends Notifier<LessonState> {
   void _release() {
     final isMine = _isLoaded || _isLoading;
     _track = null;
+    _wanted = null;
     if (isMine) unawaited(_player.stop());
   }
 
@@ -244,6 +267,8 @@ class LessonController extends Notifier<LessonState> {
       _set(isPlaying: false);
       return _save();
     }
+    // Trình phát chưa tới chỗ vừa nhảy lúc nạp: đừng nháy về chỗ cũ.
+    if (_wanted != null) return;
     final wasPlaying = state.isPlaying;
     _show(
       playback.isFinished ? _duration : playback.position,

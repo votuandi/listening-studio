@@ -96,13 +96,13 @@ void main() {
     await tester.pump();
     expect(find.text('2 đoạn · 6 câu'), findsOneWidget);
     expect(find.text('84 từ'), findsOneWidget);
-    expect(find.text('~0:33'), findsOneWidget);
+    expect(find.text('~0:36'), findsOneWidget);
 
     await tester.enterText(body, '$paragraph\n\n$paragraph Bye');
     await tester.pump();
     expect(find.text('2 đoạn · 7 câu'), findsOneWidget);
     expect(find.text('85 từ'), findsOneWidget);
-    expect(find.text('~0:34'), findsOneWidget);
+    expect(find.text('~0:36'), findsOneWidget);
   });
 
   testWidgets('tự lưu sau 1 giây ngừng gõ, giữ nguyên bản gốc', (tester) async {

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'database.dart';
 import 'dev_database.dart';
+import 'repositories/app_settings_repository.dart';
 import 'repositories/audio_cache_repository.dart';
 import 'repositories/character_repository.dart';
 import 'repositories/export_repository.dart';
@@ -18,6 +19,10 @@ final appDatabaseProvider = Provider<AppDatabase>((ref) {
   ref.onDispose(db.close);
   return db;
 });
+
+final appSettingsRepositoryProvider = Provider(
+  (ref) => AppSettingsRepository(ref.watch(appDatabaseProvider)),
+);
 
 final projectRepositoryProvider = Provider(
   (ref) => ProjectRepository(ref.watch(appDatabaseProvider)),

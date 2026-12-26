@@ -1,5 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:listening_studio/domain/lesson_settings.dart';
 import 'package:listening_studio/domain/passage.dart';
+import 'package:listening_studio/domain/reading_time.dart';
+import 'package:text_prep/text_prep.dart';
 
 void main() {
   test('đếm đoạn, câu, từ và thời lượng', () {
@@ -9,7 +12,11 @@ void main() {
     expect(passage.paragraphs, hasLength(2));
     expect(passage.sentenceCount, 7);
     expect(passage.wordCount, 85);
-    expect(passage.estimatedDuration, const Duration(seconds: 34));
+    // 85 từ đọc 34 giây, 5 lần nghỉ giữa câu và 1 lần nghỉ giữa đoạn.
+    expect(
+      passage.estimatedDuration(const LessonSettings()),
+      const Duration(milliseconds: 34000 + 5 * 400 + 800),
+    );
   });
 
   test('đếm lại bài 5.000 từ mỗi lần gõ không làm khựng giao diện', () {
@@ -30,4 +37,25 @@ void main() {
     expect(Passage('word ' * 5000).isTooLong, isFalse);
     expect(Passage('word ' * 5001).isTooLong, isTrue);
   });
+
+  test(
+    'thời lượng bằng tổng của từng đoạn đã lưu, kể cả khi câu dính nhau',
+    () {
+      const settings = LessonSettings(edgePauseMs: 1000);
+      for (final text in [
+        'Welcome back.How are you?Fine.',
+        'Welcome back.How are you?Fine.\n\n...\n\nBye.See you ! - \n',
+        ' \n\n One.Two. \n\n\n Three',
+      ]) {
+        expect(
+          Passage(text).estimatedDuration(settings),
+          estimateDuration([
+            for (final paragraph in splitParagraphs(text))
+              (measureText(paragraph), settings.speed),
+          ], settings),
+          reason: text,
+        );
+      }
+    },
+  );
 }

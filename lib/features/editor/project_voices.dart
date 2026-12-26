@@ -5,8 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/models/voice_pack_status.dart';
 import '../../core/tts/tts_voices.dart';
 import '../../core/tts/voice_assignment.dart';
+import '../../data/database.dart';
 import '../../data/providers.dart';
+import '../../data/repositories/project_repository.dart';
+import '../../domain/lesson_settings.dart';
 import '../../domain/project.dart';
+import '../../domain/project_summary.dart';
+import '../../domain/segment.dart';
 import '../../domain/voice_pack.dart';
 import 'dialogue_controller.dart';
 
@@ -18,6 +23,7 @@ class Reader {
     required this.colorIndex,
     required this.assigned,
     required this.spoken,
+    required this.speed,
     required this.firstLine,
     required this.isStale,
   });
@@ -34,6 +40,9 @@ class Reader {
   /// gói khác.
   final TtsVoice? spoken;
 
+  /// Tốc độ đọc tính bằng phần trăm, đã gồm phần riêng của nhân vật.
+  final int speed;
+
   /// Câu đầu tiên của người này, để nghe thử. Null khi chưa có câu nào.
   final String? firstLine;
 
@@ -42,12 +51,13 @@ class Reader {
 }
 
 class ProjectVoices {
-  const ProjectVoices(this.project, this.pack, this.readers);
+  const ProjectVoices(this.project, this.pack, this.tuning, this.readers);
 
   final Project project;
 
   /// Gói đang dùng, null khi máy chưa có gói nào.
   final VoicePack? pack;
+  final LessonTuning tuning;
   final List<Reader> readers;
 }
 
@@ -60,15 +70,64 @@ final projectProvider = StreamProvider.autoDispose.family<Project?, int>(
   retry: (_, _) => null,
 );
 
-/// Bài đã có âm thanh, mới hay cũ. Chưa có thì không lượt nào "cần tạo lại".
-final hasProjectAudioProvider = StreamProvider.autoDispose.family<bool, int>(
-  (ref, id) => ref
-      .watch(projectAudioRepositoryProvider)
-      .watch(id)
-      .map((audio) => audio != null)
-      .distinct(),
-  retry: (_, _) => null,
-);
+/// Bài nghe đã tạo, mới hay cũ. Chưa có thì không lượt nào "cần tạo lại".
+/// `positionMs` ở đây có thể cũ: đang nghe thì nó đổi liên tục, không ai ở màn
+/// soạn cần tới.
+final projectAudioProvider = StreamProvider.autoDispose
+    .family<ProjectAudioRow?, int>(
+      (ref, id) => ref
+          .watch(projectAudioRepositoryProvider)
+          .watch(id)
+          .distinct(
+            (a, b) => a?.copyWith(positionMs: 0) == b?.copyWith(positionMs: 0),
+          ),
+      retry: (_, _) => null,
+    );
+
+/// Nhịp đọc của bài và tốc độ riêng của từng nhân vật. Null khi chưa đọc xong.
+final lessonTuningProvider = Provider.autoDispose.family<LessonTuning?, int>((
+  ref,
+  id,
+) {
+  final project = ref.watch(projectProvider(id)).value;
+  final cast = ref.watch(projectCharactersProvider(id)).value;
+  if (project == null || cast == null) return null;
+  return LessonTuning(project.settings, {
+    for (final character in cast) character.id: character.speedOffset,
+  });
+});
+
+/// Tình trạng của [audio] nếu bài có nhịp đọc [tuning].
+AudioStatus lessonAudioStatus(
+  ProjectAudioRow? audio,
+  List<Segment> turns,
+  LessonTuning tuning,
+  VoicePack? pack,
+) => audio == null
+    ? AudioStatus.notCreated
+    : audioStatusOf(
+        isStale: audio.isStale,
+        modelId: audio.modelId,
+        activeModelId: pack?.modelId,
+        speedChanged: turns.any(
+          (t) => t.hasOtherSpeed(tuning.speedOf(t.characterId)),
+        ),
+        pausesChanged: !tuning.settings.hasSamePauses(audio.settings),
+      );
+
+/// Tình trạng âm thanh của bài, như nhãn trên thẻ ở Thư viện.
+final projectAudioStatusProvider = Provider.autoDispose
+    .family<AudioStatus, int>((ref, id) {
+      final turns = ref.watch(projectTurnsProvider(id)).value;
+      final tuning = ref.watch(lessonTuningProvider(id));
+      if (turns == null || tuning == null) return AudioStatus.notCreated;
+      return lessonAudioStatus(
+        ref.watch(projectAudioProvider(id)).value,
+        turns,
+        tuning,
+        ref.watch(activeVoicePackProvider),
+      );
+    });
 
 /// Giọng của mọi người đọc trong bài.
 final projectVoicesProvider = Provider.autoDispose
@@ -77,7 +136,8 @@ final projectVoicesProvider = Provider.autoDispose
       final characters = ref.watch(projectCharactersProvider(id));
       final segments = ref.watch(projectTurnsProvider(id));
       final pack = ref.watch(activeVoicePackProvider);
-      final hasAudio = ref.watch(hasProjectAudioProvider(id)).value ?? false;
+      final hasAudio = ref.watch(projectAudioProvider(id)).value != null;
+      final tuning = ref.watch(lessonTuningProvider(id));
       for (final value in [project, characters, segments]) {
         if (value case AsyncError(:final error, :final stackTrace)) {
           return AsyncError(error, stackTrace);
@@ -88,7 +148,7 @@ final projectVoicesProvider = Provider.autoDispose
         characters.value,
         segments.value,
       );
-      if (item == null || cast == null || turns == null) {
+      if (item == null || cast == null || turns == null || tuning == null) {
         return const AsyncLoading();
       }
       final people = switch (item.type) {
@@ -109,7 +169,7 @@ final projectVoicesProvider = Provider.autoDispose
         for (final person in people) person.id: person.voiceId,
       }, assignmentPack(pack));
       return AsyncData(
-        ProjectVoices(item, pack, [
+        ProjectVoices(item, pack, tuning, [
           for (final (:id, :name, :colorIndex, :voiceId) in people)
             Reader(
               characterId: id,
@@ -117,17 +177,46 @@ final projectVoicesProvider = Provider.autoDispose
               colorIndex: colorIndex,
               assigned: voiceId == null ? null : findTtsVoice(voiceId),
               spoken: spoken[id],
+              speed: tuning.speedOf(id),
               firstLine: firstSentence([
                 for (final turn in turns)
                   if (turn.characterId == id) turn.content,
               ]),
               isStale:
                   hasAudio &&
-                  turns.any((t) => t.characterId == id && t.audioStale),
+                  turns.any(
+                    (t) =>
+                        t.characterId == id &&
+                        t.needsReading(tuning.speedOf(id)),
+                  ),
             ),
         ]),
       );
     });
+
+/// Chờ [projectVoicesProvider] đọc xong: vừa mở bài đã bấm mở bảng thì dữ liệu
+/// còn đang đọc. Null khi không đọc được.
+Future<ProjectVoices?> loadProjectVoices(
+  ProviderContainer container,
+  int projectId,
+) async {
+  final ready = Completer<ProjectVoices>();
+  final subscription = container.listen(projectVoicesProvider(projectId), (
+    _,
+    voices,
+  ) {
+    if (ready.isCompleted) return;
+    if (voices case AsyncData(:final value)) ready.complete(value);
+    if (voices case AsyncError(:final error)) ready.completeError(error);
+  }, fireImmediately: true);
+  try {
+    return await ready.future.timeout(const Duration(seconds: 5));
+  } on Object {
+    return null;
+  } finally {
+    subscription.close();
+  }
+}
 
 /// Gán giọng cho người chưa có, lúc mở bài và mỗi khi có thêm nhân vật. Nhờ vậy
 /// bài mới, bài import và bài cũ đi chung một đường.

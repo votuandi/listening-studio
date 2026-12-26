@@ -1464,8 +1464,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get renderTitle => 'Đang tạo bài nghe';
 
   @override
-  String renderSubtitle(String title, String accent) {
-    return '$title · $accent';
+  String renderSubtitle(String title, String accent, String speed) {
+    return '$title · $accent · ${speed}x';
   }
 
   @override
@@ -1667,4 +1667,108 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get devVariantDangerOutline => 'Dừng';
+
+  @override
+  String get audioStatusNeedsMix => 'Chỉ cần ghép lại';
+
+  @override
+  String get lessonSettingsTitle => 'Cài đặt bài nghe';
+
+  @override
+  String lessonSettingsDuration(String duration) {
+    return 'Thời lượng ước tính: $duration';
+  }
+
+  @override
+  String get lessonPresetA2 => 'A2 chậm';
+
+  @override
+  String get lessonPresetB1 => 'B1 chuẩn';
+
+  @override
+  String get lessonPresetB2 => 'B2+ tự nhiên';
+
+  @override
+  String get lessonSpeed => 'Tốc độ đọc';
+
+  @override
+  String lessonSpeedValue(String speed) {
+    return '${speed}x';
+  }
+
+  @override
+  String get lessonSentencePause => 'Nghỉ giữa các câu';
+
+  @override
+  String get lessonTurnPause => 'Nghỉ giữa các lượt';
+
+  @override
+  String get lessonParagraphPause => 'Nghỉ giữa các đoạn';
+
+  @override
+  String get lessonEdgePause => 'Nghỉ đầu và cuối bài';
+
+  @override
+  String lessonPauseValue(String seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String lessonPauseLabel(String seconds) {
+    return '$seconds giây';
+  }
+
+  @override
+  String get lessonCharacterSpeeds => 'Tốc độ riêng từng nhân vật';
+
+  @override
+  String get lessonCharacterSpeedsHint =>
+      'Lệch tối đa 0.15x so với tốc độ đọc của bài.';
+
+  @override
+  String get lessonSpeedCommon => 'Tốc độ chung';
+
+  @override
+  String lessonSpeedSlower(String speed) {
+    return 'Chậm hơn ${speed}x';
+  }
+
+  @override
+  String lessonSpeedFaster(String speed) {
+    return 'Nhanh hơn ${speed}x';
+  }
+
+  @override
+  String lessonSlowDown(String name) {
+    return 'Cho $name đọc chậm lại';
+  }
+
+  @override
+  String lessonSpeedUp(String name) {
+    return 'Cho $name đọc nhanh lên';
+  }
+
+  @override
+  String get lessonAudioReady => 'Âm thanh đã tạo vẫn khớp';
+
+  @override
+  String get lessonAudioNeedsMix => 'Chỉ cần ghép lại, không phải đọc lại';
+
+  @override
+  String get lessonAudioStale => 'Cần tạo lại âm thanh';
+
+  @override
+  String get lessonSetDefault => 'Đặt làm mặc định cho bài mới';
+
+  @override
+  String get lessonIsDefault => 'Đang là mặc định cho bài mới';
+
+  @override
+  String get lessonDefaultNotSaved => 'Không đặt được mặc định, thử lại';
+
+  @override
+  String get lessonSettingsApply => 'Áp dụng';
+
+  @override
+  String get lessonSettingsNotSaved => 'Chưa lưu được cài đặt bài nghe';
 }

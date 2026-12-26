@@ -1,3 +1,4 @@
+import '../../domain/lesson_settings.dart';
 import '../../domain/project.dart';
 import '../../l10n/generated/app_localizations.dart';
 
@@ -10,6 +11,9 @@ String dayMonth(DateTime date) =>
 /// Thời lượng dạng 2:45.
 String minutesSeconds(Duration duration) =>
     '${duration.inMinutes}:${_twoDigits(duration.inSeconds % 60)}';
+
+/// Tốc độ đọc 85 phần trăm thành "0.85".
+String speedText(int speed) => (speed / normalSpeed).toStringAsFixed(2);
 
 extension ProjectTypeLabel on ProjectType {
   String label(AppLocalizations l10n) => switch (this) {
