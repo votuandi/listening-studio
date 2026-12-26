@@ -16,7 +16,7 @@ import 'generated/schema_v4.dart' as v4;
 import 'generated/schema_v5.dart' as v5;
 import 'generated/schema_v6.dart' as v6;
 import 'generated/schema_v7.dart' as v7;
-import 'generated/schema_v8.dart' as v8;
+import 'generated/schema_v9.dart' as v9;
 
 void main() {
   final verifier = SchemaVerifier(GeneratedHelper());
@@ -322,9 +322,9 @@ void main() {
     });
   }
 
-  for (final version in [1, 2, 3, 4, 5, 6, 7]) {
-    test('nâng v$version lên v8 giữ nguyên dữ liệu, chưa bài nào có âm thanh, '
-        'lưu được bài vừa tạo', () async {
+  for (final version in [1, 2, 3, 4, 5, 6, 7, 8]) {
+    test('nâng v$version lên v9 giữ nguyên dữ liệu; bài nghe đã có thì nghe từ '
+        'đầu, lưu được bài vừa tạo', () async {
       final schema = await verifier.schemaAt(version);
       final color = version < 4 ? '' : ', 0';
       final stale = version < 6 ? '' : ', 1';
@@ -339,6 +339,8 @@ void main() {
         "INSERT INTO pronunciations VALUES ('Nguyen', 'Win')",
         if (version >= 3) "INSERT INTO favorite_voices VALUES ('bf_emma')",
         if (version >= 5) "INSERT INTO turn_drafts VALUES (1, 3, 'Bye')",
+        if (version >= 8)
+          "INSERT INTO project_audios VALUES (1, 'old', 3000, 'm', 1, 1)",
       ]) {
         schema.rawDatabase.execute(statement);
       }
@@ -353,14 +355,20 @@ void main() {
       };
 
       final db = AppDatabase(schema.newConnection());
-      await verifier.migrateAndValidate(db, 8);
+      await verifier.migrateAndValidate(db, 9);
       final audios = ProjectAudioRepository(db);
-      expect(await audios.directories(), isEmpty);
+      final kept = await audios.find(1);
+      expect((
+        kept?.directory,
+        kept?.durationMs,
+        kept?.isStale,
+        kept?.positionMs,
+      ), version < 8 ? (null, null, null, null) : ('old', 3000, true, 0));
       final script = (await audios.readScript(1, VoicePack.standard))!;
       await audios.save(script, directory: 'a', duration: Duration.zero);
       await db.close();
 
-      final newDb = v8.DatabaseAtV8(schema.newConnection());
+      final newDb = v9.DatabaseAtV9(schema.newConnection());
       addTearDown(newDb.close);
       final after = await _dump(newDb);
       expect(after['project_audios'], hasLength(1));

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 
+import 'package:audio_mix/audio_mix.dart' show wavHeaderLength;
 import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -46,6 +47,10 @@ class AudioCacheStore {
 
   /// Số byte tối đa. Chỉ vượt khi các câu đang được giữ đã nhiều hơn mức này.
   final int limit;
+
+  /// Dọn thì dọn dư ra một phần, không thì cache đầy sẽ phải quét lại cả thư mục
+  /// sau mỗi câu ghi mới.
+  int get _target => limit * 9 ~/ 10;
   final AudioCacheRepository _entries;
   int _writes = 0;
   Future<void> _last = Future.value();
@@ -101,19 +106,40 @@ class AudioCacheStore {
     }
   }
 
-  /// Các khoá trong [hashes] đã có cả dòng lẫn tệp. Không mở tệp nên không biết
-  /// tệp có hỏng hay không.
+  /// Các khoá trong [hashes] đã có và đọc lại được. Chỉ đọc header của tệp.
   Future<Set<String>> known(Iterable<String> hashes) => _exclusive(
-    () async => _existing(directory.path, await _entries.known(hashes)),
+    () async => _readable(directory.path, await _entries.known(hashes)),
   );
 
-  static Future<Set<String>> _existing(String path, Set<String> hashes) =>
-      Isolate.run(
-        () => {
-          for (final hash in hashes)
-            if (File(p.join(path, _fileName(hash))).existsSync()) hash,
-        },
-      );
+  static Future<Set<String>> _readable(
+    String path,
+    Map<String, int> durations,
+  ) => Isolate.run(
+    () => {
+      for (final MapEntry(key: hash, value: durationMs) in durations.entries)
+        if (_durationMs(File(p.join(path, _fileName(hash)))) == durationMs)
+          hash,
+    },
+  );
+
+  /// Null khi tệp mất hoặc hỏng.
+  static int? _durationMs(File file) {
+    try {
+      final opened = file.openSync();
+      try {
+        final count = wav16SampleCount(
+          opened.readSync(wavHeaderLength),
+          opened.lengthSync(),
+          PcmAudio.sampleRate,
+        );
+        return count == null ? null : PcmAudio.durationOf(count);
+      } finally {
+        opened.closeSync();
+      }
+    } on FileSystemException {
+      return null;
+    }
+  }
 
   /// Không dọn các câu [hashes] cho đến khi gọi hàm trả về, kể cả câu chưa ghi.
   /// Chỉ chặn [trim], không chặn [clear].
@@ -186,7 +212,8 @@ class AudioCacheStore {
   });
 
   /// Bỏ tệp tạm, tệp không có trong bảng tra và dòng đã mất tệp. Còn vượt
-  /// [limit] thì xoá dần câu lâu không dùng nhất, trừ câu đang được giữ.
+  /// [limit] thì xoá dần câu lâu không dùng nhất, trừ câu đang được giữ, cho tới
+  /// khi còn 90% của [limit].
   Future<void> trim() => _exclusive(_trim);
 
   Future<void> _trim() async {
@@ -198,7 +225,8 @@ class AudioCacheStore {
       directory.path,
       rows,
       held,
-      limit,
+      limit: limit,
+      target: _target,
     );
     _size = size;
     if (missing.isEmpty && oldest.isEmpty) return;
@@ -211,35 +239,40 @@ class AudioCacheStore {
   /// Xoá tệp thừa rồi đo phần còn lại. [rows] là tên tệp → khoá. Trả về các
   /// khoá đã mất tệp, và khoá → số byte của các câu cần xoá.
   static Future<({int size, List<String> missing, Map<String, int> oldest})>
-  _scan(String path, Map<String, String> rows, Set<String> held, int limit) =>
-      Isolate.run(() {
-        final missing = {...rows};
-        final found = <({String hash, FileStat stat})>[];
-        var size = 0;
-        final directory = Directory(path);
-        if (directory.existsSync()) {
-          for (final file in directory.listSync().whereType<File>()) {
-            final hash = missing.remove(p.basename(file.path));
-            if (hash == null) {
-              _delete(file);
-              continue;
-            }
-            final stat = file.statSync();
-            size += stat.size;
-            found.add((hash: hash, stat: stat));
-          }
+  _scan(
+    String path,
+    Map<String, String> rows,
+    Set<String> held, {
+    required int limit,
+    required int target,
+  }) => Isolate.run(() {
+    final missing = {...rows};
+    final found = <({String hash, FileStat stat})>[];
+    var size = 0;
+    final directory = Directory(path);
+    if (directory.existsSync()) {
+      for (final file in directory.listSync().whereType<File>()) {
+        final hash = missing.remove(p.basename(file.path));
+        if (hash == null) {
+          _delete(file);
+          continue;
         }
-        found.sort((a, b) => a.stat.modified.compareTo(b.stat.modified));
-        final oldest = <String, int>{};
-        var left = size;
-        for (final (:hash, :stat) in found) {
-          if (left <= limit) break;
-          if (held.contains(hash)) continue;
-          oldest[hash] = stat.size;
-          left -= stat.size;
-        }
-        return (size: size, missing: [...missing.values], oldest: oldest);
-      });
+        final stat = file.statSync();
+        size += stat.size;
+        found.add((hash: hash, stat: stat));
+      }
+    }
+    found.sort((a, b) => a.stat.modified.compareTo(b.stat.modified));
+    final oldest = <String, int>{};
+    var left = size;
+    for (final (:hash, :stat) in found) {
+      if (size <= limit || left <= target) break;
+      if (held.contains(hash)) continue;
+      oldest[hash] = stat.size;
+      left -= stat.size;
+    }
+    return (size: size, missing: [...missing.values], oldest: oldest);
+  });
 
   static Future<void> _deleteFiles(String path, List<String> hashes) =>
       Isolate.run(() {

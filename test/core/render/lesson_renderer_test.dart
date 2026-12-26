@@ -473,6 +473,16 @@ void main() {
       expect(regenerated(), 3);
     });
 
+    test('tệp cache bị hỏng cũng được tính vào số câu tạo lại', () async {
+      final id = await dialogue(['One.', 'Two.', 'Three.']);
+      await renderOn(disk, id);
+      final file = disk.directory.listSync().whereType<File>().first;
+      file.writeAsBytesSync(file.readAsBytesSync().sublist(0, 50));
+      await renderOn(disk, id);
+      expect(engine.read, hasLength(1));
+      expect(regenerated(), 1);
+    });
+
     test('bài lớn hơn giới hạn vẫn tạo xong; câu đã có mà bài sẽ ghép ở cuối '
         'không bị xoá; xong thì dọn về giới hạn', () async {
       final id = await dialogue(['Last one.']);
