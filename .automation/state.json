@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "repository": "votuandi/listening-studio",
-  "generation": 254,
+  "generation": 255,
   "active": {
     "run_id": "ebdf7896-d739-4500-b658-29a3108a1e90",
     "task": {
@@ -14,22 +14,20 @@
     },
     "base_sha": "2e0af857ae0f09cf4909c1f72bee84a1f3250399",
     "branch": "agent/us-16-eb242dec8c",
-    "phase": "blocked",
+    "phase": "review",
     "pr_number": 21,
     "head_sha": "a6325da2140a1e38d5d2cc4a3521e3f53ebb15f2",
     "evidence_version": 2,
-    "pending": [
-      "android-build: emulator-5554 chưa kết nối; luna-adb-relay giữ cổng 5037 nên adb.exe không chạy. Cần chủ dự án cho phép tạm dừng luna-adb-relay để khởi động lại adb, rồi chạy android-build"
-    ],
+    "pending": [],
     "definition_of_done": false,
     "flatform": "android",
     "mode": "auto",
     "session_ref": "",
     "lease": {
       "owner": "5ae00dff-289f-4509-8159-7b874b96bb8b",
-      "expires_at": 1798258843.7685714
+      "expires_at": 1798258953.3281193
     },
-    "updated_at": 1798257043.7685697,
+    "updated_at": 1798257153.3281176,
     "unresolved_failures": [],
     "plan": {
       "policy_version": 2,
@@ -312,23 +310,6 @@
           "deadline": "before_release"
         },
         {
-          "id": "android-integration",
-          "status": "deferred",
-          "tested_head_sha": "a6325da2140a1e38d5d2cc4a3521e3f53ebb15f2",
-          "platform": "android",
-          "command": "not run (deferred)",
-          "summary": "Deferred to release: android-integration on android native runtime.",
-          "timestamp": 1798256027.5999951,
-          "os": "not run (deferred)",
-          "device": "not run (deferred)",
-          "build": "not run (deferred)",
-          "artifacts": [],
-          "reason": "Release-gate check; development runs on the emulator.",
-          "method": "Run the mapped AC on android native runtime with a development build of the recorded head.",
-          "completion_condition": "android-integration passed with artifacts for every mapped AC.",
-          "deadline": "before_release"
-        },
-        {
           "id": "ios-build",
           "status": "deferred",
           "tested_head_sha": "a6325da2140a1e38d5d2cc4a3521e3f53ebb15f2",
@@ -504,6 +485,41 @@
           "artifacts": [
             ".agents/evidence/logs/unit-a6325da2-1798256116.log"
           ]
+        },
+        {
+          "id": "android-build",
+          "status": "passed",
+          "tested_head_sha": "a6325da2140a1e38d5d2cc4a3521e3f53ebb15f2",
+          "platform": "android",
+          "command": "python3 .agents/workflow-cache/us-16-eb242dec8c/android_linux_avd.py build",
+          "summary": "exit 0 in 36s; 1 log lines",
+          "timestamp": 1798256477.9261103,
+          "os": "Linux 6.18.58.1-microsoft-standard-WSL2",
+          "device": "emulator-5556",
+          "build": "a6325da2140a1e38d5d2cc4a3521e3f53ebb15f2, AVD Linux listening_studio (emulator-5556, adb 15137)",
+          "artifacts": [
+            ".agents/evidence/logs/android-build-a6325da2-1798256441.log",
+            ".agents/evidence/android-build.json"
+          ],
+          "build_kind": "development"
+        },
+        {
+          "id": "android-integration",
+          "status": "passed",
+          "tested_head_sha": "a6325da2140a1e38d5d2cc4a3521e3f53ebb15f2",
+          "platform": "android",
+          "command": "python3 .agents/workflow-cache/us-16-eb242dec8c/android_linux_avd.py integration",
+          "summary": "exit 0 in 650s; 1 log lines",
+          "timestamp": 1798257128.555421,
+          "os": "Linux 6.18.58.1-microsoft-standard-WSL2",
+          "device": "emulator-5556",
+          "build": "a6325da2140a1e38d5d2cc4a3521e3f53ebb15f2, AVD Linux listening_studio (emulator-5556, adb 15137)",
+          "artifacts": [
+            ".agents/evidence/logs/android-integration-a6325da2-1798256478.log",
+            ".agents/evidence/integration/report.json"
+          ],
+          "build_kind": "development",
+          "runtime": true
         }
       ]
     }
