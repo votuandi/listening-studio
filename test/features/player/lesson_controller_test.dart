@@ -197,6 +197,7 @@ void main() {
     expect(state(id), (
       isPlaying: false,
       sentence: 2,
+      play: 1,
       speed: 1.0,
       hasFailed: false,
     ));

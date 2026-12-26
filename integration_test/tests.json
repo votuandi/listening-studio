@@ -20,5 +20,6 @@
   "text_preview_test.dart": ["lib/features/editor/", "lib/features/voices/", "lib/core/audio/", "lib/core/tts/", "lib/data/repositories/audio_cache_repository.dart", "lib/data/repositories/segment_repository.dart", "lib/ui/dialogue_bubble.dart", "packages/text_prep/"],
   "lesson_settings_test.dart": ["lib/features/editor/", "lib/features/settings/lesson_defaults.dart", "lib/core/render/", "lib/core/audio/sentence_audio.dart", "lib/core/tts/", "lib/domain/", "lib/data/", "packages/audio_mix/"],
   "tag_test.dart": ["lib/features/editor/", "lib/features/voices/voice_preview.dart", "lib/features/render/", "lib/core/audio/sentence_audio.dart", "lib/core/render/", "lib/core/tts/", "lib/data/", "lib/domain/", "lib/ui/tag_text.dart", "packages/text_prep/", "packages/audio_mix/"],
+  "exam_structure_test.dart": ["lib/features/editor/", "lib/features/render/", "lib/features/player/", "lib/core/render/", "lib/core/audio/sentence_audio.dart", "lib/core/tts/", "lib/data/", "lib/domain/", "packages/audio_mix/", "packages/text_prep/"],
   "voices_test.dart": ["lib/features/voices/", "lib/core/tts/", "lib/core/audio/pcm_player.dart", "lib/core/models/voice_pack_status.dart", "lib/app/ui_preferences.dart", "lib/data/repositories/favorite_voice_repository.dart"]
 }

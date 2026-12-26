@@ -7,6 +7,8 @@ import 'package:flutter/foundation.dart';
 import 'package:text_prep/text_prep.dart';
 
 import '../../data/repositories/project_audio_repository.dart';
+import '../../data/repositories/project_repository.dart';
+import '../../domain/exam_settings.dart';
 import '../../domain/render_script.dart';
 import '../audio/sentence_audio.dart';
 import '../tts/tts_backend.dart';
@@ -25,16 +27,20 @@ sealed class RenderException implements Exception {
 /// Một câu đã thử lại mà vẫn không đọc được.
 class RenderSentenceException extends RenderException {
   const RenderSentenceException({
+    this.part = LessonPart.body,
     required this.number,
     required this.turn,
     required this.text,
     required this.cause,
   });
 
-  /// Thứ tự trong cả bài, từ 1.
+  /// [LessonPart.body] hoặc câu dẫn nào.
+  final LessonPart part;
+
+  /// Thứ tự trong nội dung bài, hoặc trong câu dẫn, từ 1.
   final int number;
 
-  /// Thứ tự của lượt thoại hoặc đoạn chứa câu, từ 1.
+  /// Thứ tự của lượt thoại hoặc đoạn chứa câu, từ 1. Câu dẫn thì luôn là 1.
   final int turn;
 
   /// Chữ của câu như trong transcript, chỉ để hiện cho giáo viên.
@@ -82,6 +88,7 @@ class RenderProgress {
     this.done = 0,
     this.total = 0,
     this.text,
+    this.part = LessonPart.body,
     this.characterId,
     this.remaining,
     this.regenerated,
@@ -89,12 +96,13 @@ class RenderProgress {
 
   final RenderStage stage;
 
-  /// Số câu đã xong.
+  /// Số câu đã xong. Bài phát nhiều lần thì mỗi câu vẫn chỉ tính một lần.
   final int done;
   final int total;
 
   /// Chữ như trong transcript và người nói của câu đang xử lý.
   final String? text;
+  final LessonPart part;
   final int? characterId;
 
   /// Null khi chưa đủ số liệu để ước tính.
@@ -148,8 +156,9 @@ class RenderControl {
 
 /// Tạo bài nghe: chuẩn hoá, đọc từng câu (hoặc lấy từ cache), ghi nối tiếp ra
 /// WAV kèm timeline, rồi thay bản cũ. Hỏng hay bị huỷ ở đâu thì bản cũ vẫn còn
-/// nguyên. Bài chỉ đổi khoảng nghỉ thì ghép lại từ bản đang có, không gọi model
-/// và không cần cache. Mỗi lúc chỉ tạo một bài, xem `RenderQueue`.
+/// nguyên. Mỗi câu chỉ lấy một lần dù bài phát mấy lần: các lần sau chép lại mẫu
+/// đã ghi. Bài chỉ đổi khoảng nghỉ hoặc cấu trúc bài thi thì nội dung được chép
+/// từ bản đang có, không gọi model và không cần cache. Mỗi lúc chỉ tạo một bài, xem `RenderQueue`.
 class LessonRenderer {
   LessonRenderer({
     required this._sentences,
@@ -189,57 +198,167 @@ class LessonRenderer {
     void Function(RenderProgress progress) onProgress,
   ) async {
     onProgress(const RenderProgress());
-    final voices = [
-      for (final line in script.lines) findTtsVoice(line.voiceId ?? ''),
-    ];
+    final lines = _linesOf(script);
     final (sentences, tagProblems) = await control._run(
-      _prepare(script.lines, [
-        for (final voice in voices) voice?.accent ?? Accent.us,
-      ], script.settings.tags),
+      _prepare(
+        [for (final line in lines) line.text],
+        [for (final line in lines) line.voice?.accent ?? Accent.us],
+        script.settings.tags,
+      ),
     );
     if (tagProblems > 0) throw RenderTagException(tagProblems);
-    if (!sentences.any((sentence) => sentence.read.parts.isNotEmpty)) {
+    if (!sentences.any(
+      (s) => lines[s.line].part == LessonPart.body && s.read.parts.isNotEmpty,
+    )) {
       throw const RenderNothingToReadException();
     }
-    final shown = [
-      for (final sentence in sentences)
-        if (!sentence.read.isPause) sentence,
+    final job = _Job(script, control, onProgress, lines, sentences);
+    final source = await _findSource(job);
+    if (source != null) {
+      try {
+        return await _create(job, source);
+      } on ProjectAudioLostException {
+        // Bản cũ hỏng: tạo như chưa từng có.
+      }
+    }
+    await _create(job, null);
+  }
+
+  /// Mỗi dòng phải đọc đúng một lần, theo thứ tự nghe lần đầu.
+  static List<_Line> _linesOf(RenderScript script) {
+    final settings = script.settings;
+    _Line? announcement(LessonPart part) => switch (settings.exam.texts[part]) {
+      null || '' => null,
+      final text => (
+        part: part,
+        turn: 1,
+        segmentId: null,
+        characterId: null,
+        text: text,
+        voice: findTtsVoice(settings.exam.voiceId ?? ''),
+        speed: settings.speed,
+      ),
+    };
+    return [
+      ?announcement(LessonPart.intro),
+      ?announcement(LessonPart.question),
+      for (final (i, line) in script.lines.indexed)
+        (
+          part: LessonPart.body,
+          turn: i + 1,
+          segmentId: line.segmentId,
+          characterId: line.characterId,
+          text: line.text,
+          voice: findTtsVoice(line.voiceId ?? ''),
+          speed: line.speed,
+        ),
+      ?announcement(LessonPart.again),
     ];
-    if (await _mix(script, control, onProgress, shown)) return;
-    final lengths = _lengths(script.lines, sentences, voices);
+  }
+
+  /// Những câu lấy được từ bản đang có. Null khi nội dung bài phải đọc lại.
+  Future<_Source?> _findSource(_Job job) async {
+    final script = job.script;
+    final audio = await _audios.findForMix(script);
+    if (audio == null) return null;
+    final timeline = await _store.readTimeline(audio.directory);
+    if (timeline == null) return null;
+    final found = <int, TimelineSentence>{};
+
+    /// Bản cũ có thể đã phát nhiều lần: chỉ lấy lần đầu của mỗi phần. False khi
+    /// chữ không khớp, vì bản app mới tách câu khác đi.
+    bool take(LessonPart part) {
+      final wanted = [
+        for (final (i, s) in job.sentences.indexed)
+          if (job.lines[s.line].part == part && !s.read.isPause) i,
+      ];
+      final old = [...timeline.sentences.where((s) => s.part == part)];
+      final first = [
+        for (final sentence in old)
+          if (sentence.play == old.first.play) sentence,
+      ];
+      if (!listEquals(
+        [for (final s in first) (s.segmentId, s.text)],
+        [
+          for (final i in wanted)
+            (job.lineOf(i).segmentId, job.sentences[i].read.display),
+        ],
+      )) {
+        return false;
+      }
+      for (final (i, sentence) in first.indexed) {
+        found[wanted[i]] = sentence;
+      }
+      return true;
+    }
+
+    if (!take(LessonPart.body)) return null;
+    for (final part in announcedParts) {
+      if (script.settings.announcesLike(audio.settings, part)) take(part);
+    }
+    return (
+      path: _store.wavPath(audio.directory),
+      timeline: timeline,
+      sentences: found,
+    );
+  }
+
+  Future<void> _create(_Job job, _Source? source) async {
+    final lengths = _lengths(job, [
+      for (final i in job.sentences.indexed.map((s) => s.$1))
+        if (source?.sentences[i] == null) i,
+    ]);
     // Cache có thể phải dọn trong lúc tạo: giữ mọi câu của bài, kể cả câu có sẵn
     // mà tới cuối bài mới ghép.
-    final release = await _sentences.hold(lengths.keys);
+    final release = lengths.isEmpty
+        ? () {}
+        : await _sentences.hold(lengths.keys);
     try {
-      await _create(script, control, onProgress, sentences, voices, lengths);
+      await _write(job, source, lengths);
     } finally {
       release();
     }
   }
 
-  Future<void> _create(
-    RenderScript script,
-    RenderControl control,
-    void Function(RenderProgress progress) onProgress,
-    List<_Sentence> sentences,
-    List<TtsVoice?> voices,
+  Future<void> _write(
+    _Job job,
+    _Source? source,
     Map<String, int> lengths,
   ) async {
-    final known = await control._run(_sentences.known(lengths.keys));
-    lengths.removeWhere((key, _) => known.contains(key));
+    final _Job(:script, :control, :onProgress, :sentences) = job;
+    final isCopy =
+        source != null &&
+        sentences.indexed.every(
+          (s) => s.$2.read.parts.isEmpty || source.sentences.containsKey(s.$1),
+        );
+    if (!isCopy) {
+      final known = await control._run(_sentences.known(lengths.keys));
+      lengths.removeWhere((key, _) => known.contains(key));
+    }
     // Đếm câu, không đếm từng chữ cái của câu đánh vần.
     final unread = {
-      for (final sentence in sentences)
-        if (_keys(sentence, script.lines, voices) case final keys
-            when keys.any(lengths.containsKey))
+      for (var i = 0; i < sentences.length; i++)
+        if (_keys(job, i) case final keys when keys.any(lengths.containsKey))
           keys.join(),
     }.length;
     final estimate = _Estimate(lengths);
     final hasAudio = await _audios.find(script.projectId) != null;
     final regenerated = hasAudio && unread > 0 ? unread : null;
     var synthesized = 0;
+    final total = sentences.where((s) => !s.read.isPause).length;
+    void saving() => onProgress(
+      RenderProgress(
+        stage: RenderStage.saving,
+        done: total,
+        total: total,
+        remaining: Duration.zero,
+        regenerated: regenerated,
+      ),
+    );
+    if (isCopy) saving();
     await _store.deleteUnused(await _audios.directories());
 
+    final exam = script.settings.exam;
     final draft = await _store.create(script.projectId);
     var isFinished = false;
     try {
@@ -247,148 +366,139 @@ class LessonRenderer {
         sampleRate: PcmAudio.sampleRate,
         pauses: script.settings.pauses,
       );
-      final total = sentences.where((s) => !s.read.isPause).length;
-      var done = 0;
-      // Tổng `[pause N]` chưa ghi vào timeline.
-      var pause = Duration.zero;
-      for (final sentence in sentences) {
-        final read = sentence.read;
-        if (read.isPause) {
-          pause += read.pauseAfter;
-          continue;
-        }
-        final line = script.lines[sentence.line];
-        if (read.parts.isNotEmpty) pause += read.parts.first.before;
-        onProgress(
-          RenderProgress(
-            stage: RenderStage.reading,
-            done: done,
-            total: total,
-            text: read.display,
-            characterId: line.characterId,
-            remaining: estimate.remaining,
-            regenerated: regenerated,
-          ),
-        );
-        if (control._paused case final paused?) {
-          await control._run(paused.future);
-        }
-        if (control.isCancelled || !await _audios.exists(script.projectId)) {
-          throw const RenderCancelledException();
-        }
-        done++;
-        // Câu chỉ có dấu câu vẫn nằm trong timeline để transcript đủ chữ.
-        if (read.parts.isEmpty) {
-          timeline.add(
-            segmentId: line.segmentId,
-            characterId: line.characterId,
-            text: read.display,
-            sampleCount: 0,
-            tagPause: samplesOf(pause),
-          );
-          pause = read.pauseAfter;
-          continue;
-        }
-        final voice = voices[sentence.line];
-        if (voice == null) throw const RenderNoVoiceException();
-        final watch = Stopwatch()..start();
-        final audio = await control._run(
-          _read(
-            sentence,
-            done,
-            voice,
-            line.speed,
-            control,
-            onSynthesized: () => synthesized++,
-          ),
-        );
-        estimate.finish(_keys(sentence, script.lines, voices), watch.elapsed);
-        final silence = timeline.add(
-          segmentId: line.segmentId,
-          characterId: line.characterId,
-          text: read.display,
-          sampleCount: audio.samples.length,
-          unknownWords: audio.unknownWords,
-          tagPause: samplesOf(pause),
-        );
-        pause = read.pauseAfter;
-        await draft.append(silence, audio.samples);
+      // Chỗ đã ghi của từng câu trong tệp mới, để các lần phát sau chép lại.
+      final written = <int, (int start, int end, List<String> unknownWords)>{};
+      final copies = <AudioPiece>[];
+      Future<void> flush() async {
+        if (control.isCancelled) throw const RenderCancelledException();
+        if (copies.isEmpty) return;
+        await draft.copy([...copies]);
+        copies.clear();
       }
-      onProgress(
-        RenderProgress(
-          stage: RenderStage.saving,
-          done: total,
-          total: total,
-          remaining: Duration.zero,
-          regenerated: regenerated,
-        ),
-      );
-      final built = timeline.build(tagPause: samplesOf(pause));
-      await draft.append(built.trailingSilence, Float32List(0));
-      final directory = await draft.finish(built);
-      isFinished = true;
-      await _save(script, control, directory, built);
-      // Chỉ có số lượng: nội dung bài không được vào log.
-      debugPrint('render: $total sentences, $synthesized synthesized');
-    } finally {
-      if (!isFinished) await draft.discard();
-    }
-  }
 
-  /// Ghép lại từ bản đang có khi chỉ khoảng nghỉ đã đổi. Trả về false khi phải
-  /// tạo như thường.
-  Future<bool> _mix(
-    RenderScript script,
-    RenderControl control,
-    void Function(RenderProgress progress) onProgress,
-    List<_Sentence> sentences,
-  ) async {
-    final audio = await _audios.findForMix(script);
-    if (audio == null) return false;
-    final old = await _store.readTimeline(audio.directory);
-    // Tệp mất, hoặc bản app mới tách câu khác đi.
-    if (old == null ||
-        !listEquals(
-          [for (final s in old.sentences) (s.segmentId, s.text)],
-          [
-            for (final s in sentences)
-              (script.lines[s.line].segmentId, s.read.display),
-          ],
-        )) {
-      return false;
-    }
-    onProgress(
-      RenderProgress(
-        stage: RenderStage.saving,
-        done: sentences.length,
-        total: sentences.length,
-        remaining: Duration.zero,
-      ),
-    );
-    final mixed = old.withPauses(script.settings.pauses);
-    await _store.deleteUnused(await _audios.directories());
-    final draft = await _store.create(script.projectId);
-    var isFinished = false;
-    try {
-      try {
-        await draft.copyFrom(_store.wavPath(audio.directory), old, mixed);
-      } on ProjectAudioLostException {
-        return false;
+      Future<void> append(int silence, Float32List samples) async {
+        await flush();
+        await draft.append(silence, samples);
       }
-      final directory = await draft.finish(mixed);
+
+      Future<void> beepOnce() async {
+        final samples = beep(PcmAudio.sampleRate);
+        await append(timeline.addBeep(samples.length), samples);
+      }
+
+      var done = 0;
+      Future<void> say(LessonPart part, int play) async {
+        for (var i = 0; i < sentences.length; i++) {
+          final line = job.lineOf(i);
+          if (line.part != part) continue;
+          final read = sentences[i].read;
+          if (read.isPause) {
+            timeline.rest(samplesOf(read.pauseAfter));
+            continue;
+          }
+          int add(int sampleCount, [List<String> unknownWords = const []]) =>
+              timeline.add(
+                part: part,
+                play: play,
+                segmentId: line.segmentId,
+                characterId: line.characterId,
+                text: read.display,
+                sampleCount: sampleCount,
+                unknownWords: unknownWords,
+              );
+          // Câu chỉ có dấu câu vẫn nằm trong timeline để transcript đủ chữ.
+          if (read.parts.isEmpty) {
+            add(0);
+            if (written[i] == null) done++;
+            written[i] = (0, 0, const []);
+            timeline.rest(samplesOf(read.pauseAfter));
+            continue;
+          }
+          timeline.rest(samplesOf(read.parts.first.before));
+          if (written[i] case (final start, final end, final words)) {
+            final silence = add(end - start, words);
+            copies.add((path: null, silence: silence, start: start, end: end));
+          } else if (source?.sentences[i] case final old?) {
+            final length = old.endSample - old.startSample;
+            final silence = add(length, old.unknownWords);
+            copies.add((
+              path: source!.path,
+              silence: silence,
+              start: old.startSample,
+              end: old.endSample,
+            ));
+            written[i] = (
+              timeline.length - length,
+              timeline.length,
+              old.unknownWords,
+            );
+            done++;
+          } else {
+            onProgress(
+              RenderProgress(
+                stage: RenderStage.reading,
+                done: done,
+                total: total,
+                text: read.display,
+                part: part,
+                characterId: line.characterId,
+                remaining: estimate.remaining,
+                regenerated: regenerated,
+              ),
+            );
+            if (control._paused case final paused?) {
+              await control._run(paused.future);
+            }
+            if (control.isCancelled ||
+                !await _audios.exists(script.projectId)) {
+              throw const RenderCancelledException();
+            }
+            final watch = Stopwatch()..start();
+            final audio = await control._run(
+              _read(job, i, onSynthesized: () => synthesized++),
+            );
+            estimate.finish(_keys(job, i), watch.elapsed);
+            final length = audio.samples.length;
+            await append(add(length, audio.unknownWords), audio.samples);
+            written[i] = (
+              timeline.length - length,
+              timeline.length,
+              audio.unknownWords,
+            );
+            done++;
+          }
+          timeline.rest(samplesOf(read.pauseAfter));
+        }
+      }
+
+      if (exam.hasBeep) await beepOnce();
+      await say(LessonPart.intro, 1);
+      await say(LessonPart.question, 1);
+      timeline.addQuestionTime(samplesOf(Duration(seconds: exam.questionTime)));
+      for (var play = 1; play <= exam.playCount; play++) {
+        if (play > 1) await say(LessonPart.again, play);
+        await say(LessonPart.body, play);
+      }
+      if (exam.hasBeep) await beepOnce();
+      if (!isCopy) saving();
+      final built = timeline.build();
+      await append(built.trailingSilence, Float32List(0));
+      final directory = await draft.finish(built);
       isFinished = true;
       await _save(
         script,
         control,
         directory,
-        mixed,
-        movePosition: (position) => old.movePosition(position, mixed),
+        built,
+        movePosition: source == null
+            ? null
+            : (position) => source.timeline.movePosition(position, built),
       );
+      // Chỉ có số lượng: nội dung bài không được vào log.
+      debugPrint('render: $total sentences, $synthesized synthesized');
     } finally {
       if (!isFinished) await draft.discard();
     }
-    debugPrint('render: ${sentences.length} sentences, 0 synthesized');
-    return true;
   }
 
   /// Cho bài dùng bản vừa ghi xong ở [directory] rồi xoá bản cũ.
@@ -417,69 +527,102 @@ class LessonRenderer {
     if (old != null) await _store.delete(old.directory);
   }
 
-  /// Đọc một câu; lỗi thì thử lại đúng một lần. Xoá gói giọng làm engine bỏ câu
-  /// đang chờ, khi đó lần thử lại báo không có giọng.
+  /// Đọc câu thứ [index]; lỗi thì thử lại đúng một lần. Xoá gói giọng làm engine
+  /// bỏ câu đang chờ, khi đó lần thử lại báo không có giọng.
   Future<PcmAudio> _read(
-    _Sentence sentence,
-    int number,
-    TtsVoice voice,
-    int speed,
-    RenderControl control, {
+    _Job job,
+    int index, {
     required void Function() onSynthesized,
   }) async {
+    final line = job.lineOf(index);
+    final read = job.sentences[index].read;
+    final voice = line.voice;
+    if (voice == null) throw const RenderNoVoiceException();
     for (var isRetry = false; ; isRetry = true) {
       try {
         return await _sentences.load(
-          sentence.read,
+          read,
           voice: voice,
-          speed: speed,
-          jobId: control.jobId,
+          speed: line.speed,
+          jobId: job.control.jobId,
           onSynthesized: onSynthesized,
         );
       } on TtsVoiceUnavailableException {
         throw const RenderNoVoiceException();
       } on TtsException catch (error) {
-        if (control.isCancelled) throw const RenderCancelledException();
+        if (job.control.isCancelled) throw const RenderCancelledException();
         if (!isRetry) continue;
         throw RenderSentenceException(
-          number: number,
-          turn: sentence.line + 1,
-          text: sentence.read.display,
+          part: line.part,
+          number: job.numberOf(index),
+          turn: line.turn,
+          text: read.display,
           cause: error,
         );
       }
     }
   }
 
-  /// Khoá cache của mọi câu đọc được → số ký tự của bản đọc.
-  Map<String, int> _lengths(
-    List<RenderLine> lines,
-    List<_Sentence> sentences,
-    List<TtsVoice?> voices,
-  ) {
-    final lengths = <String, int>{};
-    for (final sentence in sentences) {
-      for (final (i, key) in _keys(sentence, lines, voices).indexed) {
-        lengths[key] = sentence.read.parts[i].text.length;
-      }
-    }
-    return lengths;
-  }
+  /// Khoá cache của các câu [indexes] → số ký tự của bản đọc.
+  Map<String, int> _lengths(_Job job, List<int> indexes) => {
+    for (final index in indexes)
+      for (final (i, key) in _keys(job, index).indexed)
+        key: job.sentences[index].read.parts[i].text.length,
+  };
 
   /// Khoá cache của từng phần trong câu, rỗng khi chưa có giọng.
-  List<String> _keys(
-    _Sentence sentence,
-    List<RenderLine> lines,
-    List<TtsVoice?> voices,
-  ) => switch (voices[sentence.line]) {
-    null => const [],
-    final voice => _sentences.keysOf(
-      sentence.read,
-      voice: voice,
-      speed: lines[sentence.line].speed,
-    ),
-  };
+  List<String> _keys(_Job job, int index) {
+    final line = job.lineOf(index);
+    return switch (line.voice) {
+      null => const [],
+      final voice => _sentences.keysOf(
+        job.sentences[index].read,
+        voice: voice,
+        speed: line.speed,
+      ),
+    };
+  }
 }
+
+/// Một lần tạo bài, sau khi đã tách câu.
+class _Job {
+  _Job(this.script, this.control, this.onProgress, this.lines, this.sentences);
+
+  final RenderScript script;
+  final RenderControl control;
+  final void Function(RenderProgress progress) onProgress;
+  final List<_Line> lines;
+
+  /// Mọi câu phải có tiếng, mỗi câu một lần, đúng thứ tự nghe lần đầu.
+  final List<_Sentence> sentences;
+
+  _Line lineOf(int index) => lines[sentences[index].line];
+
+  /// Thứ tự của câu trong phần chứa nó, từ 1.
+  int numberOf(int index) => sentences
+      .take(index + 1)
+      .where((s) => !s.read.isPause && lines[s.line].part == lineOf(index).part)
+      .length;
+}
+
+/// Một lượt thoại, một đoạn hoặc một câu dẫn.
+typedef _Line = ({
+  LessonPart part,
+  int turn,
+  int? segmentId,
+  int? characterId,
+  String text,
+  TtsVoice? voice,
+  int speed,
+});
+
+/// Bản đang có và chỗ của các câu còn dùng được, theo vị trí trong
+/// `_Job.sentences`.
+typedef _Source = ({
+  String path,
+  Timeline timeline,
+  Map<int, TimelineSentence> sentences,
+});
 
 /// Thời gian còn lại, chỉ tính những câu model phải đọc. Nhờ vậy đầu bài lấy từ
 /// cache rất nhanh cũng không làm số này sai.
@@ -508,25 +651,25 @@ class _Estimate {
   }
 }
 
-/// [line] là vị trí trong `RenderScript.lines`.
+/// [line] là vị trí trong `_Job.lines`.
 typedef _Sentence = ({int line, ScriptSentence read});
 
 /// Tách tag, tách câu và chuẩn hoá cả bài ngoài main isolate: bài dài mất vài
 /// trăm mili giây. Kèm số tag sai cú pháp của cả bài.
 Future<(List<_Sentence>, int)> _prepare(
-  List<RenderLine> lines,
+  List<String> lines,
   List<Accent> accents,
   TagOptions options,
 ) => Isolate.run(
   () => (
     [
       for (final (i, line) in lines.indexed)
-        for (final sentence in splitSentences(line.text))
+        for (final sentence in splitSentences(line))
           (
             line: i,
             read: readSentence(sentence, options: options, accent: accents[i]),
           ),
     ],
-    lines.fold(0, (sum, line) => sum + countTagProblems(line.text)),
+    lines.fold(0, (sum, line) => sum + countTagProblems(line)),
   ),
 );

@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../core/tts/tts_voices.dart';
 import '../../core/tts/voice_assignment.dart';
+import '../../domain/lesson_settings.dart';
 import '../../domain/project.dart';
 import '../../domain/voice_pack.dart';
 import '../database.dart';
@@ -26,12 +27,15 @@ class VoiceRepository {
       _db.transaction(() async {
         final (project, cast) = await _read(projectId);
         if (project == null) return;
-        await _write(
-          projectId,
-          cast,
-          assignVoices(cast, project.accent, pack),
+        // Nhân vật mới không lấy mất giọng người dẫn giáo viên đã chọn.
+        const announcer = -1;
+        final exam = project.settings.exam;
+        final voices = assignVoices(
+          {...cast, if (exam.enabled) announcer: ?exam.voiceId},
+          project.accent,
           pack,
-        );
+        )..remove(announcer);
+        await _write(projectId, cast, voices, pack);
       });
 
   /// Đổi giọng của một người; [characterId] là null với đoạn văn. Trả về false
@@ -69,15 +73,22 @@ class VoiceRepository {
         return true;
       });
 
-  /// Bài và giọng thật sự đọc cho từng người với [pack]. Người chưa có giọng
-  /// được gán trước, như lúc mở bài. Null khi bài không còn.
-  Future<(Project, Map<int?, TtsVoice>)?> readSpoken(
+  /// Bài, giọng thật sự đọc cho từng người với [pack] và bản chốt của cài đặt.
+  /// Người chưa có giọng được gán trước, như lúc mở bài. Null khi bài không còn.
+  Future<(Project, Map<int?, TtsVoice>, LessonSettings)?> readSpoken(
     int projectId,
     VoicePack pack,
   ) => _db.transaction(() async {
     await assignMissing(projectId, pack);
     final (project, cast) = await _read(projectId);
-    return project == null ? null : (project, spokenVoices(cast, pack));
+    if (project == null) return null;
+    final settings = resolveSettings(
+      project.settings,
+      cast: cast,
+      accent: project.accent,
+      pack: pack,
+    );
+    return (project, spokenVoices(cast, pack), settings);
   });
 
   Future<(Project?, VoiceCast)> _read(int projectId) async {

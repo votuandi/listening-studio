@@ -32,15 +32,15 @@ void main() {
         );
         added.add(clip);
         written += clip.length;
-        written += builder.add(
+        written += (builder..rest(clip.pause)).add(
           segmentId: clip.turn,
           text: clip.text,
           sampleCount: clip.length,
-          tagPause: clip.pause,
         );
+        expect(builder.length, written);
       }
       final endPause = random.nextInt(3) == 0 ? random.nextInt(9999) : 0;
-      final timeline = builder.build(tagPause: endPause);
+      final timeline = (builder..rest(endPause)).build();
       written += timeline.trailingSilence;
       expect(timeline.sampleCount, written);
       expect(
@@ -75,7 +75,6 @@ void main() {
           ? tagged
           : pauses.edge.inMilliseconds * 24;
       expect(timeline.sampleCount - end, last);
-      expect(timeline.withPauses(pauses).toJson(), timeline.toJson());
     }
   });
 }

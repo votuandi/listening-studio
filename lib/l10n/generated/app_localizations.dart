@@ -2697,7 +2697,7 @@ abstract class AppLocalizations {
   /// **'Dừng'**
   String get devVariantDangerOutline;
 
-  /// Trạng thái: chỉ khoảng nghỉ đã đổi sau khi tạo, không phải đọc lại câu nào
+  /// Trạng thái: chỉ khoảng nghỉ hoặc cấu trúc bài thi đã đổi sau khi tạo, không phải đọc lại câu nào
   ///
   /// In vi, this message translates to:
   /// **'Chỉ cần ghép lại'**
@@ -2829,7 +2829,7 @@ abstract class AppLocalizations {
   /// **'Âm thanh đã tạo vẫn khớp'**
   String get lessonAudioReady;
 
-  /// Bảng tuỳ chỉnh: chỉ khoảng nghỉ khác lần tạo gần nhất
+  /// Bảng tuỳ chỉnh: chỉ khoảng nghỉ hoặc cấu trúc bài thi khác lần tạo gần nhất
   ///
   /// In vi, this message translates to:
   /// **'Chỉ cần ghép lại, không phải đọc lại'**
@@ -3062,6 +3062,162 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Tắt thì đọc là “zero”'**
   String get lessonZeroAsOhHint;
+
+  /// Tên người đọc các câu dẫn, dùng cho giọng, transcript và màn tiến trình
+  ///
+  /// In vi, this message translates to:
+  /// **'Người dẫn'**
+  String get announcer;
+
+  /// Nhóm trong bảng tuỳ chỉnh, có công tắc bật tắt
+  ///
+  /// In vi, this message translates to:
+  /// **'Cấu trúc bài thi'**
+  String get examTitle;
+
+  /// Giải thích dưới công tắc Cấu trúc bài thi
+  ///
+  /// In vi, this message translates to:
+  /// **'Beep, câu dẫn, thời gian đọc câu hỏi và phát lại'**
+  String get examHint;
+
+  /// Bộ đếm số lần phát bài
+  ///
+  /// In vi, this message translates to:
+  /// **'Số lần phát'**
+  String get examPlays;
+
+  /// Số lần phát đang chọn
+  ///
+  /// In vi, this message translates to:
+  /// **'{plays} lần'**
+  String examPlaysValue(int plays);
+
+  /// Tooltip nút trừ
+  ///
+  /// In vi, this message translates to:
+  /// **'Bớt một lần phát'**
+  String get examPlaysLess;
+
+  /// Tooltip nút cộng
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm một lần phát'**
+  String get examPlaysMore;
+
+  /// Thanh trượt số giây im lặng trước bài
+  ///
+  /// In vi, this message translates to:
+  /// **'Thời gian đọc câu hỏi'**
+  String get examQuestionTime;
+
+  /// Số giây đọc câu hỏi, 0 là không có
+  ///
+  /// In vi, this message translates to:
+  /// **'{seconds} giây'**
+  String examQuestionTimeValue(int seconds);
+
+  /// Công tắc tiếng beep
+  ///
+  /// In vi, this message translates to:
+  /// **'Beep đầu và cuối bài'**
+  String get examBeep;
+
+  /// Dòng chọn giọng đọc câu dẫn
+  ///
+  /// In vi, this message translates to:
+  /// **'Giọng người dẫn'**
+  String get examVoice;
+
+  /// Ô sửa câu dẫn đầu bài
+  ///
+  /// In vi, this message translates to:
+  /// **'Câu giới thiệu'**
+  String get examIntro;
+
+  /// Ô sửa câu dẫn trước khoảng lặng đọc câu hỏi
+  ///
+  /// In vi, this message translates to:
+  /// **'Câu báo thời gian đọc câu hỏi'**
+  String get examQuestion;
+
+  /// Ô sửa câu dẫn giữa hai lần phát
+  ///
+  /// In vi, this message translates to:
+  /// **'Câu báo nghe lại'**
+  String get examAgain;
+
+  /// Dưới mỗi ô câu dẫn
+  ///
+  /// In vi, this message translates to:
+  /// **'Để trống thì bỏ câu này'**
+  String get examEmptyHint;
+
+  /// Nút bỏ phần đã sửa của một câu dẫn
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng câu mẫu'**
+  String get examUseTemplate;
+
+  /// Dòng phụ của bảng chọn giọng cho người dẫn
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghe thử bằng câu dẫn của bài'**
+  String get examVoiceLine;
+
+  /// Câu dẫn đầu bài hỏng khi tạo
+  ///
+  /// In vi, this message translates to:
+  /// **'Câu giới thiệu không đọc được, đã thử lại một lần.'**
+  String get renderFailedIntro;
+
+  /// Câu dẫn trước thời gian đọc câu hỏi hỏng khi tạo
+  ///
+  /// In vi, this message translates to:
+  /// **'Câu báo thời gian đọc câu hỏi không đọc được, đã thử lại một lần.'**
+  String get renderFailedQuestion;
+
+  /// Câu dẫn giữa hai lần phát hỏng khi tạo
+  ///
+  /// In vi, this message translates to:
+  /// **'Câu báo nghe lại không đọc được, đã thử lại một lần.'**
+  String get renderFailedAgain;
+
+  /// Dòng dưới tiêu đề ở trình phát khi đoạn văn phát nhiều lần
+  ///
+  /// In vi, this message translates to:
+  /// **'Đoạn văn · phát {plays} lần · {duration}'**
+  String playerPassagePlaysDetail(int plays, String duration);
+
+  /// Dòng dưới tiêu đề ở trình phát khi hội thoại phát nhiều lần
+  ///
+  /// In vi, this message translates to:
+  /// **'{characters} nhân vật · phát {plays} lần · {duration}'**
+  String playerDialoguePlaysDetail(int characters, int plays, String duration);
+
+  /// Nhãn chỗ bắt đầu mỗi lần phát trên thanh tua
+  ///
+  /// In vi, this message translates to:
+  /// **'Lần {number}'**
+  String playerPlayNumber(int number);
+
+  /// Trình đọc màn hình đọc nhãn lần phát
+  ///
+  /// In vi, this message translates to:
+  /// **'Lần {number}, bắt đầu ở {time}'**
+  String playerPlayNumberLabel(int number, String time);
+
+  /// Trình đọc màn hình đọc vị trí trong bài phát nhiều lần
+  ///
+  /// In vi, this message translates to:
+  /// **'{time}, lần {number}'**
+  String playerSeekValue(String time, int number);
+
+  /// Từ lạ của câu dẫn
+  ///
+  /// In vi, this message translates to:
+  /// **'Câu dẫn: {words}'**
+  String playerUnknownAnnouncement(String words);
 }
 
 class _AppLocalizationsDelegate

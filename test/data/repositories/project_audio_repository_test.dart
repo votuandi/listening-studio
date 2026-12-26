@@ -1,5 +1,7 @@
+import 'package:audio_mix/audio_mix.dart' show LessonPart;
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:listening_studio/core/tts/tts_voices.dart';
 import 'package:listening_studio/data/database.dart';
 import 'package:listening_studio/data/repositories/app_settings_repository.dart';
 import 'package:listening_studio/data/repositories/character_repository.dart';
@@ -8,9 +10,11 @@ import 'package:listening_studio/data/repositories/project_repository.dart';
 import 'package:listening_studio/data/repositories/segment_repository.dart';
 import 'package:listening_studio/data/repositories/voice_repository.dart';
 import 'package:listening_studio/domain/character.dart';
+import 'package:listening_studio/domain/exam_settings.dart';
 import 'package:listening_studio/domain/lesson_settings.dart';
 import 'package:listening_studio/domain/project.dart';
 import 'package:listening_studio/domain/project_summary.dart';
+import 'package:listening_studio/domain/render_script.dart';
 import 'package:listening_studio/domain/segment.dart';
 import 'package:listening_studio/domain/voice_pack.dart';
 import 'package:text_prep/text_prep.dart';
@@ -555,6 +559,143 @@ void main() {
         for (final project in [passage, empty, dialogue]) {
           expect(project.settings, mine, reason: project.title);
         }
+      },
+    );
+  });
+
+  group('cấu trúc bài thi', () {
+    const on = ExamSettings(enabled: true);
+    late ProjectRepository projects;
+    late int id;
+
+    setUp(() async {
+      projects = ProjectRepository(db);
+      final project = await projects.createNumbered(
+        titleFor: (n) => 'Bài $n',
+        type: ProjectType.dialogue,
+        accent: ProjectAccent.uk,
+      );
+      id = project.id;
+      final cast = await CharacterRepository(db).getByProject(id);
+      for (final character in cast) {
+        await SegmentRepository(db)
+            .create(projectId: id, characterId: character.id, content: 'Hi.');
+      }
+    });
+
+    Future<RenderScript> read([VoicePack pack = VoicePack.standard]) async =>
+        (await ProjectAudioRepository(db).readScript(id, pack))!;
+    Future<void> save() async =>
+        ProjectAudioRepository(db)
+            .save(await read(), directory: 'a', duration: Duration.zero);
+    Future<void> set(ExamSettings exam) =>
+        projects.saveTuning(id, LessonTuning(LessonSettings(exam: exam)));
+    Future<ProjectSummary> summary() async =>
+        (await projects
+                .watchAll(activeModelId: VoicePack.standard.modelId)
+                .first)
+            .firstWhere((s) => s.project.id == id);
+
+    test(
+      'bản chụp có câu dẫn đã chốt và giọng người dẫn thuộc gói, không trùng '
+      'nhân vật',
+      () async {
+        await set(on);
+        for (final pack in VoicePack.values) {
+          final script = await read(pack);
+          final exam = script.settings.exam;
+          expect(
+            exam.texts[LessonPart.intro],
+            'You will hear a conversation between two people.',
+          );
+          expect(findTtsVoice(exam.voiceId!)!.pack, pack);
+          expect([
+            for (final line in script.lines) line.voiceId,
+          ], isNot(contains(exam.voiceId)));
+        }
+        // Chọn giọng rồi đổi gói: quy đổi, còn lựa chọn gốc thì giữ nguyên.
+        await set(on.copyWith(voiceId: 'af_heart'));
+        expect((await read()).settings.exam.voiceId, 'af_heart');
+        final light = (await read(VoicePack.light)).settings.exam.voiceId!;
+        expect(findTtsVoice(light)!.pack, VoicePack.light);
+        expect(
+          (await projects.findById(id))!.settings.exam.voiceId,
+          'af_heart',
+        );
+      },
+    );
+
+    test('nhân vật thêm sau không lấy giọng người dẫn đã chọn', () async {
+      final voices = VoiceRepository(db);
+      await voices.assignMissing(id, VoicePack.standard);
+      // Giọng app sẽ gán cho người thứ ba nếu không có người dẫn.
+      final probe = await CharacterRepository(db).create(projectId: id);
+      await voices.assignMissing(id, VoicePack.standard);
+      Future<String?> voiceOf(int character) async =>
+          (await CharacterRepository(db).getByProject(id))
+              .firstWhere((c) => c.id == character)
+              .voiceId;
+      final wanted = (await voiceOf(probe.id))!;
+      await CharacterRepository(db).delete(probe.id, deleteTurns: true);
+      await set(on.copyWith(voiceId: wanted));
+      final third = await CharacterRepository(db).create(projectId: id);
+      await voices.assignMissing(id, VoicePack.standard);
+      expect(await voiceOf(third.id), isNotNull);
+      expect(await voiceOf(third.id), isNot(wanted));
+      expect((await read()).settings.exam.voiceId, wanted);
+    });
+
+    test(
+      'thẻ Thư viện: chỉ ghép lại, cần tạo lại, và đổi về thì mới',
+      () async {
+        await save();
+        expect((await summary()).audioStatus, AudioStatus.ready);
+        await set(on);
+        expect((await summary()).audioStatus, AudioStatus.stale);
+        await save();
+        expect((await summary()).audioStatus, AudioStatus.ready);
+        await set(on.copyWith(plays: 3));
+        expect((await summary()).audioStatus, AudioStatus.needsMix);
+        await set(on.copyWith(questionSeconds: 60));
+        expect((await summary()).audioStatus, AudioStatus.stale);
+        await set(on);
+        expect((await summary()).audioStatus, AudioStatus.ready);
+        // Thêm người thì câu giới thiệu đổi theo, trừ khi giáo viên đã tự viết.
+        await CharacterRepository(db).create(projectId: id);
+        await VoiceRepository(db).assignMissing(id, VoicePack.standard);
+        expect((await summary()).audioStatus, AudioStatus.stale);
+      },
+    );
+
+    test('đổi cấu trúc trong lúc tạo thì bản chụp không còn đúng', () async {
+      await set(on);
+      final audios = ProjectAudioRepository(db);
+      final script = await read();
+      expect(await audios.isCurrent(script), isTrue);
+      for (final other in [
+        on.copyWith(plays: 3),
+        on.copyWith(beep: false),
+        on.copyWith(voiceId: 'am_michael'),
+        on.withText(LessonPart.again, 'Again.'),
+        const ExamSettings(),
+      ]) {
+        await set(other);
+        expect(await audios.isCurrent(script), isFalse);
+      }
+      await set(on);
+      expect(await audios.isCurrent(script), isTrue);
+    });
+
+    test(
+      'đã xoá gói giọng: chỉ ghép lại được khi không có câu dẫn mới',
+      () async {
+        final audios = ProjectAudioRepository(db);
+        await set(on);
+        await save();
+        await set(on.copyWith(plays: 3, beep: false));
+        expect(await audios.findPackForMix(id), VoicePack.standard);
+        await set(on.withText(LessonPart.intro, 'Part two.'));
+        expect(await audios.findPackForMix(id), isNull);
       },
     );
   });

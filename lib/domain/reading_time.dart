@@ -1,5 +1,6 @@
 import 'dart:isolate';
 
+import 'package:audio_mix/audio_mix.dart' show LessonPart, beepLength;
 import 'package:text_prep/text_prep.dart';
 
 import 'lesson_settings.dart';
@@ -147,26 +148,64 @@ Duration _reading(TextSize size, int speed, LessonSettings settings) =>
             size.tagPauseMs,
       );
 
-/// Thời lượng ước tính của cả bài, gồm các lượt và tốc độ của người đọc. Khoảng
-/// nghỉ được tính như lúc ghép (`TimelineBuilder`).
+/// Thời lượng ước tính của cả bài, gồm các lượt và tốc độ của người đọc, kèm cấu
+/// trúc bài thi. Khoảng nghỉ được tính như lúc ghép (`TimelineBuilder`). Bài
+/// chưa có gì để đọc thì là 0. [characterCount] là số nhân vật của hội thoại, 0
+/// với đoạn văn.
 Duration estimateDuration(
   Iterable<(TextSize size, int speed)> lines,
-  LessonSettings settings,
-) {
+  LessonSettings settings, {
+  required int characterCount,
+}) {
+  final body = [...lines];
+  if (body.every((line) => line.$1.sentences == 0)) return Duration.zero;
+  final exam = settings.exam;
+  final announced = {
+    for (final MapEntry(:key, :value)
+        in exam.announcements(characterCount).entries)
+      key: (measureText(value, tags: settings.tags), settings.speed),
+  };
   var total = Duration.zero;
   var isFirst = true;
   var tagPause = 0;
-  void rest(int milliseconds) =>
-      total += Duration(milliseconds: tagPause > 0 ? tagPause : milliseconds);
-  for (final (size, speed) in lines) {
-    tagPause += size.pauseBeforeMs;
-    if (size.sentences == 0) continue;
-    rest(isFirst ? settings.edgePauseMs : settings.turnPauseMs);
-    total += _reading(size, speed, settings);
+  var questionTime = 0;
+  void rest(int milliseconds) {
+    total += Duration(
+      milliseconds: questionTime > 0
+          ? questionTime
+          : tagPause > 0
+          ? tagPause
+          : milliseconds,
+    );
+    tagPause = questionTime = 0;
     isFirst = false;
-    tagPause = size.pauseAfterMs;
   }
-  if (isFirst) return Duration.zero;
+
+  int gap() => isFirst ? settings.edgePauseMs : settings.turnPauseMs;
+  void say(Iterable<(TextSize, int)> lines) {
+    for (final (size, speed) in lines) {
+      tagPause += size.pauseBeforeMs;
+      if (size.sentences == 0) continue;
+      rest(gap());
+      total += _reading(size, speed, settings);
+      tagPause = size.pauseAfterMs;
+    }
+  }
+
+  void beep() {
+    if (!exam.hasBeep) return;
+    rest(gap());
+    total += beepLength;
+  }
+
+  beep();
+  say([?announced[LessonPart.intro], ?announced[LessonPart.question]]);
+  questionTime = exam.questionTime * Duration.millisecondsPerSecond;
+  for (var play = 1; play <= exam.playCount; play++) {
+    if (play > 1) say([?announced[LessonPart.again]]);
+    say(body);
+  }
+  beep();
   rest(settings.edgePauseMs);
   return total;
 }

@@ -24,6 +24,8 @@ void main() {
     for (final s in timeline.sentences) (s.startSample, s.endSample),
   ];
 
+  Duration ms(int value) => Duration(milliseconds: value);
+
   test('0,4 giây giữa câu, 0,8 giây giữa lượt, không cộng cả hai, '
       'không thừa ở đầu và cuối', () {
     final (timeline, silences) = mix([(7, 1000), (7, 501), (9, 333)]);
@@ -61,14 +63,13 @@ void main() {
       final builder = TimelineBuilder(sampleRate: 24000, pauses: pauses);
       final silences = [
         for (final (turn, length, pause) in clips)
-          builder.add(
+          (builder..rest(pause)).add(
             segmentId: turn,
             text: 'Câu.',
             sampleCount: length,
-            tagPause: pause,
           ),
       ];
-      return (builder.build(tagPause: end), silences);
+      return ((builder..rest(end)).build(), silences);
     }
 
     test('thay cho nghỉ câu, nghỉ lượt, nghỉ đầu và cuối bài, không cộng thêm, '
@@ -87,26 +88,6 @@ void main() {
       ], end: 600);
       expect(silences, [36000, 0, 7200, 0]);
       expect(timeline.trailingSilence, 1800);
-    });
-
-    test('ghép lại và đọc lại từ JSON vẫn giữ khoảng nghỉ của tag', () {
-      final (timeline, _) = tagged([
-        (1, 100, 0), (1, 100, 48000), (2, 0, 100), (2, 100, 0), //
-      ], end: 24000);
-      final read = Timeline.fromJson(jsonDecode(jsonEncode(timeline)));
-      expect(read.toJson(), timeline.toJson());
-      const none = Pauses(sentence: Duration.zero, turn: Duration.zero);
-      final mixed = read.withPauses(none);
-      expect(spans(mixed), [
-        (0, 100), (48100, 48200), (48200, 48200), (48300, 48400), //
-      ]);
-      expect(mixed.sampleCount, 48400 + 24000);
-      expect(mixed.withPauses(pauses).toJson(), timeline.toJson());
-    });
-
-    test('bài không có tag ghi ra đúng dạng cũ', () {
-      final (timeline, _) = mix([(1, 100), (2, 100)]);
-      expect(jsonEncode(timeline), isNot(contains('agPause')));
     });
   });
 
@@ -135,35 +116,18 @@ void main() {
     expect(timeline.sampleCount, 0);
   });
 
-  test('đổi khoảng nghỉ của bài đã ghép giống hệt ghép từ đầu', () {
-    const clips = [(1, 100), (1, 0), (1, 50), (2, 0), (3, 70), (3, 1)];
-    const before = Pauses(edge: Duration(milliseconds: 300));
-    for (final after in const [
-      Pauses(),
-      Pauses(sentence: Duration.zero, turn: Duration.zero),
-      Pauses(
-        sentence: Duration(seconds: 2),
-        turn: Duration(seconds: 5),
-        edge: Duration(seconds: 5),
-      ),
-    ]) {
-      final (old, _) = mix(clips, pauses: before);
-      final (expected, _) = mix(clips, pauses: after);
-      expect(old.withPauses(after).toJson(), expected.toJson());
-    }
-  });
-
   test('chỗ đang nghe chuyển sang bản có khoảng nghỉ khác: đúng câu, đúng chỗ '
       'trong câu; đang ở khoảng lặng thì đứng ở cuối câu trước', () {
-    final (old, _) = mix([(1, 24000), (1, 24000), (2, 24000)]);
-    final wider = old.withPauses(
-      const Pauses(
+    const clips = [(1, 24000), (1, 24000), (2, 24000)];
+    final (old, _) = mix(clips);
+    final (wider, _) = mix(
+      clips,
+      pauses: const Pauses(
         sentence: Duration(seconds: 2),
         turn: Duration(seconds: 3),
         edge: Duration(seconds: 1),
       ),
     );
-    Duration ms(int value) => Duration(milliseconds: value);
     for (final (from, to) in [
       (0, 0),
       (500, 1500),
@@ -204,11 +168,13 @@ void main() {
       ..add(segmentId: 5, text: 'Bye.', sampleCount: 1);
     final json = jsonEncode(builder.build().toJson());
     expect(jsonDecode(json), {
-      'version': 1,
+      'version': 2,
       'sampleRate': 24000,
       'sampleCount': 24000 + 19200 + 1,
       'sentences': [
         {
+          'part': 'body',
+          'play': 1,
           'segmentId': 4,
           'characterId': 2,
           'text': '“It’s £2.50 – Nguyễn”',
@@ -217,6 +183,8 @@ void main() {
           'unknownWords': ['Nguyễn'],
         },
         {
+          'part': 'body',
+          'play': 1,
           'segmentId': 5,
           'characterId': null,
           'text': 'Bye.',
@@ -225,6 +193,7 @@ void main() {
           'unknownWords': <String>[],
         },
       ],
+      'sounds': <Object?>[],
     });
     final read = Timeline.fromJson(jsonDecode(json));
     expect(read.toJson(), builder.build().toJson());
@@ -236,10 +205,20 @@ void main() {
       null,
       <Object?>[],
       {
+        'version': 3,
+        'sampleRate': 24000,
+        'sampleCount': 0,
+        'sentences': <Object?>[],
+        'sounds': <Object?>[],
+      },
+      {
         'version': 2,
         'sampleRate': 24000,
         'sampleCount': 0,
         'sentences': <Object?>[],
+        'sounds': [
+          {'part': 'ding', 'startSample': 0, 'endSample': 1},
+        ],
       },
       {'version': 1, 'sampleRate': 24000, 'sampleCount': 0},
       {
@@ -309,5 +288,233 @@ void main() {
     // 1 + 0,4 + 1 + 0,8 giây.
     expect(timeline.turnStarts, [const Duration(milliseconds: 3200)]);
     expect(mix([(1, 10)]).$1.turnStarts, isEmpty);
+  });
+
+  test('đọc được timeline của bản app trước: mọi câu là thân bài, lần 1', () {
+    final read = Timeline.fromJson(
+      jsonDecode(
+        '{"version":1,"sampleRate":24000,"sampleCount":100,"endTagPause":24,'
+        '"sentences":[{"segmentId":4,"characterId":null,"text":"Hi.",'
+        '"startSample":0,"endSample":76,"unknownWords":[],"tagPause":12}]}',
+      ),
+    );
+    final sentence = read.sentences.single;
+    expect((sentence.part, sentence.play), (LessonPart.body, 1));
+    expect((sentence.segmentId, sentence.text), (4, 'Hi.'));
+    expect(read.sounds, isEmpty);
+    expect(read.playStarts, [Duration.zero]);
+    expect(read.sampleCount, 100);
+  });
+
+  group('cấu trúc bài thi', () {
+    const pauses = Pauses(edge: Duration(milliseconds: 1500));
+    const second = 24000;
+
+    /// Bài có hai lượt: 1 giây và 2 giây.
+    Timeline exam({
+      bool beep = true,
+      int introEnd = 0,
+      bool intro = true,
+      bool question = true,
+      int seconds = 20,
+      bool again = true,
+      int plays = 2,
+      int bodyStart = 0,
+      int bodyEnd = 0,
+    }) {
+      final builder = TimelineBuilder(sampleRate: second, pauses: pauses);
+      void say(LessonPart part, int play) => builder.add(
+        part: part,
+        play: play,
+        text: part.name,
+        sampleCount: second,
+      );
+      if (beep) builder.addBeep(12000);
+      if (intro) say(LessonPart.intro, 1);
+      builder.rest(introEnd);
+      if (question) say(LessonPart.question, 1);
+      if (seconds > 0) builder.addQuestionTime(seconds * second);
+      for (var play = 1; play <= plays; play++) {
+        if (play > 1 && again) say(LessonPart.again, play);
+        builder
+          ..rest(bodyStart)
+          ..add(play: play, segmentId: 7, text: 'A.', sampleCount: second)
+          ..add(play: play, segmentId: 8, text: 'B.', sampleCount: 2 * second)
+          ..rest(bodyEnd);
+      }
+      if (beep) builder.addBeep(12000);
+      return builder.build();
+    }
+
+    /// Mọi phần có tiếng kèm số mẫu im lặng trước nó, và im lặng cuối tệp.
+    List<(String, int)> layout(Timeline timeline) {
+      final heard = [
+        for (final s in timeline.sentences)
+          (
+            s.part == LessonPart.body ? s.text : s.part.name,
+            s.startSample,
+            s.endSample,
+          ),
+        for (final s in timeline.sounds)
+          if (s.part == LessonPart.beep) ('beep', s.startSample, s.endSample),
+      ]..sort((a, b) => a.$2.compareTo(b.$2));
+      var end = 0;
+      final result = <(String, int)>[];
+      for (final (name, start, stop) in heard) {
+        result.add((name, start - end));
+        end = stop;
+      }
+      return [...result, ('', timeline.sampleCount - end)];
+    }
+
+    test('đủ phần: nghỉ đầu cuối ở hai đầu tệp, nghỉ lượt giữa các phần, im '
+        'lặng đúng 20 giây trước bài', () {
+      const edge = 36000;
+      const turn = 19200;
+      final timeline = exam();
+      expect(layout(timeline), [
+        ('beep', edge), ('intro', turn), ('question', turn), //
+        ('A.', 20 * second), ('B.', turn),
+        ('again', turn), ('A.', turn), ('B.', turn),
+        ('beep', turn), ('', edge),
+      ]);
+      final time = timeline.sounds.singleWhere(
+        (s) => s.part == LessonPart.questionTime,
+      );
+      expect(time.startSample, timeline.sentences[1].endSample);
+      expect(time.endSample, timeline.sentences[2].startSample);
+      expect(
+        [for (final s in timeline.sentences) s.play],
+        [
+          1, 1, 1, 1, 2, 2, 2, //
+        ],
+      );
+    });
+
+    test('tắt phần nào thì các phần còn lại vẫn đúng chỗ, không thừa nghỉ', () {
+      const edge = 36000;
+      const turn = 19200;
+      expect(layout(exam(beep: false)), [
+        ('intro', edge), ('question', turn), ('A.', 20 * second), //
+        ('B.', turn), ('again', turn), ('A.', turn), ('B.', turn), ('', edge),
+      ]);
+      expect(
+        layout(exam(intro: false, question: false, seconds: 0, plays: 1)),
+        [
+          ('beep', edge),
+          ('A.', turn),
+          ('B.', turn),
+          ('beep', turn),
+          ('', edge),
+        ],
+      );
+      // Chỉ có thời gian đọc câu hỏi: đúng 20 giây, không cộng nghỉ đầu bài.
+      expect(
+        layout(exam(beep: false, intro: false, question: false, plays: 1)),
+        [('A.', 20 * second), ('B.', turn), ('', edge)],
+      );
+      expect(
+        layout(
+          exam(
+            beep: false,
+            intro: false,
+            question: false,
+            seconds: 0,
+            again: false,
+            plays: 3,
+          ),
+        ),
+        [
+          ('A.', edge), ('B.', turn), ('A.', turn), ('B.', turn), //
+          ('A.', turn), ('B.', turn), ('', edge),
+        ],
+      );
+    });
+
+    test('[pause N] ở mép mỗi phần thay cho nghỉ lượt ở đó, hai bên cộng lại; '
+        'thời gian đọc câu hỏi thì luôn đúng N giây', () {
+      const turn = 19200;
+      final timeline = exam(
+        introEnd: 100,
+        bodyStart: 200,
+        bodyEnd: 300,
+        again: false,
+      );
+      expect(layout(timeline), [
+        ('beep', 36000), ('intro', turn), ('question', 100), //
+        ('A.', 20 * second), ('B.', turn),
+        ('A.', 500), ('B.', turn),
+        ('beep', 300), ('', 36000),
+      ]);
+    });
+
+    test('transcript có mỗi câu một lần, biết chỗ của câu ở từng lần phát', () {
+      final timeline = exam(plays: 3);
+      expect(
+        [
+          for (final row in timeline.transcript)
+            [for (final i in row) timeline.sentences[i].text],
+        ],
+        [
+          ['intro'],
+          ['question'],
+          ['A.', 'A.', 'A.'],
+          ['B.', 'B.', 'B.'],
+          ['again', 'again'],
+        ],
+      );
+      expect(
+        [for (final i in timeline.transcript[2]) timeline.sentences[i].play],
+        [1, 2, 3],
+      );
+    });
+
+    test('vạch chia: đầu mỗi lần phát, và đầu mỗi lượt của mọi lần', () {
+      final timeline = exam();
+      final s = timeline.sentences;
+      expect(timeline.playStarts, [s[2].start, s[5].start]);
+      expect(timeline.turnStarts, [s[3].start, s[5].start, s[6].start]);
+    });
+
+    test('ghi ra JSON rồi đọc lại giữ đủ lần phát, loại, beep và im lặng', () {
+      final timeline = exam(plays: 3);
+      final read = Timeline.fromJson(jsonDecode(jsonEncode(timeline)));
+      expect(read.toJson(), timeline.toJson());
+      expect(
+        [for (final s in read.sounds) s.part],
+        [LessonPart.beep, LessonPart.questionTime, LessonPart.beep],
+      );
+    });
+
+    test('chỗ đang nghe chuyển sang bản có cấu trúc khác', () {
+      final full = exam(plays: 3);
+      final twice = exam(beep: false, intro: false, seconds: 0);
+      final plain = exam(
+        beep: false,
+        intro: false,
+        question: false,
+        seconds: 0,
+        plays: 1,
+      );
+      Duration inside(Timeline timeline, int sentence) =>
+          timeline.sentences[sentence].start + ms(300);
+      // full: intro, question, A, B, again, A, B, again, A, B.
+      // twice: question, A, B, again, A, B.
+      for (final (from, to) in [(1, 0), (2, 1), (4, 3), (5, 4), (9, 5)]) {
+        expect(
+          full.movePosition(inside(full, from), twice),
+          inside(twice, to),
+          reason: '$from',
+        );
+      }
+      // Phần không còn: câu giới thiệu về đầu bài, câu nghe lại về đầu lần phát.
+      expect(full.movePosition(inside(full, 0), twice), Duration.zero);
+      expect(
+        full.movePosition(inside(full, 4), plain),
+        plain.sentences.first.start,
+      );
+      expect(full.movePosition(inside(full, 6), plain), inside(plain, 1));
+      expect(plain.movePosition(inside(plain, 1), full), inside(full, 3));
+    });
   });
 }

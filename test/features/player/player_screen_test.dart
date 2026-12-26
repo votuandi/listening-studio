@@ -313,4 +313,158 @@ void main() {
       });
     }
   }
+
+  group('bài phát nhiều lần', () {
+    /// Câu giới thiệu, rồi [plays] lần bài gồm [lines] câu, mỗi câu hoặc khoảng
+    /// lặng một giây; giữa hai lần có câu báo nghe lại.
+    Timeline exam({int plays = 2, int lines = 3}) {
+      final builder = TimelineBuilder(
+        sampleRate: _rate,
+        pauses: const Pauses(
+          sentence: Duration(seconds: 1),
+          turn: Duration(seconds: 1),
+        ),
+      )..add(part: LessonPart.intro, text: 'Intro.', sampleCount: _rate);
+      for (var play = 1; play <= plays; play++) {
+        if (play > 1) {
+          builder.add(
+            part: LessonPart.again,
+            play: play,
+            text: 'Again.',
+            sampleCount: _rate,
+          );
+        }
+        for (var i = 0; i < lines; i++) {
+          builder.add(
+            play: play,
+            segmentId: i,
+            characterId: cast[i % 2].id,
+            text: 'This is line number $i.',
+            sampleCount: _rate,
+            unknownWords: i == 1 ? const ['line'] : const [],
+          );
+        }
+      }
+      return builder.build();
+    }
+
+    List<String> selectedPlays(WidgetTester tester) => [
+      for (final s in tester.widgetList<Semantics>(find.byType(Semantics)))
+        if (s.properties.selected ?? false)
+          if (s.properties.label case final label?
+              when label.startsWith('Lần '))
+            label,
+    ];
+
+    testWidgets('vạch Lần 1, Lần 2 đúng chỗ; transcript không lặp chữ; tô và '
+        'nhảy câu đúng trong lần đang nghe', (tester) async {
+      final semantics = tester.ensureSemantics();
+      // Giây: giới thiệu 0, bài 2 4 6, báo 8, bài 10 12 14.
+      await open(tester, timeline: exam);
+      expect(find.text('2 nhân vật · phát 2 lần · 0:15'), findsOneWidget);
+      expect(find.text('Lần 1'), findsOneWidget);
+      expect(find.text('Lần 2'), findsOneWidget);
+      final bar = tester.getRect(find.byType(Slider));
+      expect(
+        tester.getRect(find.text('Lần 2')).left - bar.left,
+        closeTo(bar.width * 10 / 15, 12),
+      );
+      for (var i = 0; i < 3; i++) {
+        expect(line(i), findsOneWidget);
+      }
+      expect(find.textContaining('Again.', findRichText: true), findsOneWidget);
+      expect(
+        find.textContaining('Người dẫn: ', findRichText: true),
+        findsNWidgets(2),
+      );
+      // Từ lạ chỉ báo một lần, đếm câu trong nội dung bài.
+      expect(find.textContaining('Câu 2: line'), findsOneWidget);
+      expect(find.textContaining('Câu 5'), findsNothing);
+
+      await moveTo(tester, 4);
+      expect(isCurrent(tester, 1), isTrue);
+      expect(selectedPlays(tester), ['Lần 1, bắt đầu ở 0:02']);
+      await moveTo(tester, 12);
+      expect(isCurrent(tester, 1), isTrue);
+      expect(isCurrent(tester, 0), isFalse);
+      expect(selectedPlays(tester), ['Lần 2, bắt đầu ở 0:10']);
+      expect(
+        find.semantics.byPredicate((node) => node.value == '0:12, lần 2'),
+        findsOne,
+      );
+
+      // Bấm câu thì nghe trong đúng lần đang nghe.
+      await tester.tap(line(2));
+      await settle(tester);
+      expect(player.calls.last, 'seek 14000');
+      await moveTo(tester, 2);
+      await tester.tap(line(2));
+      await settle(tester);
+      expect(player.calls.last, 'seek 6000');
+      semantics.dispose();
+    });
+
+    testWidgets('sang lần phát sau thì cuộn về đầu bài; mở lại đúng câu đang '
+        'nghe dở ở lần 2', (tester) async {
+      await open(
+        tester,
+        timeline: () => exam(lines: 20),
+        // Câu 15 của lần 2: 2 + 40 + 2 + 30 giây.
+        position: const Duration(seconds: 74),
+      );
+      expect(isCurrent(tester, 15), isTrue);
+      expect(isOnScreen(tester, 15), isTrue);
+      expect(isOnScreen(tester, 0), isFalse);
+      await tester.tap(find.byTooltip('Lùi 5 giây'));
+      await settle(tester);
+      await moveTo(tester, 40);
+      await moveTo(tester, 42);
+      await moveTo(tester, 44);
+      expect(isCurrent(tester, 0), isTrue);
+      expect(isOnScreen(tester, 0), isTrue);
+    });
+
+    testWidgets('phát một lần thì không có vạch lần phát', (tester) async {
+      await open(tester, timeline: () => exam(plays: 1));
+      expect(find.textContaining('Lần 1'), findsNothing);
+      expect(find.text('2 nhân vật · 0:07'), findsOneWidget);
+    });
+
+    for (final (size, scale) in [
+      (const Size(320, 640), 1.0),
+      (const Size(320, 900), 2.0),
+      (const Size(844, 390), 1.3),
+    ]) {
+      testWidgets('bài rất ngắn phát 3 lần, ${size.width.toInt()} dp, chữ '
+          '${scale}x: đủ ba nhãn, không đè nhau, đọc được', (tester) async {
+        final semantics = tester.ensureSemantics();
+        await open(
+          tester,
+          timeline: () => exam(plays: 3, lines: 1),
+          size: size,
+          textScale: scale,
+        );
+        expect(tester.takeException(), isNull);
+        final rects = [
+          for (final i in [1, 2, 3]) tester.getRect(find.text('Lần $i')),
+        ];
+        final screen = Offset.zero & size;
+        for (final (i, rect) in rects.indexed) {
+          expect(screen.contains(rect.topLeft), isTrue);
+          expect(screen.contains(rect.bottomRight), isTrue);
+          for (final other in rects.skip(i + 1)) {
+            expect(rect.overlaps(other), isFalse);
+          }
+        }
+        for (final label in ['0:02', '0:06', '0:10']) {
+          expect(
+            find.bySemanticsLabel(RegExp('^Lần \\d, bắt đầu ở $label\$')),
+            findsOneWidget,
+          );
+        }
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        semantics.dispose();
+      });
+    }
+  });
 }

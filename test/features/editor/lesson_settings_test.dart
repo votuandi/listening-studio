@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui' show SemanticsAction;
 
+import 'package:audio_mix/audio_mix.dart' show LessonPart;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:listening_studio/app/router.dart';
@@ -14,11 +15,13 @@ import 'package:listening_studio/data/repositories/character_repository.dart';
 import 'package:listening_studio/data/repositories/project_audio_repository.dart';
 import 'package:listening_studio/data/repositories/project_repository.dart';
 import 'package:listening_studio/data/repositories/segment_repository.dart';
+import 'package:listening_studio/domain/exam_settings.dart';
 import 'package:listening_studio/domain/lesson_settings.dart';
 import 'package:listening_studio/domain/project.dart';
 import 'package:listening_studio/domain/voice_pack.dart';
 import 'package:listening_studio/ui/app_button.dart';
 import 'package:listening_studio/ui/app_filter_chip.dart';
+import 'package:listening_studio/ui/app_text_field.dart';
 import 'package:listening_studio/ui/dialogue_bubble.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:text_prep/text_prep.dart';
@@ -194,7 +197,8 @@ void main() {
   testWidgets('kéo thanh trượt: số và thời lượng đổi ngay, mỗi lần kéo chỉ ghi '
       'một lần; đóng bảng ngay sau đó vẫn không mất', (tester) async {
     await addDialogue(tester);
-    await open(tester);
+    // Đủ cao để còn chỗ bấm ra ngoài bảng.
+    await open(tester, size: const Size(390, 1700));
     // 3 lượt 6 giây, nghỉ 2 lần 0,8 giây.
     expect(find.text('~0:19'), findsOneWidget);
     await openSheet(tester);
@@ -559,5 +563,232 @@ void main() {
     await tap(tester, option(letters));
     await tap(tester, find.text('Áp dụng'));
     expect(staleTurns(tester), [false, false, false]);
+  });
+
+  group('cấu trúc bài thi', () {
+    final group = find.widgetWithText(SwitchListTile, 'Cấu trúc bài thi');
+    Finder field(String label) => find.descendant(
+      of: find.widgetWithText(AppTextField, label),
+      matching: find.byType(TextField),
+    );
+    String text(WidgetTester tester, String label) =>
+        tester.widget<TextField>(field(label)).controller!.text;
+    const intro = 'Câu giới thiệu';
+    const question = 'Câu báo thời gian đọc câu hỏi';
+    const again = 'Câu báo nghe lại';
+
+    Future<void> enter(WidgetTester tester, String label, String text) async {
+      await tester.ensureVisible(field(label));
+      await tester.enterText(field(label), text);
+      await settle(tester);
+    }
+
+    Future<LessonSettings> close(WidgetTester tester) async {
+      await tap(tester, find.text('Áp dụng'));
+      return (await saved(tester)).settings;
+    }
+
+    testWidgets(
+      'journey: bật, phát 2 lần, đọc câu hỏi 20 giây; thời lượng tăng '
+      'tương ứng và giống nhau ở bảng, màn soạn, Thư viện',
+      (tester) async {
+        await addDialogue(tester);
+        await open(tester);
+        await openSheet(tester);
+        expect(find.text('Số lần phát'), findsNothing);
+        expect(find.text('Thời lượng ước tính: 0:19'), findsOneWidget);
+        await tap(tester, group);
+        expect(find.text('2 lần'), findsOneWidget);
+        expect(
+          text(tester, intro),
+          'You will hear a conversation between two people.',
+        );
+        expect(text(tester, again), 'Now listen again.');
+        await drag(tester, 4, 20);
+        expect(find.text('20 giây'), findsOneWidget);
+        // Chưa sửa câu thì số giây trong câu đi theo thanh trượt.
+        expect(
+          text(tester, question),
+          'You now have 20 seconds to look at the questions.',
+        );
+        // Beep 0,5 + 0,8 + câu 8 từ 3,2 + 0,8 + câu 10 từ 4 + 20 + bài 19,6
+        // + 0,8 + 3 từ 1,2 + 0,8 + bài 19,6 + 0,8 + 0,5.
+        expect(find.text('Thời lượng ước tính: 1:12'), findsOneWidget);
+        final settings = await close(tester);
+        expect(
+          settings,
+          const LessonSettings(
+            exam: ExamSettings(enabled: true, questionSeconds: 20),
+          ),
+        );
+        expect(find.text('~1:12'), findsOneWidget);
+        await tap(tester, find.byType(BackButton));
+        expect(find.textContaining('~1:12'), findsOneWidget);
+      },
+    );
+
+    testWidgets('sửa câu dẫn, về câu mẫu, để trống; số lần phát 1–3', (
+      tester,
+    ) async {
+      await addDialogue(tester);
+      await open(tester);
+      await openSheet(tester);
+      await tap(tester, group);
+      await enter(tester, question, 'Read the questions.');
+      await drag(tester, 4, 45);
+      expect(text(tester, question), 'Read the questions.');
+      expect(find.text('Dùng câu mẫu'), findsOneWidget);
+      await tap(tester, find.text('Dùng câu mẫu'));
+      expect(
+        text(tester, question),
+        'You now have 45 seconds to look at the questions.',
+      );
+      expect(find.text('Dùng câu mẫu'), findsNothing);
+      await enter(tester, intro, '');
+
+      await tap(tester, find.byTooltip('Thêm một lần phát'));
+      expect(find.text('3 lần'), findsOneWidget);
+      IconButton button(String tooltip) => tester.widget<IconButton>(
+        find.ancestor(
+          of: find.byTooltip(tooltip),
+          matching: find.byType(IconButton),
+        ),
+      );
+      expect(button('Thêm một lần phát').onPressed, isNull);
+      await tap(tester, find.byTooltip('Bớt một lần phát'));
+      await tap(tester, find.byTooltip('Bớt một lần phát'));
+      expect(button('Bớt một lần phát').onPressed, isNull);
+      // Phát một lần thì không có câu báo nghe lại.
+      expect(field(again), findsNothing);
+      await tap(
+        tester,
+        find.widgetWithText(SwitchListTile, 'Beep đầu và cuối bài'),
+      );
+      expect(
+        (await close(tester)).exam,
+        const ExamSettings(
+          enabled: true,
+          plays: 1,
+          questionSeconds: 45,
+          beep: false,
+          texts: {LessonPart.intro: ''},
+        ),
+      );
+    });
+
+    testWidgets('bài đã tạo: thêm lần phát chỉ cần ghép lại, sửa câu dẫn thì '
+        'phải tạo lại, không lượt nào bị đánh dấu', (tester) async {
+      await addDialogue(tester);
+      await runDb(tester, () async {
+        await projects.saveTuning(
+          id,
+          LessonTuning(const LessonSettings(exam: ExamSettings(enabled: true))),
+        );
+        await saveFakeAudio(db, id);
+      });
+      await open(tester);
+      await openSheet(tester);
+      expect(find.text('Âm thanh đã tạo vẫn khớp'), findsOneWidget);
+      await tap(tester, find.byTooltip('Thêm một lần phát'));
+      expect(find.text('Chỉ cần ghép lại, không phải đọc lại'), findsOneWidget);
+      await enter(tester, intro, 'Part one.');
+      expect(find.text('Cần tạo lại âm thanh'), findsOneWidget);
+      await close(tester);
+      expect(staleTurns(tester), [false, false, false]);
+    });
+
+    testWidgets(
+      'tag sai trong câu dẫn: báo ngay dưới ô; bấm Tạo âm thanh thì mở '
+      'lại đúng ô đó',
+      (tester) async {
+        await addDialogue(tester);
+        final queue = FakeRenderQueue();
+        await open(tester, queue: queue);
+        await openSheet(tester);
+        await tap(tester, group);
+        await enter(tester, again, 'Now {spell:AB.');
+        expect(
+          tester.widget<TextField>(field(again)).decoration!.errorText,
+          isNotNull,
+        );
+        await close(tester);
+        await tap(tester, find.text('Tạo âm thanh'));
+        expect(queue.calls, isEmpty);
+        expect(title, findsOneWidget);
+        expect(
+          tester.widget<TextField>(field(again)).focusNode!.hasFocus,
+          isTrue,
+        );
+        await enter(tester, again, 'Now {spell:AB}.');
+        expect(
+          tester.widget<TextField>(field(again)).decoration!.errorText,
+          isNull,
+        );
+        await close(tester);
+        await tap(tester, find.text('Tạo âm thanh'));
+        expect(queue.calls, ['start']);
+      },
+    );
+
+    testWidgets('chọn giọng người dẫn: chỉ giọng của gói, giọng nhân vật đang '
+        'dùng thì bị khoá; nhân vật cũng không chọn được giọng đó', (
+      tester,
+    ) async {
+      await addDialogue(tester);
+      await open(tester);
+      await openSheet(tester);
+      await tap(tester, group);
+      await tap(tester, find.text('Giọng người dẫn'));
+      expect(find.text('Chọn giọng cho Người dẫn'), findsOneWidget);
+      expect(find.text('Đang dùng cho Receptionist'), findsOneWidget);
+      expect(find.text('Đang dùng cho Guest'), findsOneWidget);
+      await tap(tester, find.text('Michael'));
+      await tap(tester, find.text('Chọn Michael'));
+      expect(find.textContaining('Michael · '), findsOneWidget);
+      expect((await close(tester)).exam.voiceId, 'am_michael');
+
+      await tap(tester, find.byTooltip('Nhân vật và giọng'));
+      await tap(tester, find.byTooltip('Đổi giọng của Guest'));
+      expect(find.text('Đang dùng cho Người dẫn'), findsOneWidget);
+    });
+
+    testWidgets('đặt làm mặc định: bài mới có cùng cấu trúc, câu mẫu theo loại '
+        'bài', (tester) async {
+      await addDialogue(tester);
+      await open(tester);
+      await openSheet(tester);
+      await tap(tester, group);
+      await tap(tester, find.text('Đặt làm mặc định cho bài mới'));
+      await close(tester);
+      await addPassage(tester, 'One.');
+      await open(tester);
+      await tap(tester, gear);
+      expect(find.text('Đang là mặc định cho bài mới'), findsOneWidget);
+      expect(text(tester, intro), 'You will hear a talk.');
+    });
+
+    testWidgets(
+      'màn 320 dp, chữ gấp đôi: không tràn; nhãn đủ cho trình đọc màn '
+      'hình',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        await addDialogue(tester);
+        await open(tester, size: const Size(320, 640), textScale: 2);
+        await tap(tester, gear);
+        await tap(tester, group);
+        expect(tester.takeException(), isNull);
+        for (final label in [intro, question, again]) {
+          await tester.ensureVisible(field(label));
+          await settle(tester);
+          expect(tester.takeException(), isNull);
+          await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(textContrastGuideline));
+        }
+        final data = tester.getSemantics(slider(4)).getSemanticsData();
+        expect((data.label, data.value), ('Thời gian đọc câu hỏi', '30 giây'));
+        semantics.dispose();
+      },
+    );
   });
 }

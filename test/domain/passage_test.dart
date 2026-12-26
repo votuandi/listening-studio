@@ -58,10 +58,14 @@ void main() {
       ]) {
         expect(
           Passage(text).estimatedDuration(settings),
-          estimateDuration([
-            for (final paragraph in splitParagraphs(text))
-              (measureText(paragraph), settings.speed),
-          ], settings),
+          estimateDuration(
+            [
+              for (final paragraph in splitParagraphs(text))
+                (measureText(paragraph), settings.speed),
+            ],
+            settings,
+            characterCount: 0,
+          ),
           reason: text,
         );
       }

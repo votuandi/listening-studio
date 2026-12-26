@@ -24,14 +24,18 @@ import '../library/library_labels.dart';
 import '../settings/lesson_defaults.dart';
 import 'autosave.dart';
 import 'dialogue_controller.dart';
+import 'exam_settings_card.dart';
 import 'project_voices.dart';
+import 'settings_controls.dart';
 
 /// Mở bảng "Cài đặt bài nghe". Đổi gì cũng tự lưu, nên đóng bảng cách nào cũng
-/// không mất; xong khi đã đóng và lưu.
+/// không mất; xong khi đã đóng và lưu. [showProblem] thì mở ngay ô câu dẫn có tag
+/// sai.
 Future<void> showLessonSettingsSheet(
   BuildContext context,
-  int projectId,
-) async {
+  int projectId, {
+  bool showProblem = false,
+}) async {
   final l10n = AppLocalizations.of(context);
   final container = ProviderScope.containerOf(context, listen: false);
   final voices = await loadProjectVoices(container, projectId);
@@ -56,10 +60,14 @@ Future<void> showLessonSettingsSheet(
   ];
   String duration(LessonTuning tuning) => l10n.lessonSettingsDuration(
     minutesSeconds(
-      estimateDuration([
-        for (final (characterId, size) in sizesFor(tuning.settings.tags))
-          (size, tuning.speedOf(characterId)),
-      ], tuning.settings),
+      estimateDuration(
+        [
+          for (final (characterId, size) in sizesFor(tuning.settings.tags))
+            (size, tuning.speedOf(characterId)),
+        ],
+        tuning.settings,
+        characterCount: voices.characterCount,
+      ),
     ),
   );
   final subtitle = ValueNotifier(duration(voices.tuning));
@@ -74,6 +82,7 @@ Future<void> showLessonSettingsSheet(
     builder: (_) => _LessonSettings(
       voices,
       autosave: autosave,
+      showProblem: showProblem,
       onChanged: (tuning) {
         subtitle.value = duration(tuning);
         autosave.change(tuning);
@@ -95,12 +104,14 @@ class _LessonSettings extends ConsumerStatefulWidget {
   const _LessonSettings(
     this.voices, {
     required this.autosave,
+    required this.showProblem,
     required this.onChanged,
   });
 
   /// Bài lúc mở bảng.
   final ProjectVoices voices;
   final Autosave<LessonTuning> autosave;
+  final bool showProblem;
   final ValueChanged<LessonTuning> onChanged;
 
   @override
@@ -166,6 +177,8 @@ class _LessonSettingsState extends ConsumerState<_LessonSettings> {
     final isDefault = ref.watch(lessonDefaultsProvider).value == settings;
     final status = lessonAudioStatus(
       ref.watch(projectAudioProvider(project.id)).value,
+      project,
+      ref.watch(projectCharactersProvider(project.id)).value ?? const [],
       ref.watch(projectTurnsProvider(project.id)).value ?? const [],
       _tuning,
       ref.watch(activeVoicePackProvider),
@@ -195,7 +208,7 @@ class _LessonSettingsState extends ConsumerState<_LessonSettings> {
           ],
         ),
         if (status != AudioStatus.notCreated) _AudioNote(status),
-        _LabeledSlider(
+        LabeledSlider(
           label: l10n.lessonSpeed,
           value: settings.speed,
           min: minSpeed,
@@ -234,6 +247,13 @@ class _LessonSettingsState extends ConsumerState<_LessonSettings> {
           onChanged: (ms) =>
               _changeSettings(settings.copyWith(edgePauseMs: ms)),
         ),
+        ExamSettingsCard(
+          widget.voices,
+          tuning: _tuning,
+          showProblem: widget.showProblem,
+          onChanged: (exam) =>
+              _changeSettings(_tuning.settings.copyWith(exam: exam)),
+        ),
         if (!isPassage) _characters(l10n, readers),
         _tags(l10n),
         if (_defaultFailed) WarningBox(l10n.lessonDefaultNotSaved),
@@ -260,7 +280,7 @@ class _LessonSettingsState extends ConsumerState<_LessonSettings> {
     required ValueChanged<int> onChanged,
   }) {
     final l10n = AppLocalizations.of(context);
-    return _LabeledSlider(
+    return LabeledSlider(
       label: label,
       value: value,
       min: 0,
@@ -276,7 +296,7 @@ class _LessonSettingsState extends ConsumerState<_LessonSettings> {
 
   Widget _characters(AppLocalizations l10n, List<Reader> readers) {
     final theme = Theme.of(context);
-    return _SettingsCard(
+    return SettingsCard(
       title: l10n.lessonCharacterSpeeds,
       children: [
         Text(
@@ -322,7 +342,7 @@ class _LessonSettingsState extends ConsumerState<_LessonSettings> {
       value: value,
       onChanged: onChanged,
     );
-    return _SettingsCard(
+    return SettingsCard(
       title: l10n.lessonTags,
       children: [
         option(
@@ -346,37 +366,6 @@ class _LessonSettingsState extends ConsumerState<_LessonSettings> {
           onChanged: (value) => change(zero: value),
         ),
       ],
-    );
-  }
-}
-
-/// Một nhóm tuỳ chỉnh có tiêu đề.
-class _SettingsCard extends StatelessWidget {
-  const _SettingsCard({required this.title, required this.children});
-
-  final String title;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Material(
-      color: theme.colorScheme.surfaceContainerLow,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        side: BorderSide(color: AppColors.of(context).cardBorder),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.xs,
-          children: [
-            Text(title, style: theme.textTheme.labelLarge),
-            ...children,
-          ],
-        ),
-      ),
     );
   }
 }
@@ -423,89 +412,6 @@ class _AudioNote extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Thanh trượt có tên, giá trị đang chọn và hai đầu mút.
-class _LabeledSlider extends StatelessWidget {
-  const _LabeledSlider({
-    required this.label,
-    required this.value,
-    required this.min,
-    required this.max,
-    required this.step,
-    required this.color,
-    required this.textColor,
-    required this.format,
-    required this.onChanged,
-    this.semanticFormat,
-  });
-
-  final String label;
-  final int value;
-  final int min;
-  final int max;
-  final int step;
-  final Color color;
-  final Color textColor;
-  final String Function(int value) format;
-
-  /// Cách đọc giá trị cho trình đọc màn hình, mặc định như [format].
-  final String Function(int value)? semanticFormat;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final ends = theme.textTheme.labelSmall!.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
-    // Tính lại theo nấc để không giữ phần lẻ của vị trí ngón tay.
-    // 0.70x thành 0.7x, 2.0 s thành 2 s.
-    String short(int value) =>
-        format(value).replaceFirst(RegExp(r'\.?0+(?=\D*$)'), '');
-    int snap(double value) => (value / step).round() * step;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ExcludeSemantics(
-          child: Row(
-            spacing: AppSpacing.xs,
-            children: [
-              Expanded(child: Text(label, style: theme.textTheme.labelMedium)),
-              Text(
-                format(value),
-                style: theme.textTheme.labelLarge!.copyWith(color: textColor),
-              ),
-            ],
-          ),
-        ),
-        MergeSemantics(
-          child: Semantics(
-            label: label,
-            child: Slider(
-              value: value.toDouble(),
-              min: min.toDouble(),
-              max: max.toDouble(),
-              divisions: (max - min) ~/ step,
-              activeColor: color,
-              semanticFormatterCallback: (value) =>
-                  (semanticFormat ?? format)(snap(value)),
-              onChanged: (value) => onChanged(snap(value)),
-            ),
-          ),
-        ),
-        ExcludeSemantics(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(short(min), style: ends),
-              Text(short(max), style: ends),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }

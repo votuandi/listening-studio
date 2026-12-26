@@ -1899,4 +1899,101 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get lessonZeroAsOhHint => 'Tắt thì đọc là “zero”';
+
+  @override
+  String get announcer => 'Người dẫn';
+
+  @override
+  String get examTitle => 'Cấu trúc bài thi';
+
+  @override
+  String get examHint => 'Beep, câu dẫn, thời gian đọc câu hỏi và phát lại';
+
+  @override
+  String get examPlays => 'Số lần phát';
+
+  @override
+  String examPlaysValue(int plays) {
+    return '$plays lần';
+  }
+
+  @override
+  String get examPlaysLess => 'Bớt một lần phát';
+
+  @override
+  String get examPlaysMore => 'Thêm một lần phát';
+
+  @override
+  String get examQuestionTime => 'Thời gian đọc câu hỏi';
+
+  @override
+  String examQuestionTimeValue(int seconds) {
+    return '$seconds giây';
+  }
+
+  @override
+  String get examBeep => 'Beep đầu và cuối bài';
+
+  @override
+  String get examVoice => 'Giọng người dẫn';
+
+  @override
+  String get examIntro => 'Câu giới thiệu';
+
+  @override
+  String get examQuestion => 'Câu báo thời gian đọc câu hỏi';
+
+  @override
+  String get examAgain => 'Câu báo nghe lại';
+
+  @override
+  String get examEmptyHint => 'Để trống thì bỏ câu này';
+
+  @override
+  String get examUseTemplate => 'Dùng câu mẫu';
+
+  @override
+  String get examVoiceLine => 'Nghe thử bằng câu dẫn của bài';
+
+  @override
+  String get renderFailedIntro =>
+      'Câu giới thiệu không đọc được, đã thử lại một lần.';
+
+  @override
+  String get renderFailedQuestion =>
+      'Câu báo thời gian đọc câu hỏi không đọc được, đã thử lại một lần.';
+
+  @override
+  String get renderFailedAgain =>
+      'Câu báo nghe lại không đọc được, đã thử lại một lần.';
+
+  @override
+  String playerPassagePlaysDetail(int plays, String duration) {
+    return 'Đoạn văn · phát $plays lần · $duration';
+  }
+
+  @override
+  String playerDialoguePlaysDetail(int characters, int plays, String duration) {
+    return '$characters nhân vật · phát $plays lần · $duration';
+  }
+
+  @override
+  String playerPlayNumber(int number) {
+    return 'Lần $number';
+  }
+
+  @override
+  String playerPlayNumberLabel(int number, String time) {
+    return 'Lần $number, bắt đầu ở $time';
+  }
+
+  @override
+  String playerSeekValue(String time, int number) {
+    return '$time, lần $number';
+  }
+
+  @override
+  String playerUnknownAnnouncement(String words) {
+    return 'Câu dẫn: $words';
+  }
 }

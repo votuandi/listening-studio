@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/app_dimensions.dart';
 import '../../core/tts/tts_voices.dart';
+import '../../domain/exam_settings.dart';
 import '../../domain/project.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_button.dart';
@@ -15,13 +16,14 @@ import '../voices/voice_preview.dart';
 import '../voices/voice_tile.dart';
 import 'project_voices.dart';
 
-/// Cho chọn giọng khác cho [reader] của bài [projectId]. Trả về null khi đóng
-/// bảng hoặc giữ nguyên giọng.
+/// Cho chọn giọng khác cho [reader] của bài [projectId], hoặc cho người dẫn khi
+/// [isAnnouncer]. Trả về null khi đóng bảng hoặc giữ nguyên giọng.
 Future<TtsVoice?> showVoicePicker(
   BuildContext context,
   int projectId,
-  Reader reader,
-) async {
+  Reader reader, {
+  bool isAnnouncer = false,
+}) async {
   final l10n = AppLocalizations.of(context);
   final container = ProviderScope.containerOf(context, listen: false);
   final voice = await showAppSheet<TtsVoice>(
@@ -29,21 +31,29 @@ Future<TtsVoice?> showVoicePicker(
     title: l10n.voicePickerTitle(reader.name ?? l10n.castVoicesNarrator),
     subtitle: switch (reader) {
       Reader(firstLine: null) => l10n.voicePickerSample,
+      _ when isAnnouncer => l10n.examVoiceLine,
       Reader(:final name?) => l10n.voicePickerFirstLine(name),
       _ => l10n.voicePickerPassageLine,
     },
     scrolls: false,
-    builder: (_) => _VoicePicker(projectId, reader.characterId),
+    builder: (_) => _VoicePicker(
+      projectId,
+      reader.characterId,
+      announcer: isAnnouncer ? reader : null,
+    ),
   );
   stopVoicePreview(container);
   return voice;
 }
 
 class _VoicePicker extends ConsumerStatefulWidget {
-  const _VoicePicker(this.projectId, this.characterId);
+  const _VoicePicker(this.projectId, this.characterId, {this.announcer});
 
   final int projectId;
   final int? characterId;
+
+  /// Người dẫn không nằm trong danh sách người đọc của bài.
+  final Reader? announcer;
 
   @override
   ConsumerState<_VoicePicker> createState() => _VoicePickerState();
@@ -63,9 +73,11 @@ class _VoicePickerState extends ConsumerState<_VoicePicker>
     final l10n = AppLocalizations.of(context);
     listenForUnknownWords();
     final data = ref.watch(projectVoicesProvider(widget.projectId)).value;
-    final reader = data?.readers
-        .where((reader) => reader.characterId == widget.characterId)
-        .firstOrNull;
+    final reader =
+        widget.announcer ??
+        data?.readers
+            .where((reader) => reader.characterId == widget.characterId)
+            .firstOrNull;
     final pack = data?.pack;
     // Nhân vật vừa bị xoá, hoặc gói cuối cùng vừa bị xoá.
     if (data == null || reader == null || pack == null) {
@@ -110,9 +122,15 @@ class _VoicePickerState extends ConsumerState<_VoicePicker>
                   selected: selected,
                   onSelect: (voice) => setState(() => _chosen = voice),
                   takenBy: {
+                    // Giọng app tự chọn cho người dẫn thì nhường được.
+                    if (data.tuning.settings.exam
+                        case ExamSettings(enabled: true, :final voiceId?)
+                        when widget.announcer == null)
+                      data.announcer(voiceId): l10n.announcer,
                     for (final other in data.readers)
-                      if (other.characterId != reader.characterId)
-                        ?other.spoken: other.name ?? '',
+                      if (widget.announcer != null ||
+                          other.characterId != reader.characterId)
+                        ?other.spoken: other.name ?? l10n.castVoicesNarrator,
                   },
                   onPlay: (voice) {
                     setState(() => _message = null);

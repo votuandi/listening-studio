@@ -13,10 +13,11 @@ import '../../domain/lesson_check.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_toast.dart';
 import '../editor/editor_parts.dart' show tooLongMessage;
+import '../editor/lesson_settings_sheet.dart';
 
 /// Bấm "Tạo âm thanh" ở màn soạn: lưu bằng [save], kiểm chữ vừa
 /// lưu, đưa bài vào hàng đợi rồi mở màn tiến trình. Chữ đó có tag sai thì gọi
-/// [onTagProblem]. Bài đang tạo thì chỉ mở lại màn đó.
+/// [onTagProblem]; câu dẫn có tag sai thì mở bảng cài đặt ở ô đó. Bài đang tạo thì chỉ mở lại màn đó.
 Future<void> createAudio(
   BuildContext context,
   WidgetRef ref,
@@ -32,11 +33,21 @@ Future<void> createAudio(
   if (!isSaved) return showAppToast(context, l10n.editorNotSaved);
   final LessonProblem? problem;
   try {
-    problem = await checkLesson([
-      for (final line
-          in await ref.read(segmentRepositoryProvider).getByProject(projectId))
-        line.content,
-    ]);
+    final project = await ref
+        .read(projectRepositoryProvider)
+        .findById(projectId);
+    final characters = await ref
+        .read(characterRepositoryProvider)
+        .getByProject(projectId);
+    final lines = await ref
+        .read(segmentRepositoryProvider)
+        .getByProject(projectId);
+    problem = await checkLesson(
+      [for (final line in lines) line.content],
+      announcements: [
+        ...?project?.settings.exam.announcements(characters.length).values,
+      ],
+    );
   } on Exception {
     if (context.mounted) showAppToast(context, l10n.libraryErrorMessage);
     return;
@@ -45,6 +56,8 @@ Future<void> createAudio(
   switch (problem) {
     case LessonTagProblems():
       return onTagProblem();
+    case LessonAnnouncementProblems():
+      return showLessonSettingsSheet(context, projectId, showProblem: true);
     case LessonNothingToRead():
       return showAppToast(context, l10n.editorCreateEmpty);
     case LessonTooLong(:final wordCount):

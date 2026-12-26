@@ -60,10 +60,14 @@ class Passage {
       measureText(paragraph, tags: tags),
   ];
 
-  Duration estimatedDuration(LessonSettings settings) => estimateDuration([
-    for (final size in _sizes[settings.tags] ??= _measure(settings.tags))
-      (size, settings.speed),
-  ], settings);
+  Duration estimatedDuration(LessonSettings settings) => estimateDuration(
+    [
+      for (final size in _sizes[settings.tags] ??= _measure(settings.tags))
+        (size, settings.speed),
+    ],
+    settings,
+    characterCount: 0,
+  );
 }
 
 final _endsWithBlankLine = RegExp(r'\n[^\S\n]*\n\s*$');

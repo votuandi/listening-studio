@@ -165,4 +165,44 @@ void main() {
     final long = 'word ' * 200;
     expect(firstSentence([long])!.length, lessThanOrEqualTo(400));
   });
+
+  group('giọng người dẫn', () {
+    List<TtsVoice> voices(List<String> ids) => [
+      for (final id in ids) findTtsVoice(id)!,
+    ];
+
+    test('app tự chọn: thuộc gói đang dùng, theo vùng của bài, không trùng '
+        'nhân vật', () {
+      final four = voices(['bf_emma', 'bm_george', 'bf_isabella', 'bm_fable']);
+      for (final pack in VoicePack.values) {
+        for (final accent in ProjectAccent.values) {
+          for (var count = 0; count <= 4; count++) {
+            final cast = spokenVoices({
+              for (final voice in four.take(count)) voice.id: voice.id,
+            }, pack).values;
+            final voice = announcerVoice(null, cast, accent, pack);
+            expect(voice.pack, pack);
+            expect(cast, isNot(contains(voice)));
+          }
+        }
+      }
+      expect(
+        announcerVoice(null, const [], ProjectAccent.uk, standard).accent,
+        Accent.uk,
+      );
+    });
+
+    test('giọng đã chọn được giữ; gói khác hoặc nhân vật đang dùng thì lấy '
+        'giọng gần nhất còn trống', () {
+      TtsVoice pick(List<String> cast, VoicePack pack) =>
+          announcerVoice('bm_george', voices(cast), ProjectAccent.us, pack);
+      expect(pick(['bf_emma'], standard).id, 'bm_george');
+      final other = pick(['bm_george'], standard);
+      expect(kind(other.id), 'm-uk');
+      expect(other.id, isNot('bm_george'));
+      final small = pick([], light);
+      expect((small.pack, small.gender), (light, VoiceGender.male));
+      expect(small, equivalentVoices(['bm_george'], light)['bm_george']);
+    });
+  });
 }
