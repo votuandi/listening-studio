@@ -690,5 +690,21 @@
   "newProjectPassageFile": ".docx / .txt",
   "@newProjectPassageFile": {"description": "Nút tạo đoạn văn từ file"},
   "newProjectDialogueFile": ".xlsx / .csv",
-  "@newProjectDialogueFile": {"description": "Nút tạo hội thoại từ file"}
+  "@newProjectDialogueFile": {"description": "Nút tạo hội thoại từ file"},
+  "templateDownload": "Tải file mẫu",
+  "@templateDownload": {"description": "Mục trong menu ⋮ ở màn soạn hội thoại và ở màn xem trước import"},
+  "templateDownloadHint": "File Excel có sẵn ví dụ và hướng dẫn",
+  "@templateDownloadHint": {"description": "Dòng phụ dưới Tải file mẫu ở màn xem trước"},
+  "templateFailed": "Không tạo được file mẫu. Hãy kiểm tra dung lượng trống rồi thử lại.",
+  "@templateFailed": {"description": "Thông báo ngắn khi không ghi hay không chia sẻ được file mẫu"},
+  "templateSheet": "Hội thoại",
+  "@templateSheet": {"description": "Tên sheet đầu của file mẫu, tối đa 31 ký tự"},
+  "templateSpeaker": "Nhân vật",
+  "@templateSpeaker": {"description": "Tiêu đề cột A của file mẫu. Phải có trong header_labels.dart để import nhận ra"},
+  "templateLine": "Lời thoại",
+  "@templateLine": {"description": "Tiêu đề cột B của file mẫu. Phải có trong header_labels.dart để import nhận ra"},
+  "templateGuideSheet": "Hướng dẫn",
+  "@templateGuideSheet": {"description": "Tên sheet thứ hai của file mẫu, tối đa 31 ký tự"},
+  "templateGuide": "Cách điền file hội thoại\n1. Mở sheet “Hội thoại”. Mỗi dòng là một lượt thoại.\n2. Cột A là tên nhân vật, cột B là lời thoại. Giữ nguyên dòng tiêu đề.\n3. Xoá 6 dòng ví dụ rồi nhập bài của bạn.\n4. Mỗi bài có {minCharacters}–{maxCharacters} nhân vật, tên dài tối đa {maxName} ký tự.\n5. Để trống ô tên nếu người ở dòng trên nói tiếp.\n6. Dòng không có lời thoại sẽ bị bỏ qua.\n7. Mỗi bài tối đa {maxWords} từ.\n8. Lưu file dạng .xlsx, gửi vào điện thoại, rồi trong app mở bài hội thoại và chọn ⋮ → Import Excel/CSV.",
+  "@templateGuide": {"description": "Sheet Hướng dẫn của file mẫu: dòng đầu là tiêu đề, mỗi dòng là một ô", "placeholders": {"minCharacters": {"type": "int"}, "maxCharacters": {"type": "int"}, "maxName": {"type": "int"}, "maxWords": {"type": "int", "format": "decimalPattern"}}}
 }

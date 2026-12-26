@@ -131,6 +131,9 @@ App chính, theo `pubspec.lock` ở gốc repo:
 | `csv` | 9.0.0 | MIT |
 | `file_picker` và các gói theo nền tảng (`android_file_picker` 2.4.1, `file_picker_darwin` 2.7.1) | 13.6.3 | MIT |
 | `cross_file` (kéo theo bởi `file_picker`) | 0.3.5+5 | BSD-3-Clause |
+| `share_plus`, `share_plus_platform_interface` | 13.3.1, 7.2.0 | BSD-3-Clause |
+| `mime`, `url_launcher_platform_interface` và các gói web, Linux, Windows (kéo theo bởi `share_plus`; bản web, Linux, Windows không vào app) | 2.1.0, 2.3.2 | BSD-3-Clause |
+| kotlinx-coroutines, AndroidX Core và Annotation (qua `share_plus`) | 1.11.0, 1.16.0, 1.9.1 | Apache-2.0 |
 | `unorm_dart` (qua `packages/text_prep`) | 0.3.4 | MIT |
 | `crypto`, `path`, `http`, `characters` | 3.0.8, 1.9.1, 1.7.0, 1.4.1 | BSD-3-Clause |
 | `sherpa_onnx` và các gói native theo nền tảng (kèm ONNX Runtime và các thư viện ở mục Runtime) | 2.0.4 | Apache-2.0 |

@@ -23,6 +23,7 @@ import '../../ui/confirm_dialog.dart';
 import '../../ui/dialogue_bubble.dart';
 import '../../ui/empty_state.dart';
 import '../../ui/warning_box.dart';
+import '../import/dialogue_template_controller.dart';
 import '../import/import_messages.dart';
 import '../import/import_preview_screen.dart';
 import '../library/library_labels.dart';
@@ -435,6 +436,11 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor> {
                     enabled: ready && !_importing,
                     onTap: _import,
                     child: Text(l10n.importSpreadsheet),
+                  ),
+                  PopupMenuItem(
+                    enabled: !ref.read(dialogueTemplateProvider),
+                    onTap: () => shareDialogueTemplate(context, ref),
+                    child: Text(l10n.templateDownload),
                   ),
                 ],
               ),

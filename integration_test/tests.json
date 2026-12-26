@@ -8,6 +8,7 @@
   "dialogue_editor_test.dart": ["lib/features/editor/", "lib/domain/", "lib/data/", "lib/ui/dialogue_bubble.dart", "lib/ui/app_toast.dart"],
   "import_test.dart": ["lib/core/import/", "lib/features/import/", "lib/features/editor/", "lib/data/repositories/segment_repository.dart"],
   "dialogue_import_test.dart": ["lib/core/import/", "lib/features/import/", "lib/features/editor/", "lib/features/library/", "lib/domain/", "lib/data/"],
+  "dialogue_template_test.dart": ["lib/core/import/", "lib/core/device/share_sheet.dart", "lib/features/import/", "lib/features/editor/"],
   "onboarding_test.dart": ["lib/app/router.dart", "lib/app/ui_preferences.dart", "lib/features/onboarding/", "lib/features/voice_packs/", "lib/core/audio/", "lib/core/device/", "lib/core/models/", "assets/samples/"],
   "model_download_test.dart": ["lib/core/models/", "lib/core/device/", "lib/features/voice_packs/"],
   "manage_packs_test.dart": ["lib/core/models/", "lib/core/tts/", "lib/core/audio/audio_cache.dart", "lib/core/device/device_storage.dart", "lib/features/voice_packs/", "lib/features/settings/", "lib/data/repositories/audio_cache_repository.dart"],

@@ -2154,6 +2154,59 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'.xlsx / .csv'**
   String get newProjectDialogueFile;
+
+  /// Mục trong menu ⋮ ở màn soạn hội thoại và ở màn xem trước import
+  ///
+  /// In vi, this message translates to:
+  /// **'Tải file mẫu'**
+  String get templateDownload;
+
+  /// Dòng phụ dưới Tải file mẫu ở màn xem trước
+  ///
+  /// In vi, this message translates to:
+  /// **'File Excel có sẵn ví dụ và hướng dẫn'**
+  String get templateDownloadHint;
+
+  /// Thông báo ngắn khi không ghi hay không chia sẻ được file mẫu
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tạo được file mẫu. Hãy kiểm tra dung lượng trống rồi thử lại.'**
+  String get templateFailed;
+
+  /// Tên sheet đầu của file mẫu, tối đa 31 ký tự
+  ///
+  /// In vi, this message translates to:
+  /// **'Hội thoại'**
+  String get templateSheet;
+
+  /// Tiêu đề cột A của file mẫu. Phải có trong header_labels.dart để import nhận ra
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhân vật'**
+  String get templateSpeaker;
+
+  /// Tiêu đề cột B của file mẫu. Phải có trong header_labels.dart để import nhận ra
+  ///
+  /// In vi, this message translates to:
+  /// **'Lời thoại'**
+  String get templateLine;
+
+  /// Tên sheet thứ hai của file mẫu, tối đa 31 ký tự
+  ///
+  /// In vi, this message translates to:
+  /// **'Hướng dẫn'**
+  String get templateGuideSheet;
+
+  /// Sheet Hướng dẫn của file mẫu: dòng đầu là tiêu đề, mỗi dòng là một ô
+  ///
+  /// In vi, this message translates to:
+  /// **'Cách điền file hội thoại\n1. Mở sheet “Hội thoại”. Mỗi dòng là một lượt thoại.\n2. Cột A là tên nhân vật, cột B là lời thoại. Giữ nguyên dòng tiêu đề.\n3. Xoá 6 dòng ví dụ rồi nhập bài của bạn.\n4. Mỗi bài có {minCharacters}–{maxCharacters} nhân vật, tên dài tối đa {maxName} ký tự.\n5. Để trống ô tên nếu người ở dòng trên nói tiếp.\n6. Dòng không có lời thoại sẽ bị bỏ qua.\n7. Mỗi bài tối đa {maxWords} từ.\n8. Lưu file dạng .xlsx, gửi vào điện thoại, rồi trong app mở bài hội thoại và chọn ⋮ → Import Excel/CSV.'**
+  String templateGuide(
+    int minCharacters,
+    int maxCharacters,
+    int maxName,
+    int maxWords,
+  );
 }
 
 class _AppLocalizationsDelegate
