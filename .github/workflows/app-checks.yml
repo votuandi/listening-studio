@@ -14,8 +14,9 @@ concurrency:
 permissions:
   contents: read
 
+# Three independent jobs run at the same time; `app-checks` is the one result the merge gate reads.
 jobs:
-  app-checks:
+  static:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -39,11 +40,6 @@ jobs:
           flutter-version: ${{ steps.app.outputs.flutter }}
           channel: stable
           cache: true
-      - uses: actions/setup-java@v5
-        if: steps.app.outputs.present == 'true'
-        with:
-          distribution: temurin
-          java-version: '17'
       - name: Dependencies (locked)
         if: steps.app.outputs.present == 'true'
         run: |
@@ -75,6 +71,38 @@ jobs:
           for pkg in packages/*/; do
             if [ -f "$pkg/pubspec.yaml" ]; then (cd "$pkg" && dart analyze); fi
           done
+
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Detect app manifest and Flutter pin
+        id: app
+        run: |
+          if [ ! -f pubspec.yaml ]; then
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "App not scaffolded yet (US-03 creates pubspec.yaml); skipping app checks."
+            exit 0
+          fi
+          echo "present=true" >> "$GITHUB_OUTPUT"
+          if [ ! -f .fvmrc ]; then echo "::error::.fvmrc missing; pin the Flutter version (US-03)"; exit 1; fi
+          echo "flutter=$(python3 -c 'import json;print(json.load(open(".fvmrc"))["flutter"])')" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2
+        if: steps.app.outputs.present == 'true'
+        with:
+          flutter-version: ${{ steps.app.outputs.flutter }}
+          channel: stable
+          cache: true
+      - name: Dependencies (locked)
+        if: steps.app.outputs.present == 'true'
+        run: |
+          flutter pub get --enforce-lockfile
+          for pkg in packages/*/; do
+            [ -f "$pkg/pubspec.yaml" ] && (cd "$pkg" && dart pub get --enforce-lockfile)
+          done
       - name: Unit and widget tests
         if: steps.app.outputs.present == 'true'
         run: flutter test --reporter=failures-only
@@ -84,6 +112,58 @@ jobs:
           for pkg in packages/*/; do
             [ -d "$pkg/test" ] && (cd "$pkg" && dart test --reporter=failures-only)
           done
+
+  android-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Detect app manifest and Flutter pin
+        id: app
+        run: |
+          if [ ! -f pubspec.yaml ]; then
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "App not scaffolded yet (US-03 creates pubspec.yaml); skipping app checks."
+            exit 0
+          fi
+          echo "present=true" >> "$GITHUB_OUTPUT"
+          if [ ! -f .fvmrc ]; then echo "::error::.fvmrc missing; pin the Flutter version (US-03)"; exit 1; fi
+          echo "flutter=$(python3 -c 'import json;print(json.load(open(".fvmrc"))["flutter"])')" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2
+        if: steps.app.outputs.present == 'true'
+        with:
+          flutter-version: ${{ steps.app.outputs.flutter }}
+          channel: stable
+          cache: true
+      - uses: actions/setup-java@v5
+        if: steps.app.outputs.present == 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Dependencies (locked)
+        if: steps.app.outputs.present == 'true'
+        run: |
+          flutter pub get --enforce-lockfile
+          for pkg in packages/*/; do
+            [ -f "$pkg/pubspec.yaml" ] && (cd "$pkg" && dart pub get --enforce-lockfile)
+          done
       - name: Android debug build
         if: steps.app.outputs.present == 'true'
         run: flutter build apk --debug
+
+  app-checks:
+    # always(): a failed or cancelled part must fail this job, not skip it.
+    if: always()
+    needs: [static, tests, android-build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every part succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "static tests android-build: $RESULTS"
+          [ "$RESULTS" = "success success success" ]

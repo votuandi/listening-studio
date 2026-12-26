@@ -55,7 +55,7 @@ Tên công cụ của subagent Antigravity theo tài liệu custom subagents (12
 | Skill bên ngoài | `.agents/skills/` (đã ghim) | Flutter, Dart, RevenueCat |
 | Điều phối | `run-story-next`, `run-story-auto`, `scripts/agents/workflow.py` | Nhận task, lưu tiến độ, cổng merge |
 | Dữ liệu chuẩn | `docs/stories/`, `design/`, `test/fixtures/text_prep/` (từ US-16) | Mỗi story một tệp, mockup và token, vector chuẩn hoá và tách câu |
-| CI | `.github/workflows/` | `verify` kiểm bộ agent; `app-checks` kiểm app khi đã có `pubspec.yaml` |
+| CI | `.github/workflows/` | `verify` kiểm bộ agent; `app-checks` gộp kết quả của ba job chạy song song (`static`, `tests`, `android-build`) khi đã có `pubspec.yaml` |
 
 ## Rule (Antigravity)
 
