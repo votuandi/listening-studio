@@ -24,7 +24,7 @@ Không đọc cả thư mục `docs/stories/`, `design/mockups/` hay `.agents/sk
 - Flutter (chốt phiên bản bằng fvm, `.fvmrc`), Dart, Riverpod, go_router. Material 3, giao diện theo `design/tokens.json`; font Baloo 2 (tiêu đề) và Be Vietnam Pro (nội dung) đóng gói trong app.
 - TTS: `sherpa_onnx`, model Kokoro-82M int8 (mặc định) và Kitten TTS nano (gói Nhẹ), tải sau khi cài qua `background_downloader` theo `manifest.json`; TTS hệ điều hành làm dự phòng. Inference chạy trong isolate riêng.
 - Lưu trữ: Drift (SQLite) trên máy. Không backend, không đăng nhập. Mọi tính năng trừ tải model chạy được khi mất mạng.
-- Import: `archive` + `xml` (.docx), `excel` (.xlsx), `csv`. Không hỗ trợ .doc, .xls.
+- Import: `archive` + `xml` (.docx, .xlsx), `csv`. Không hỗ trợ .doc, .xls.
 - Âm thanh: `just_audio` để phát; encode AAC qua platform channel (MediaCodec, AVAudioConverter), MP3 qua LAME + `dart:ffi`. Không dùng ffmpeg-kit.
 - Logic thuần tách thành package Dart riêng để test không cần máy: `packages/text_prep` (chuẩn hoá, tách câu, tag), `packages/audio_mix` (ghép, khoảng lặng, chuẩn hoá âm lượng).
 - Kiểm tra: `flutter analyze`, `dart format`, `flutter test`, `dart test` cho package, `integration_test`. CI GitHub Actions build APK mỗi PR. Build iOS trên Mac.

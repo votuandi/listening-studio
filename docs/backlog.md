@@ -152,7 +152,7 @@ Mục tiêu: giáo viên soạn được hội thoại 2–4 nhân vật, bằng
   - Góp ý từ review, chưa làm: kéo thả lượt thoại chưa có hành động "chuyển lên/xuống" cho TalkBack và VoiceOver (`dialogue_editor.dart`, `_list`); gõ lại y hệt trong vài mili giây sau khi bấm Thêm thì bản nháp có thể không được ghi.
 - [ ] [US-19](stories/US-19.md) Import hội thoại từ .xlsx/.csv (5 SP, Must)
   - Import từ ⋮, từ bảng ＋ và "Mở bằng" đều qua màn Xem trước; chỉ khi bấm Import mới ghi, trong một transaction. Còn nợ (`before_release`): "Mở bằng" từ Zalo, Files và đi hết journey trên máy Android thật và iPhone; file do WPS và Google Sheets xuất thật, vì mẫu hiện có đều từ Excel 16.
-  - **Chủ dự án cần xem:** không dùng package `excel` như AC1 ghi. Bản mới nhất (4.0.6) không chạy cùng `archive` 4 và `xml` 7 mà import .docx đang dùng. .xlsx được đọc bằng hai package đó, .csv bằng package `csv`. Nếu đồng ý thì sửa AC1 và mục công nghệ trong `AGENTS.md` ở PR riêng.
+  - Chủ dự án duyệt ngày 2026-12-26: đọc .xlsx bằng `archive` + `xml`, không dùng package `excel` (bản 4.0.6 không chạy cùng `archive` 4 và `xml` 7 mà import .docx đang dùng). AC1 và `AGENTS.md` đã sửa theo.
   - Màn Xem trước có thêm danh sách "Nhân vật tìm thấy" mà mockup E03 không vẽ, vì story cần chỗ gộp và bỏ tên. Bỏ một tên thì mọi lượt của tên đó bị bỏ qua.
   - Bài đang có nội dung thì hỏi Thay thế hay Chèn trước khi xem trước. Khi chèn, nhân vật sẵn có tính vào giới hạn 4 và không bỏ được, nhưng gộp được tên trong file vào họ. Khi thay thế, người trùng tên giữ giọng và màu.
   - File chỉ có một nhân vật thì thêm một nhân vật mặc định, vì hội thoại cần ít nhất hai người.
