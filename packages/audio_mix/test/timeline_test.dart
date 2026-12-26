@@ -124,4 +124,60 @@ void main() {
       expect(() => Timeline.fromJson(json), throwsFormatException);
     }
   });
+
+  group('câu đang phát', () {
+    int? at(Timeline timeline, int sample) => timeline.sentenceAt(
+      Duration(microseconds: (sample * 1000000 / 24000).ceil()),
+    );
+
+    test('đổi đúng ở mẫu đầu của câu kế tiếp; khoảng lặng thuộc câu trước', () {
+      // Câu ở (0, 1000), (10600, 11101), (30301, 30634).
+      final (timeline, _) = mix([(7, 1000), (7, 501), (9, 333)]);
+      expect(
+        [
+          for (final sample in [
+            0, 999, 1000, 10599, 10600, 11101, 30300, 30301, 30634, 99999, //
+          ])
+            at(timeline, sample),
+        ],
+        [0, 0, 0, 0, 1, 1, 1, 2, 2, 2],
+      );
+    });
+
+    test('câu chỉ có dấu câu không bao giờ là câu đang phát', () {
+      final (timeline, _) = mix([
+        (1, 0), (1, 100), (2, 0), (3, 100), (3, 0), (4, 0), //
+      ]);
+      expect(at(timeline, 0), 1);
+      expect(at(timeline, 100), 1);
+      expect(at(timeline, 19300), 3);
+      expect(at(timeline, 99999), 3);
+      expect(mix([(1, 0)]).$1.sentenceAt(Duration.zero), isNull);
+    });
+
+    test('nhảy tới câu nào thì đúng câu đó đang phát, kể cả khi trình phát bỏ '
+        'phần lẻ của mili giây', () {
+      final (timeline, _) = mix([
+        for (var i = 0; i < 500; i++) (i ~/ 3, 1 + i * 37 % 997),
+      ]);
+      for (final (i, sentence) in timeline.sentences.indexed) {
+        final position = sentence.seekPosition;
+        expect(position.inMicroseconds % 1000, 0);
+        expect(timeline.sentenceAt(position), i);
+        expect(
+          position - sentence.start,
+          lessThanOrEqualTo(const Duration(milliseconds: 1)),
+        );
+      }
+    });
+  });
+
+  test('vạch chia ở đầu mỗi lượt có tiếng, trừ lượt đầu', () {
+    final (timeline, _) = mix([
+      (1, 0), (2, 24000), (2, 24000), (3, 0), (4, 24000), (4, 0), //
+    ]);
+    // 1 + 0,4 + 1 + 0,8 giây.
+    expect(timeline.turnStarts, [const Duration(milliseconds: 3200)]);
+    expect(mix([(1, 10)]).$1.turnStarts, isEmpty);
+  });
 }

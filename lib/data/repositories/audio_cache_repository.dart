@@ -34,14 +34,16 @@ class AudioCacheRepository {
     _db.audioCache,
   )..where((a) => a.hash.equals(hash))).getSingleOrNull();
 
-  Future<Set<String>> known(Iterable<String> hashes) async {
+  /// Các khoá trong [hashes] đã có dòng → thời lượng tính bằng mili giây.
+  Future<Map<String, int>> known(Iterable<String> hashes) async {
     final hash = _db.audioCache.hash;
+    final durationMs = _db.audioCache.durationMs;
     final rows =
         await (_db.selectOnly(_db.audioCache)
-              ..addColumns([hash])
+              ..addColumns([hash, durationMs])
               ..where(hash.isIn(hashes)))
             .get();
-    return {for (final row in rows) row.read(hash)!};
+    return {for (final row in rows) row.read(hash)!: row.read(durationMs)!};
   }
 
   Future<List<AudioCacheEntry>> getAll() => _db.select(_db.audioCache).get();

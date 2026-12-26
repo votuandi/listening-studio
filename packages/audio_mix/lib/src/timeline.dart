@@ -43,7 +43,16 @@ class TimelineSentence {
   /// Từ đọc đoán hoặc bị bỏ, giáo viên cần nghe lại. Không ghi vào log.
   final List<String> unknownWords;
 
+  /// Có tiếng, tức là nghe được và nhảy tới được.
+  bool get isAudible => endSample > startSample;
+
   Duration get start => _toDuration(startSample, sampleRate);
+
+  /// Vị trí để phát từ câu này. Trình phát chỉ nhận mili giây và bỏ phần lẻ, nên
+  /// phải làm tròn lên: làm tròn xuống thì vẫn còn ở khoảng lặng trước câu.
+  Duration get seekPosition =>
+      Duration(milliseconds: (startSample * 1000 / sampleRate).ceil());
+
   Duration get end => _toDuration(endSample, sampleRate);
 }
 
@@ -86,6 +95,41 @@ class Timeline {
   final List<TimelineSentence> sentences;
 
   Duration get duration => _toDuration(sampleCount, sampleRate);
+
+  /// Câu đang phát tại [position]: câu có tiếng gần nhất đã bắt đầu. Khoảng lặng
+  /// sau một câu vẫn thuộc câu đó, cho đến đúng mẫu đầu tiên của câu kế tiếp.
+  /// Null khi chưa câu nào bắt đầu.
+  int? sentenceAt(Duration position) {
+    final sample =
+        position.inMicroseconds * sampleRate ~/ Duration.microsecondsPerSecond;
+    var low = 0;
+    var high = sentences.length;
+    while (low < high) {
+      final middle = (low + high) ~/ 2;
+      if (sentences[middle].startSample <= sample) {
+        low = middle + 1;
+      } else {
+        high = middle;
+      }
+    }
+    for (var i = low - 1; i >= 0; i--) {
+      if (sentences[i].isAudible) return i;
+    }
+    return null;
+  }
+
+  /// Chỗ bắt đầu của mỗi lượt thoại hoặc đoạn, trừ lượt đầu tiên. Lượt không có
+  /// tiếng thì bỏ qua.
+  List<Duration> get turnStarts {
+    final starts = <Duration>[];
+    int? turn;
+    for (final sentence in sentences) {
+      if (!sentence.isAudible || sentence.segmentId == turn) continue;
+      if (turn != null) starts.add(sentence.start);
+      turn = sentence.segmentId;
+    }
+    return starts;
+  }
 
   Map<String, Object?> toJson() => {
     'version': _version,

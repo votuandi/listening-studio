@@ -126,35 +126,110 @@ class FakeRenderQueue extends RenderQueue {
   }
 }
 
-/// Trình phát bài nghe giả.
+/// Trình phát bài nghe giả: không có đồng hồ, test tự đưa vị trí bằng [moveTo].
 class FakeLessonPlayer implements LessonPlayer {
   final calls = <String>[];
-  final _playing = StreamController<bool>.broadcast();
+  final _changes = StreamController<LessonPlayback>.broadcast(sync: true);
+  final _failures = StreamController<void>.broadcast(sync: true);
+  LessonPlayback _playback = _stopped;
+
+  /// Không mở được tệp.
   bool broken = false;
 
-  void end() => _playing.add(false);
+  /// Đặt trước [load] thì việc nạp chờ đến khi hoàn tất.
+  Completer<void>? loading;
+
+  static const LessonPlayback _stopped = (
+    track: null,
+    isPlaying: false,
+    isFinished: false,
+    position: Duration.zero,
+  );
+
+  void _set({bool? isPlaying, bool isFinished = false, Duration? position}) {
+    _playback = (
+      track: _playback.track,
+      isPlaying: isPlaying ?? _playback.isPlaying,
+      isFinished: isFinished,
+      position: position ?? _playback.position,
+    );
+    _changes.add(_playback);
+  }
+
+  void moveTo(Duration position) => _set(position: position);
+
+  void finish() => _set(
+    isPlaying: false,
+    isFinished: true,
+    position: _playback.track!.duration,
+  );
+
+  /// Tệp mất giữa chừng.
+  void fail() {
+    _failures.add(null);
+    unawaited(stop());
+  }
 
   @override
-  Future<void> play(String path) async {
+  LessonPlayback get playback => _playback;
+
+  @override
+  Stream<LessonPlayback> get changes => _changes.stream;
+
+  @override
+  Stream<void> get failures => _failures.stream;
+
+  @override
+  Future<void> load(
+    LessonTrack track, {
+    Duration position = Duration.zero,
+    double speed = 1,
+  }) async {
+    if (_playback.track != null) _changes.add(_playback);
+    _playback = _stopped;
+    await loading?.future;
     if (broken) throw Exception('hỏng');
-    calls.add('play $path');
-    _playing.add(true);
+    calls.add('load ${track.path} ${position.inMilliseconds} ${speed}x');
+    _playback = (
+      track: track,
+      isPlaying: false,
+      isFinished: false,
+      position: position,
+    );
+    _changes.add(_playback);
+  }
+
+  @override
+  Future<void> play() async {
+    if (_playback.track == null) return;
+    calls.add('play');
+    _set(
+      isPlaying: true,
+      position: _playback.isFinished ? Duration.zero : null,
+    );
   }
 
   @override
   Future<void> pause() async {
     calls.add('pause');
-    _playing.add(false);
+    _set(isPlaying: false);
   }
 
   @override
-  Stream<bool> get playing => _playing.stream;
+  Future<void> seek(Duration position) async {
+    calls.add('seek ${position.inMilliseconds}');
+    _set(position: position);
+  }
 
   @override
-  Stream<Duration> get position => const Stream.empty();
+  Future<void> setSpeed(double speed) async => calls.add('speed $speed');
 
   @override
-  Future<void> dispose() async => calls.add('dispose');
+  Future<void> stop() async {
+    calls.add('stop');
+    _playback = _stopped;
+    _changes.add(_playback);
+  }
 }
 
 /// Ghi lại mọi lời gọi sang phần native.

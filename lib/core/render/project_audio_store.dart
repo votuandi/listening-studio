@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:audio_mix/audio_mix.dart';
@@ -41,6 +42,41 @@ class ProjectAudioStore {
         return null;
       }
     });
+  }
+
+  /// Độ lớn 0–1 của [count] khúc đều nhau trong tệp WAV ở [path], để vẽ sóng
+  /// âm. Rỗng khi không đọc được. Khúc dài chỉ xét phần giữa nên bài dài cũng
+  /// nhanh.
+  static Future<List<double>> readPeaks(String path, int count) =>
+      Isolate.run(() {
+        try {
+          final file = File(path).openSync();
+          try {
+            final samples = (file.lengthSync() - wavHeaderLength) ~/ 2;
+            return [
+              for (var i = 0; i < count; i++)
+                _peak(file, samples * i ~/ count, samples * (i + 1) ~/ count),
+            ];
+          } finally {
+            file.closeSync();
+          }
+        } on FileSystemException {
+          return const [];
+        }
+      });
+
+  static double _peak(RandomAccessFile file, int from, int to) {
+    const most = 1 << 15;
+    final length = min(to - from, most);
+    if (length <= 0) return 0;
+    final first = from + (to - from - length) ~/ 2;
+    file.setPositionSync(wavHeaderLength + first * 2);
+    final data = ByteData.sublistView(file.readSync(length * 2));
+    var peak = 0;
+    for (var i = 0; i + 1 < data.lengthInBytes; i += 2) {
+      peak = max(peak, data.getInt16(i, Endian.little).abs());
+    }
+    return peak / 32768;
   }
 
   /// Bắt đầu ghi một bài. Thư mục mang tên tạm cho đến khi ghi xong.

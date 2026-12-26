@@ -116,6 +116,36 @@ void main() {
     expect((row.directory, row.durationMs), ('a', 3000));
   });
 
+  test('nhớ chỗ nghe dở theo từng bài và đúng bản; tạo lại thì nghe từ đầu; '
+      'không đụng tới thời gian sửa', () async {
+    final other = await projects.create(
+      title: 'Farm',
+      type: ProjectType.dialogue,
+      accent: ProjectAccent.uk,
+    );
+    await create();
+    await create(other.id);
+    final edited = (await projects.findById(id))!.updatedAt;
+    Future<void> save(String directory, int seconds) => audios.savePosition(
+      id,
+      directory: directory,
+      position: Duration(seconds: seconds),
+    );
+    Future<int> position(int of) async => (await audios.find(of))!.positionMs;
+
+    await save('a', 2);
+    expect(await position(id), 2000);
+    expect(await position(other.id), 0);
+    // Lần ghi muộn của bản cũ, sau khi bài đã được tạo lại.
+    await save('older', 1);
+    expect(await position(id), 2000);
+    expect((await projects.findById(id))!.updatedAt, edited);
+    expect(await status(), AudioStatus.ready);
+
+    await create();
+    expect(await position(id), 0);
+  });
+
   test('đổi gói mặc định thì cần tạo lại, đổi về thì lại đúng; '
       'không còn gói nào thì bài đã tạo vẫn dùng được', () async {
     await create();

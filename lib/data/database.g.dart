@@ -2506,6 +2506,18 @@ class $ProjectAudiosTable extends ProjectAudios
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _positionMsMeta = const VerificationMeta(
+    'positionMs',
+  );
+  @override
+  late final GeneratedColumn<int> positionMs = GeneratedColumn<int>(
+    'position_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     projectId,
@@ -2514,6 +2526,7 @@ class $ProjectAudiosTable extends ProjectAudios
     modelId,
     isStale,
     createdAt,
+    positionMs,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2571,6 +2584,12 @@ class $ProjectAudiosTable extends ProjectAudios
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('position_ms')) {
+      context.handle(
+        _positionMsMeta,
+        positionMs.isAcceptableOrUnknown(data['position_ms']!, _positionMsMeta),
+      );
+    }
     return context;
   }
 
@@ -2604,6 +2623,10 @@ class $ProjectAudiosTable extends ProjectAudios
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      positionMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position_ms'],
+      )!,
     );
   }
 
@@ -2626,6 +2649,9 @@ class ProjectAudioRow extends DataClass implements Insertable<ProjectAudioRow> {
   /// Bài đã đổi sau khi tạo.
   final bool isStale;
   final DateTime createdAt;
+
+  /// Chỗ đang nghe dở, 0 khi chưa nghe hoặc đã nghe hết.
+  final int positionMs;
   const ProjectAudioRow({
     required this.projectId,
     required this.directory,
@@ -2633,6 +2659,7 @@ class ProjectAudioRow extends DataClass implements Insertable<ProjectAudioRow> {
     required this.modelId,
     required this.isStale,
     required this.createdAt,
+    required this.positionMs,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2643,6 +2670,7 @@ class ProjectAudioRow extends DataClass implements Insertable<ProjectAudioRow> {
     map['model_id'] = Variable<String>(modelId);
     map['is_stale'] = Variable<bool>(isStale);
     map['created_at'] = Variable<DateTime>(createdAt);
+    map['position_ms'] = Variable<int>(positionMs);
     return map;
   }
 
@@ -2654,6 +2682,7 @@ class ProjectAudioRow extends DataClass implements Insertable<ProjectAudioRow> {
       modelId: Value(modelId),
       isStale: Value(isStale),
       createdAt: Value(createdAt),
+      positionMs: Value(positionMs),
     );
   }
 
@@ -2669,6 +2698,7 @@ class ProjectAudioRow extends DataClass implements Insertable<ProjectAudioRow> {
       modelId: serializer.fromJson<String>(json['modelId']),
       isStale: serializer.fromJson<bool>(json['isStale']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      positionMs: serializer.fromJson<int>(json['positionMs']),
     );
   }
   @override
@@ -2681,6 +2711,7 @@ class ProjectAudioRow extends DataClass implements Insertable<ProjectAudioRow> {
       'modelId': serializer.toJson<String>(modelId),
       'isStale': serializer.toJson<bool>(isStale),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'positionMs': serializer.toJson<int>(positionMs),
     };
   }
 
@@ -2691,6 +2722,7 @@ class ProjectAudioRow extends DataClass implements Insertable<ProjectAudioRow> {
     String? modelId,
     bool? isStale,
     DateTime? createdAt,
+    int? positionMs,
   }) => ProjectAudioRow(
     projectId: projectId ?? this.projectId,
     directory: directory ?? this.directory,
@@ -2698,6 +2730,7 @@ class ProjectAudioRow extends DataClass implements Insertable<ProjectAudioRow> {
     modelId: modelId ?? this.modelId,
     isStale: isStale ?? this.isStale,
     createdAt: createdAt ?? this.createdAt,
+    positionMs: positionMs ?? this.positionMs,
   );
   ProjectAudioRow copyWithCompanion(ProjectAudiosCompanion data) {
     return ProjectAudioRow(
@@ -2709,6 +2742,9 @@ class ProjectAudioRow extends DataClass implements Insertable<ProjectAudioRow> {
       modelId: data.modelId.present ? data.modelId.value : this.modelId,
       isStale: data.isStale.present ? data.isStale.value : this.isStale,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      positionMs: data.positionMs.present
+          ? data.positionMs.value
+          : this.positionMs,
     );
   }
 
@@ -2720,7 +2756,8 @@ class ProjectAudioRow extends DataClass implements Insertable<ProjectAudioRow> {
           ..write('durationMs: $durationMs, ')
           ..write('modelId: $modelId, ')
           ..write('isStale: $isStale, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('positionMs: $positionMs')
           ..write(')'))
         .toString();
   }
@@ -2733,6 +2770,7 @@ class ProjectAudioRow extends DataClass implements Insertable<ProjectAudioRow> {
     modelId,
     isStale,
     createdAt,
+    positionMs,
   );
   @override
   bool operator ==(Object other) =>
@@ -2743,7 +2781,8 @@ class ProjectAudioRow extends DataClass implements Insertable<ProjectAudioRow> {
           other.durationMs == this.durationMs &&
           other.modelId == this.modelId &&
           other.isStale == this.isStale &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.positionMs == this.positionMs);
 }
 
 class ProjectAudiosCompanion extends UpdateCompanion<ProjectAudioRow> {
@@ -2753,6 +2792,7 @@ class ProjectAudiosCompanion extends UpdateCompanion<ProjectAudioRow> {
   final Value<String> modelId;
   final Value<bool> isStale;
   final Value<DateTime> createdAt;
+  final Value<int> positionMs;
   const ProjectAudiosCompanion({
     this.projectId = const Value.absent(),
     this.directory = const Value.absent(),
@@ -2760,6 +2800,7 @@ class ProjectAudiosCompanion extends UpdateCompanion<ProjectAudioRow> {
     this.modelId = const Value.absent(),
     this.isStale = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.positionMs = const Value.absent(),
   });
   ProjectAudiosCompanion.insert({
     this.projectId = const Value.absent(),
@@ -2768,6 +2809,7 @@ class ProjectAudiosCompanion extends UpdateCompanion<ProjectAudioRow> {
     required String modelId,
     this.isStale = const Value.absent(),
     required DateTime createdAt,
+    this.positionMs = const Value.absent(),
   }) : directory = Value(directory),
        durationMs = Value(durationMs),
        modelId = Value(modelId),
@@ -2779,6 +2821,7 @@ class ProjectAudiosCompanion extends UpdateCompanion<ProjectAudioRow> {
     Expression<String>? modelId,
     Expression<bool>? isStale,
     Expression<DateTime>? createdAt,
+    Expression<int>? positionMs,
   }) {
     return RawValuesInsertable({
       if (projectId != null) 'project_id': projectId,
@@ -2787,6 +2830,7 @@ class ProjectAudiosCompanion extends UpdateCompanion<ProjectAudioRow> {
       if (modelId != null) 'model_id': modelId,
       if (isStale != null) 'is_stale': isStale,
       if (createdAt != null) 'created_at': createdAt,
+      if (positionMs != null) 'position_ms': positionMs,
     });
   }
 
@@ -2797,6 +2841,7 @@ class ProjectAudiosCompanion extends UpdateCompanion<ProjectAudioRow> {
     Value<String>? modelId,
     Value<bool>? isStale,
     Value<DateTime>? createdAt,
+    Value<int>? positionMs,
   }) {
     return ProjectAudiosCompanion(
       projectId: projectId ?? this.projectId,
@@ -2805,6 +2850,7 @@ class ProjectAudiosCompanion extends UpdateCompanion<ProjectAudioRow> {
       modelId: modelId ?? this.modelId,
       isStale: isStale ?? this.isStale,
       createdAt: createdAt ?? this.createdAt,
+      positionMs: positionMs ?? this.positionMs,
     );
   }
 
@@ -2829,6 +2875,9 @@ class ProjectAudiosCompanion extends UpdateCompanion<ProjectAudioRow> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (positionMs.present) {
+      map['position_ms'] = Variable<int>(positionMs.value);
+    }
     return map;
   }
 
@@ -2840,7 +2889,8 @@ class ProjectAudiosCompanion extends UpdateCompanion<ProjectAudioRow> {
           ..write('durationMs: $durationMs, ')
           ..write('modelId: $modelId, ')
           ..write('isStale: $isStale, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('positionMs: $positionMs')
           ..write(')'))
         .toString();
   }
@@ -5828,6 +5878,7 @@ typedef $$ProjectAudiosTableCreateCompanionBuilder =
       required String modelId,
       Value<bool> isStale,
       required DateTime createdAt,
+      Value<int> positionMs,
     });
 typedef $$ProjectAudiosTableUpdateCompanionBuilder =
     ProjectAudiosCompanion Function({
@@ -5837,6 +5888,7 @@ typedef $$ProjectAudiosTableUpdateCompanionBuilder =
       Value<String> modelId,
       Value<bool> isStale,
       Value<DateTime> createdAt,
+      Value<int> positionMs,
     });
 
 final class $$ProjectAudiosTableReferences
@@ -5900,6 +5952,11 @@ class $$ProjectAudiosTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get positionMs => $composableBuilder(
+    column: $table.positionMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$ProjectsTableFilterComposer get projectId {
     final $$ProjectsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -5958,6 +6015,11 @@ class $$ProjectAudiosTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get positionMs => $composableBuilder(
+    column: $table.positionMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ProjectsTableOrderingComposer get projectId {
     final $$ProjectsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -6007,6 +6069,11 @@ class $$ProjectAudiosTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get positionMs => $composableBuilder(
+    column: $table.positionMs,
+    builder: (column) => column,
+  );
 
   $$ProjectsTableAnnotationComposer get projectId {
     final $$ProjectsTableAnnotationComposer composer = $composerBuilder(
@@ -6066,6 +6133,7 @@ class $$ProjectAudiosTableTableManager
                 Value<String> modelId = const Value.absent(),
                 Value<bool> isStale = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<int> positionMs = const Value.absent(),
               }) => ProjectAudiosCompanion(
                 projectId: projectId,
                 directory: directory,
@@ -6073,6 +6141,7 @@ class $$ProjectAudiosTableTableManager
                 modelId: modelId,
                 isStale: isStale,
                 createdAt: createdAt,
+                positionMs: positionMs,
               ),
           createCompanionCallback:
               ({
@@ -6082,6 +6151,7 @@ class $$ProjectAudiosTableTableManager
                 required String modelId,
                 Value<bool> isStale = const Value.absent(),
                 required DateTime createdAt,
+                Value<int> positionMs = const Value.absent(),
               }) => ProjectAudiosCompanion.insert(
                 projectId: projectId,
                 directory: directory,
@@ -6089,6 +6159,7 @@ class $$ProjectAudiosTableTableManager
                 modelId: modelId,
                 isStale: isStale,
                 createdAt: createdAt,
+                positionMs: positionMs,
               ),
           withReferenceMapper: (p0) => p0
               .map(

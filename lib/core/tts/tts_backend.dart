@@ -13,7 +13,10 @@ class PcmAudio {
   /// Latinh. Phải báo cho giáo viên nghe lại; không ghi vào log.
   final List<String> unknownWords;
 
-  int get durationMs => (samples.length * 1000 / sampleRate).round();
+  int get durationMs => durationOf(samples.length);
+
+  /// Thời lượng của [count] mẫu, tính bằng mili giây.
+  static int durationOf(int count) => (count * 1000 / sampleRate).round();
 }
 
 /// Một cách sinh giọng: Kokoro hoặc Kitten qua sherpa-onnx, sau này là TTS hệ

@@ -121,7 +121,11 @@ App chính, theo `pubspec.lock` ở gốc repo:
 | `connectivity_plus`, `device_info_plus` | 7.3.2, 13.3.0 | BSD-3-Clause |
 | `nm`, `dbus` (kéo theo bởi `connectivity_plus`, chỉ chạy trên Linux) | 0.6.0, 0.8.1 | MPL-2.0, không sửa mã nên chỉ cần ghi nguồn |
 | `just_audio` | 0.10.6 | MIT và Apache-2.0 |
-| `audio_session`, `rxdart` (kéo theo bởi `just_audio`) | 0.2.4, 0.28.0 | MIT, Apache-2.0 |
+| `audio_session`; `rxdart` (kéo theo bởi `just_audio`) | 0.2.4, 0.28.0 | MIT, Apache-2.0 |
+| `audio_service`, `audio_service_platform_interface`, `audio_service_web` (phát nền và màn hình khoá; bản web không vào app) | 0.18.19, 0.1.3, 0.1.4 | MIT |
+| `flutter_cache_manager` (kéo theo bởi `audio_service` để tải ảnh bìa; app không dùng ảnh bìa) | 3.6.0 | MIT |
+| `sqflite` và các gói theo nền tảng (kéo theo bởi `flutter_cache_manager`) | 2.4.8 | BSD-2-Clause |
+| AndroidX Media và Core (qua `audio_service`) | 1.7.0, 1.13.1 | Apache-2.0 |
 | AndroidX Media3 ExoPlayer (qua `just_audio`) | 1.4.1 | Apache-2.0 |
 | `synchronized` (kéo theo bởi `just_audio`) | 3.6.1+3 | MIT |
 | `xml`, `petitparser` (kéo theo bởi `xml` và `dbus`) | 7.2.0, 7.3.0 | MIT |

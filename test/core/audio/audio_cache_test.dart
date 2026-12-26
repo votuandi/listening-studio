@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:listening_studio/core/audio/audio_cache.dart';
+import 'package:listening_studio/core/audio/wav.dart';
 import 'package:listening_studio/core/tts/tts_backend.dart';
 import 'package:listening_studio/data/database.dart';
 import 'package:listening_studio/data/repositories/audio_cache_repository.dart';
@@ -13,13 +14,14 @@ import '../../support/test_database.dart';
 const _kokoro = 'kokoro-82m-int8';
 
 void main() {
+  late AppDatabase db;
   late AudioCacheRepository entries;
   late AudioCacheStore store;
 
   setUp(() {
     final root = Directory.systemTemp.createTempSync('ls_cache_');
     addTearDown(() => root.deleteSync(recursive: true));
-    final db = openTestDatabase();
+    db = openTestDatabase();
     addTearDown(db.close);
     entries = AudioCacheRepository(db);
     store = AudioCacheStore(Directory('${root.path}/cache'), entries);
@@ -161,8 +163,12 @@ void main() {
       }
     }
 
-    AudioCacheStore limited(int limit) =>
-        store = AudioCacheStore(store.directory, entries, limit: limit);
+    /// Dọn xong thì còn tối đa [left] byte, tức 90% của giới hạn.
+    AudioCacheStore limited(int left) => store = AudioCacheStore(
+      store.directory,
+      entries,
+      limit: (left / 0.9).ceil(),
+    );
 
     test('mặc định 500 MB', () {
       expect(store.limit, 500 * 1000 * 1000);
@@ -182,6 +188,19 @@ void main() {
       expect(files(), {'d.wav', 'e.wav'});
       expect(await store.read('b'), isNull);
       expect(await store.read('d'), isNotNull);
+    });
+
+    test('cache đầy: dọn dư ra 10% nên không quét lại sau mỗi câu', () async {
+      final counted = _CountedList(db);
+      store = AudioCacheStore(store.directory, counted, limit: 20000);
+      for (var i = 0; i < 40; i++) {
+        await write('$i', sentence);
+        expect(files().length, lessThanOrEqualTo(20));
+      }
+      // Lần đầu để đo, rồi cứ ba câu một lần từ câu thứ 21.
+      expect(counted.scans, 8);
+      expect(files(), hasLength(greaterThanOrEqualTo(18)));
+      expect({for (final hash in await rows()) '$hash.wav'}, files());
     });
 
     test('đọc lại một câu là vừa dùng nó', () async {
@@ -280,6 +299,19 @@ void main() {
       expect(await store.known(['a', 'b', 'c']), {'b'});
     });
 
+    test('câu có tệp hỏng không được báo là đã có', () async {
+      await fill(['cut', 'empty', 'header', 'other', 'good']);
+      final bytes = file('cut').readAsBytesSync();
+      file('cut').writeAsBytesSync(bytes.sublist(0, 500));
+      file('empty').writeAsBytesSync([]);
+      file('header').writeAsBytesSync([0, ...bytes.skip(1)]);
+      // Trọn vẹn nhưng dài khác với bảng tra.
+      file('other').writeAsBytesSync(encodeWav16(Float32List(240), 24000));
+      expect(await store.known(['cut', 'empty', 'header', 'other', 'good']), {
+        'good',
+      });
+    });
+
     test('dọn hỏng thì câu vừa ghi vẫn dùng được', () async {
       limited(1000);
       await fill(['a']);
@@ -316,4 +348,17 @@ class _NoList extends Fake implements AudioCacheRepository {
     modelId: modelId,
     unknownWords: unknownWords,
   );
+}
+
+/// Đếm số lần đọc cả bảng tra, tức số lần quét cache.
+class _CountedList extends AudioCacheRepository {
+  _CountedList(super._db);
+
+  int scans = 0;
+
+  @override
+  Future<List<AudioCacheEntry>> getAll() {
+    scans++;
+    return super.getAll();
+  }
 }

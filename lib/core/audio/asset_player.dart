@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
 
+import 'playback_turn.dart';
+
 /// Phát file âm thanh ngắn đóng gói trong app.
 abstract interface class AssetPlayer {
   /// Nạp trước để lần [play] đầu tiên phát được ngay.
@@ -48,6 +50,7 @@ class _JustAudioAssetPlayer implements AssetPlayer {
     await prepare(asset);
     if (turn != _turn) return;
     await _player.seek(Duration.zero);
+    await playbackTurn.take(stop);
     if (turn == _turn) await _player.play();
   }
 
