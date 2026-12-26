@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "repository": "votuandi/listening-studio",
-  "generation": 475,
+  "generation": 476,
   "active": {
     "run_id": "8cef1a98-a8d9-48ab-98a5-249396fd471a",
     "task": {
@@ -25,9 +25,9 @@
     "session_ref": "",
     "lease": {
       "owner": "5ae00dff-289f-4509-8159-7b874b96bb8b",
-      "expires_at": 1798315312.3160489
+      "expires_at": 1798315440.7571545
     },
-    "updated_at": 1798313512.3160477,
+    "updated_at": 1798313640.7571537,
     "unresolved_failures": [],
     "plan": {
       "policy_version": 2,
@@ -302,23 +302,6 @@
           "deadline": "before_release"
         },
         {
-          "id": "android-integration",
-          "status": "deferred",
-          "tested_head_sha": "1ff1cd7d11413b32fce79ed6cab6f656c93422b5",
-          "platform": "android",
-          "command": "not run (deferred)",
-          "summary": "Deferred to release: android-integration on android native runtime.",
-          "timestamp": 1798312690.0700674,
-          "os": "not run (deferred)",
-          "device": "not run (deferred)",
-          "build": "not run (deferred)",
-          "artifacts": [],
-          "reason": "Release-gate check; development runs on the emulator.",
-          "method": "Run the mapped AC on android native runtime with a development build of the recorded head.",
-          "completion_condition": "android-integration passed with artifacts for every mapped AC.",
-          "deadline": "before_release"
-        },
-        {
           "id": "ios-build",
           "status": "deferred",
           "tested_head_sha": "1ff1cd7d11413b32fce79ed6cab6f656c93422b5",
@@ -496,6 +479,24 @@
             ".agents/evidence/android-build.json"
           ],
           "build_kind": "development"
+        },
+        {
+          "id": "android-integration",
+          "status": "passed",
+          "tested_head_sha": "1ff1cd7d11413b32fce79ed6cab6f656c93422b5",
+          "platform": "android",
+          "command": "python3 scripts/agents/android.py integration",
+          "summary": "exit 0 in 715s; 1 log lines",
+          "timestamp": 1798313626.4592645,
+          "os": "Linux 6.18.58.1-microsoft-standard-WSL2",
+          "device": "emulator-5554",
+          "build": "1ff1cd7d11413b32fce79ed6cab6f656c93422b5",
+          "artifacts": [
+            ".agents/evidence/logs/android-integration-1ff1cd7d-1798312911.log",
+            ".agents/evidence/integration/report.json"
+          ],
+          "build_kind": "development",
+          "runtime": true
         }
       ]
     }
