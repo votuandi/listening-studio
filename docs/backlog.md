@@ -64,14 +64,13 @@ Mục tiêu: app tải được model về, đọc được một câu bất k�
   - Integration test chứng minh trình phát chạy hết câu trên máy ảo, không chứng minh nghe đúng; cần người nghe thử ở `/dev/tts`.
   - App ở nền mà đang tạo bài thì không giải phóng model; 5 phút tính lại từ khi đọc xong câu cuối.
   - Huỷ: câu đang đọc chạy hết và trả về đủ, các câu sau báo huỷ. Engine không ghi cache; US-24 chỉ ghi âm thanh engine trả về.
-  - Từ không có cách đọc (tên Việt có dấu, chữ số) làm cả câu báo lỗi kèm danh sách từ, không bỏ qua im lặng. Câu trên 500 âm vị bị từ chối vì Kitten làm sập app từ khoảng 505.
-  - Ranh giới với US-16: `lib/core/tts/g2p.dart` là bản tạm chép từ thử nghiệm US-02, còn các lỗi đọc đã ghi ở `docs/spikes/us-02-g2p.md`. US-16 chuyển nó vào `packages/text_prep`, thêm chuẩn hoá và tách câu dưới 500 âm vị. Khoá cache nên gồm phiên bản G2P.
+  - Từ US-16, câu có từ lạ vẫn được đọc và kèm danh sách từ lạ; chỉ câu không có từ nào đọc được mới báo lỗi. Câu quá 500 âm vị được cắt rồi nối lại, vì Kitten làm sập app từ khoảng 505.
   - Tạm thời cho đến Gate 1, đặt ở `lib/core/tts/tts_config.dart`: số luồng bằng nửa số nhân, tối đa 4.
 - [ ] [US-09](stories/US-09.md) Màn Giọng đọc: danh sách và nghe thử (3 SP, Must)
   - Danh sách giọng của gói đang dùng, lọc, nghe thử với ô Câu thử, giọng yêu thích và trạng thái chưa có gói đã có.
   - Còn nợ máy thật (`before_release`): bấm ▶ tới lúc có tiếng ≤ 1,5 giây (lần đầu còn phải nạp model), và chạy trên iOS. Cần người nghe thử từng giọng; integration test chỉ chứng minh trình phát chạy.
   - Gói Chuẩn có 10 giọng đã chọn ở US-01, không phải 28 như mockup (không có Lily, Lewis); màn hình ghi số giọng thật. Tên giọng gói Nhẹ lấy từ `config.json` của Kitten. Cài cả hai gói thì hiện gói Chuẩn cho đến khi US-10 có gói mặc định.
-  - Ô Câu thử đọc được giờ (7:45) nhờ bản tạm `lib/core/tts/clock_times.dart`; số khác báo "Chưa đọc được". US-16 thay tệp này bằng `TextPrep`.
+  - Ô Câu thử qua `TextPrep` (US-16): đọc được số, giờ, tiền; từ lạ vẫn đọc và hiện "Từ lạ, hãy nghe lại".
   - Góp ý từ review, chưa làm: đổi bộ lọc làm ẩn giọng đang phát thì không còn nút dừng giọng đó trên màn hình.
 - [ ] [US-10](stories/US-10.md) Quản lý model: dung lượng, xoá, đổi mặc định (2 SP, Should)
   - Màn Gói giọng đọc (mở từ Cài đặt) đã có đủ 4 AC: dung lượng đo từ đĩa, tải thêm, cập nhật, đặt mặc định, xoá gói, xoá cache. Đã xử lý hai việc chuyển từ review US-07 về `setAllowMobile`: quá hạn thì thẻ tải báo lỗi và thử lại được, bỏ phép 4G mà chưa áp dụng được thì dừng tải.
@@ -97,7 +96,7 @@ Mục tiêu: giáo viên tạo được bài nghe dạng đoạn văn bằng cá
   - Góp ý nhỏ từ review, chưa sửa: gõ Telex làm chuỗi ngắn lại (`aa` → `â`) bị `TextHistory` coi là xoá nên bước hoàn tác vụn; dán trong nửa giây sau khi gõ thì gộp chung một bước. Mở menu ⋮ đúng lúc đang chờ lưu để rời màn thì `pop()` đóng menu thay vì màn soạn.
   - Bài mới đặt con trỏ ở khung soạn theo journey US-12; journey US-11 muốn tiêu đề được chọn sẵn, nên chạm vào tiêu đề lần đầu sẽ chọn cả để gõ đè.
   - Nút "Tạo âm thanh" khi bấm được chỉ báo bản này chưa tạo được âm thanh; US-23 nối vào pipeline và bỏ chuỗi `editorCreateUnavailable`.
-  - Phần của mockup E01 chờ story khác: thẻ người đọc, nút cài đặt bài (US-26), nút chèn tag và gạch chân cách đọc (US-16, US-27).
+  - Phần của mockup E01 chờ story khác: thẻ người đọc, nút cài đặt bài (US-26), nút chèn tag và gạch chân cách đọc ngay trong khung soạn (US-27, dùng `explain`). Xem trước dạng câu đã hiện "Đọc là" (US-16).
   - Mỗi đoạn là một dòng `segments`, giữ cả dòng trống ở cuối; đọc và ghi qua `SegmentRepository.readPassage`/`savePassage`.
 - [ ] [US-13](stories/US-13.md) Import .txt (2 SP, Must)
   - Import từ ⋮ và "Mở bằng" đã có trên Android. Còn nợ máy thật (`before_release`): mở file .txt từ Zalo và Files trên Android, iPhone. Phần iOS (`AppDelegate.swift`, `SceneDelegate.swift`, `Info.plist`) chưa build lần nào vì cần Mac.
@@ -119,12 +118,14 @@ Mục tiêu: giáo viên tạo được bài nghe dạng đoạn văn bằng cá
   - Hình minh hoạ vẽ bằng widget, không phải ảnh chụp Word. Tên mục menu theo AC ("Lưu thành"); chưa đối chiếu với Word và WPS bản tiếng Việt.
   - Log gồm nguồn, loại lỗi và tên kiểu của lỗi gốc, ghi vào log hệ điều hành (`logImportError`), không lưu thành tệp.
 - [ ] [US-16](stories/US-16.md) Text normalizer và tách câu (5 SP, Must)
-  - US-12 đã đưa `splitParagraphs`, `splitSentences` vào `packages/text_prep` cùng `vectors.json` (mới có `input`, `sentences`). Còn lại: cắt câu dài, chuẩn hoá, `explain(text)`, và các chỗ tách chưa chắc: `"Where are you?" Anna asked.` đang tách làm hai, `at 9 a.m. Monday` và `the U.S. Army` cũng vậy; `Plan B. Then` thì không tách; dấu chấm dính liền tag hay chữ sau (`animals.[pause 2] We`) không tách; `[pause 2]` đứng riêng một dòng hiện thành một câu trong xem trước (cùng US-27).
-  - Việc từ US-08: tên Việt không dấu hay gặp trong đề (Anh, Huong, Tuan, Ngoc, Khanh, Hieu…) phải đọc được, cần từ điển riêng. Hiện engine báo lỗi cả câu khi có một từ lạ; US-16 phải để câu vẫn đọc được mà vẫn báo từ lạ cho giáo viên, không bỏ qua im lặng.
-  - Lỗi đã biết từ review US-02, sửa khi đưa G2P vào `packages/text_prep`:
-    - `He said "A car is here."` đọc mạo từ "A" thành tên chữ cái.
-    - Chữ dạng NFD (dán từ máy Apple) phải được chuẩn hoá NFC trước G2P.
-    - Dòng 1 của `spikes/tts_benchmark/assets/g2p/exam_words.tsv` ghi "Phiên âm viết tay"; thật ra do agent viết và chưa có người kiểm.
+  - `packages/text_prep` có tách câu, chuẩn hoá (`explain`), G2P và 174 vector (230 câu). Trang `/dev/textprep`, ô Câu thử, `/dev/tts` và Xem trước dạng câu đều dùng chung. Test chạy bằng `dart test packages/text_prep`, không phải `flutter test test/text_prep` như journey ghi.
+  - Còn nợ (`before_release`): người nghe thử bản đọc trên máy thật Android và iOS, nhất là tên Việt và giọng Anh-Anh. Bảng tên Việt, bảng ngoại lệ và câu trong vector do agent viết, chưa có người kiểm.
+  - AC4 đo trên máy phát triển: 5.000 từ dày số và giờ mất khoảng 110–120 ms (bản biên dịch sẵn, tính cả tách câu). Chưa đo trên điện thoại, nơi có thể chậm hơn vài lần (`before_release`). Màn hình chỉ gọi `explain` cho câu đang hiện; US-23 phải chạy nó ngoài main isolate.
+  - Từ lạ: chữ Latinh được đọc đoán theo mặt chữ; chữ Hán, emoji thì bỏ. Cả hai đều nằm trong `PcmAudio.unknownWords`. US-23 và US-24 phải lưu danh sách này cùng audio và báo cho giáo viên, kể cả khi câu lấy từ cache.
+  - Câu quá 400 ký tự được cắt ở dấu câu ngay trong `splitSentences`. Backend cắt tiếp theo số âm vị (tối đa 500) rồi nối âm thanh, nên câu nào cũng đọc được.
+  - Cách đọc đã chọn khi tài liệu không nói: số có "and" kiểu Anh; ngày `5/6/2024` hiểu là ngày trước tháng; số điện thoại và mã đọc từng số, 0 là "oh"; số bốn chữ số từ 1100 đến 2099 đọc như năm; 13:00 là "thirteen hundred".
+  - Việc cho US-24: khoá cache gồm `g2pVersion`. Việc cho US-27: tag chưa được tách, nên `[pause 2]` hiện vẫn bị đọc thành chữ và đứng riêng một dòng thì thành một câu; tách tag trước khi gọi `explain`.
+  - Giới hạn: từ đồng tự (lead, live, record, wind) vẫn chỉ có một cách đọc; giáo viên sửa bằng từ điển của US-29. Tên Việt trùng từ tiếng Anh (Son, Van, My, Ha) chỉ đọc kiểu Việt khi đứng cạnh tên Việt khác.
 
 ### Sprint 3 · Hội thoại (tuần 7–8, 14 SP)
 

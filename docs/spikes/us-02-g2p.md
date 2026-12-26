@@ -76,7 +76,7 @@ Số từ không có cách đọc trong 5.000 từ tiếng Anh thông dụng tr�
 4. Vẫn không có thì trả về nguyên từ trong danh sách từ lạ để app báo cho giáo viên. Chữ số và ký hiệu như `&`, `$`, `%` cũng vậy khi TextPrep chưa đổi thành chữ.
 5. Từ có dấu không bị bỏ dấu để tra, vì "Huệ" sẽ thành "hue". Chỉ vài từ mượn như "café", "naïve", "résumé" có trong bảng; từ khác được báo là từ lạ.
 
-Mã: [`g2p.dart`](../../spikes/tts_benchmark/lib/src/g2p.dart), thuần Dart. CMUdict nặng 3,5 MB chưa nén.
+Mã: từ US-16 nằm ở [`packages/text_prep`](../../packages/text_prep/lib/src/g2p.dart), thuần Dart; công cụ đo của thử nghiệm dùng chung bản đó. CMUdict nặng 3,5 MB chưa nén.
 
 ## Giới hạn
 
@@ -89,6 +89,17 @@ Mã: [`g2p.dart`](../../spikes/tts_benchmark/lib/src/g2p.dart), thuần Dart. CM
 
 1. **Nghe hai file mẫu** và danh sách trong app, xác nhận giọng Anh-Anh dùng được cho đề thi.
 2. **LAME trên iOS (US-32).** Đề xuất: giữ MP3 trên cả hai nền tảng, công khai mã LAME kèm object file để liên kết lại. Muốn tránh hẳn rủi ro thì bỏ MP3 trên iOS, nhưng khi đó phải đổi AC của US-32.
+
+## Cập nhật từ US-16
+
+Các lỗi thật liệt kê ở trên và hai lỗi về chữ cái A đã sửa. Đo lại cùng cách:
+
+| Giọng | 200 từ đề thi | Ngoài danh sách (1.494 từ), khác từ điển đối chiếu |
+| --- | --- | --- |
+| Anh-Mỹ | 0/200 | 72 (4,8%), trước là 78 |
+| Anh-Anh | 0/200 | 24 (1,6%), trước là 38 |
+
+Danh sách 1.494 từ này không còn là "để riêng" với các từ vừa sửa, vì chính nó đã chỉ ra chúng. Từ lạ nay được đọc đoán theo mặt chữ và vẫn báo cho giáo viên. Tên Việt hay gặp có bảng riêng, do agent viết, chưa có người kiểm.
 
 ## Việc cho story sau
 

@@ -65,6 +65,8 @@ Eigen (MPL-2.0) chỉ đòi công khai tệp Eigen bị sửa. App không sửa,
 | [`malsami`](https://pub.dev/packages/malsami) 0.0.3 | **Không dùng** | Mã MIT nhưng kèm đúng bốn tệp gold và silver của misaki |
 | [Britfone](https://github.com/JoseLlarena/Britfone) 3.0.1 | **Không đưa vào app** | Ghi MIT, nhưng nguồn gồm Wiktionary và các từ điển Collins, Oxford, Cambridge, MacMillan |
 
+Bảng ngoại lệ, tên Việt Nam (`packages/text_prep/lib/src/vietnamese_names.dart`) và luật đoán từ lạ do agent viết tay cho dự án, không lấy từ từ điển nào ở bảng trên và chưa có người kiểm.
+
 App đóng gói CMUdict ở `assets/g2p/cmudict.dict.gz` (nén gzip, nội dung không đổi, test kiểm SHA256) cùng `cmudict-LICENSE.txt`.
 
 Dữ liệu sinh từ espeak-ng có phải tuân theo GPL không là câu hỏi pháp lý chưa ngã ngũ. [GPL-3.0 mục 2](https://spdx.org/licenses/GPL-3.0-or-later.html) nói đầu ra chỉ chịu GPL khi bản thân nội dung đó là tác phẩm phái sinh, và một từ điển chép hàng loạt phát âm từ `dictsource/` có thể bị xem như vậy. Đã có CMUdict thay thế nên không cần nhận rủi ro này.
@@ -128,6 +130,7 @@ App chính, theo `pubspec.lock` ở gốc repo:
 | `archive`, `posix` | 4.8.0, 6.5.4 | MIT |
 | `file_picker` và các gói theo nền tảng (`android_file_picker` 2.4.1, `file_picker_darwin` 2.7.1) | 13.6.3 | MIT |
 | `cross_file` (kéo theo bởi `file_picker`) | 0.3.5+5 | BSD-3-Clause |
+| `unorm_dart` (qua `packages/text_prep`) | 0.3.4 | MIT |
 | `crypto`, `path`, `http` | 3.0.8, 1.9.1, 1.7.0 | BSD-3-Clause |
 | `sherpa_onnx` và các gói native theo nền tảng (kèm ONNX Runtime và các thư viện ở mục Runtime) | 2.0.4 | Apache-2.0 |
 | `drift_dev`, `build_runner` (chỉ dùng khi build và test) | 2.36.0, 2.17.2 | MIT, BSD-3-Clause |
