@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Chữ trong thông báo tải của background_downloader. -->
 <resources>
+    <!-- SaveFileActivity.kt -->
+    <string name="save_file">Lưu vào Tệp</string>
+    <string name="save_file_done">Đã lưu file</string>
+    <string name="save_file_failed">Không lưu được file. Hãy kiểm tra dung lượng trống rồi thử lại.</string>
+    <!-- Chữ trong thông báo tải của background_downloader. -->
     <string name="bg_downloader_cancel">Huỷ</string>
     <string name="bg_downloader_pause">Tạm dừng</string>
     <string name="bg_downloader_resume">Tải tiếp</string>

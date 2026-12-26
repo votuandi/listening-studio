@@ -1,5 +1,7 @@
 package com.listeningstudio.app
 
+import android.content.Intent
+import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -7,6 +9,13 @@ import java.io.File
 
 class MainActivity : FlutterActivity() {
     private var openedFiles: OpenedFiles? = null
+
+    /** share_plus mở share sheet qua đây. */
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        SaveFileActivity.addTo(intent, this)
+        @Suppress("DEPRECATION")
+        super.startActivityForResult(intent, requestCode, options)
+    }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         openedFiles?.close()

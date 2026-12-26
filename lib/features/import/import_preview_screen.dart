@@ -10,6 +10,7 @@ import '../../domain/passage.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../ui/app_button.dart';
 import '../../ui/warning_box.dart';
+import 'dialogue_template_controller.dart';
 import 'import_name_list.dart';
 
 /// Mở màn xem trước. [onImport] ghi các lượt thoại vào bài và trả về false khi
@@ -266,6 +267,8 @@ class _ImportPreviewScreenState extends State<ImportPreviewScreen> {
             ),
           ),
         ],
+        const Divider(height: 1),
+        const DialogueTemplateTile(),
       ],
     );
   }

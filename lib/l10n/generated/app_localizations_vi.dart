@@ -1311,4 +1311,40 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get newProjectDialogueFile => '.xlsx / .csv';
+
+  @override
+  String get templateDownload => 'Tải file mẫu';
+
+  @override
+  String get templateDownloadHint => 'File Excel có sẵn ví dụ và hướng dẫn';
+
+  @override
+  String get templateFailed =>
+      'Không tạo được file mẫu. Hãy kiểm tra dung lượng trống rồi thử lại.';
+
+  @override
+  String get templateSheet => 'Hội thoại';
+
+  @override
+  String get templateSpeaker => 'Nhân vật';
+
+  @override
+  String get templateLine => 'Lời thoại';
+
+  @override
+  String get templateGuideSheet => 'Hướng dẫn';
+
+  @override
+  String templateGuide(
+    int minCharacters,
+    int maxCharacters,
+    int maxName,
+    int maxWords,
+  ) {
+    final intl.NumberFormat maxWordsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String maxWordsString = maxWordsNumberFormat.format(maxWords);
+
+    return 'Cách điền file hội thoại\n1. Mở sheet “Hội thoại”. Mỗi dòng là một lượt thoại.\n2. Cột A là tên nhân vật, cột B là lời thoại. Giữ nguyên dòng tiêu đề.\n3. Xoá 6 dòng ví dụ rồi nhập bài của bạn.\n4. Mỗi bài có $minCharacters–$maxCharacters nhân vật, tên dài tối đa $maxName ký tự.\n5. Để trống ô tên nếu người ở dòng trên nói tiếp.\n6. Dòng không có lời thoại sẽ bị bỏ qua.\n7. Mỗi bài tối đa $maxWordsString từ.\n8. Lưu file dạng .xlsx, gửi vào điện thoại, rồi trong app mở bài hội thoại và chọn ⋮ → Import Excel/CSV.';
+  }
 }

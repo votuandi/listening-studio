@@ -49,6 +49,12 @@
                 <data android:mimeType="text/comma-separated-values"/>
             </intent-filter>
         </activity>
+        <!-- Mục "Lưu vào Tệp" trong share sheet, xem SaveFileActivity.kt. -->
+        <activity
+            android:name=".SaveFileActivity"
+            android:exported="false"
+            android:label="@string/save_file"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
