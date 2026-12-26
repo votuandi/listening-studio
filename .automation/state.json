@@ -1,8 +1,34 @@
 {
   "schema_version": 2,
   "repository": "votuandi/listening-studio",
-  "generation": 273,
-  "active": null,
+  "generation": 274,
+  "active": {
+    "run_id": "07df836c-0181-41a6-8da9-d4535b87b0d2",
+    "task": {
+      "id": "us-18-7475557f3d",
+      "title": "[US-18](stories/US-18.md) Editor hội thoại (5 SP, Must)",
+      "section": "Sprint 3 · Hội thoại (tuần 7–8, 14 SP)",
+      "release": "MVP",
+      "line": 144,
+      "done": false
+    },
+    "base_sha": "293f40f50707cfa50f8c3f48d0484db6d07f8ede",
+    "branch": "agent/us-18-7475557f3d",
+    "phase": "scope",
+    "pr_number": null,
+    "head_sha": null,
+    "evidence_version": 2,
+    "pending": [],
+    "definition_of_done": false,
+    "flatform": "android",
+    "mode": "auto",
+    "session_ref": "",
+    "lease": {
+      "owner": "5ae00dff-289f-4509-8159-7b874b96bb8b",
+      "expires_at": 1798262201.5324867
+    },
+    "updated_at": 1798260401.5324867
+  },
   "history": [
     {
       "run_id": "adfaedc6-dfcb-4348-bec5-2c4c934eac2e",
