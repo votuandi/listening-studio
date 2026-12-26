@@ -271,7 +271,15 @@ class BackgroundLessonPlayer extends BaseAudioHandler implements LessonPlayer {
   Future<void> fastForward() => seek(playback.position + lessonSkip);
 
   @override
-  Future<void> setSpeed(double speed) => _player.setSpeed(speed);
+  Future<void> setSpeed(double speed) async {
+    if (!playback.isPlaying) return _player.setSpeed(speed);
+    // Phần đã nằm trong bộ đệm của loa vẫn kêu theo tốc độ cũ, còn vị trí thì
+    // tính ngay theo tốc độ mới: đo được lệch tới 250 ms cho đến hết bài. Nhảy
+    // lại đúng chỗ đang nghe để bỏ phần đệm đó.
+    final position = playback.position;
+    await _player.setSpeed(speed);
+    await seek(position);
+  }
 
   @override
   Future<void> stop() async {

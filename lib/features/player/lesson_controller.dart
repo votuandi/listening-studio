@@ -231,9 +231,13 @@ class LessonController extends Notifier<LessonState> {
     if (isMine) unawaited(_player.stop());
   }
 
-  void _follow(LessonPlayback playback) {
+  void _follow(LessonPlayback event) {
     final track = _track;
     if (track == null) return;
+    // Tin gửi trước lúc nhảy câu có thể tới sau, làm highlight nháy về chỗ cũ.
+    // Chỉ dùng vị trí trong tin khi trình phát đã bỏ bài này.
+    final now = _player.playback;
+    final playback = now.track == track ? now : event;
     if (playback.track != track) {
       if (_isLoading) return;
       _track = null;

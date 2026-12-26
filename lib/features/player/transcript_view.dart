@@ -253,10 +253,16 @@ class _SentenceRow extends ConsumerWidget {
                 textBaseline: TextBaseline.alphabetic,
                 spacing: AppSpacing.sm,
                 children: [
-                  Text(
-                    minutesSeconds(sentence.start),
-                    style: theme.textTheme.bodySmall!.copyWith(
-                      color: scheme.onSurfaceVariant,
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minWidth: MediaQuery.textScalerOf(context)
+                          .scale(AppSize.transcriptTime),
+                    ),
+                    child: Text(
+                      minutesSeconds(sentence.start),
+                      style: theme.textTheme.bodySmall!.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                   Expanded(

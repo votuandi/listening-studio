@@ -32,6 +32,9 @@ abstract final class AppSize {
 
   /// Nút phát tròn của trình phát.
   static const double playLarge = 76;
+
+  /// Cột mốc thời gian của transcript ở cỡ chữ thường.
+  static const double transcriptTime = 34;
   static const double input = 52;
   static const double navBar = 68;
   static const double fab = 64;
