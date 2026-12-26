@@ -181,10 +181,19 @@ Mục tiêu: có bản demo end-to-end. Giáo viên soạn bài, gán giọng, b
   - Cần chủ dự án xem: bài chưa từng tạo âm thanh mà đổi giọng cũng hiện "Cần tạo lại" (cả ở Thư viện), đúng journey 4 nhưng chữ hơi lệch nghĩa cho đến khi có US-23.
   - Schema v6: `projects.voice_id` (người đọc của đoạn văn) và `segments.audio_stale`. Vùng giọng của bài nay là `ProjectAccent` (Mỹ, Anh, Trộn), lưu ở cột `accent` cũ.
 - [ ] [US-22](stories/US-22.md) Nghe thử từng câu / lượt thoại (3 SP, Must)
+  - Nút ▶ cạnh từng lượt thoại và từng câu ở "Xem trước dạng câu" đã có: đọc trọn lượt theo từng câu, bấm câu khác thì huỷ, có cache. Còn nợ (`before_release`): AC1 (≤ 1,5 giây) phải đo trên máy tầm trung thật; người nghe thử; đi hết journey trên máy Android thật và iPhone.
+  - Đo trên máy ảo với gói Chuẩn, từ lúc bấm tới lúc có tiếng: câu 11 từ khi model đã nạp 6,1 giây, lần đầu tiên kể cả nạp model 7,1 giây (câu 2 từ), lấy từ cache 0,17 giây. Gần như toàn bộ là thời gian model sinh giọng, nên AC1 phụ thuộc RTF của máy thật (US-01). Cần chủ dự án xem: máy thật không đạt 1,5 giây thì phải chọn gói Nhẹ hoặc sửa AC. Máy sinh chậm hơn tốc độ đọc thì lượt nhiều câu có khoảng chờ giữa hai câu, nút hiện vòng xoay.
+  - Sửa chữ, xoá, đổi người nói, đổi giọng, mở bảng khác, rời màn hoặc xuống nền thì dừng tiếng. Đổi chỗ lượt thì vẫn nghe tiếp. Đang sửa mà bấm ▶ thì đọc đúng chữ vừa gõ.
+  - Câu model đang đọc dở không ngắt được (US-08), nên bấm câu khác phải chờ nó đọc xong; câu đó vẫn vào cache.
+  - Chỗ nối cho story sau: `SentenceAudio.load` (`lib/core/audio/sentence_audio.dart`) lấy âm thanh một câu từ cache hoặc engine, US-23 gọi nó với `TtsPriority.render`; `speed` đang là 1 cho tới US-26.
+  - Review US-21 nêu máy chỉ có gói Nhẹ có thể bị gán giọng gói Chuẩn khi trạng thái gói chưa tải xong (`project_voices.dart`): không xảy ra, vì `main` mở xong trình tải rồi mới mở app nên gói mặc định đã biết từ khung hình đầu. Đã sửa góp ý còn lại: bấm mở bảng giọng khi dữ liệu còn đang đọc thì chờ thay vì báo lỗi.
+  - Chưa làm, ngoài phạm vi: chip nhân vật (`character_strip.dart`) có thao tác bấm giữ nhưng nút trợ năng đó không có nhãn cho TalkBack.
 - [ ] [US-23](stories/US-23.md) Pipeline tạo bài nghe (render, ghép, tiến trình) (8 SP, Must)
   - Từ US-21: tạo xong thì tắt `segments.audio_stale` và điền `AudioStatus.ready`. Dấu này mới chỉ bật khi đổi giọng; sửa chữ, đổi người nói của lượt, xoá nhân vật có chuyển lượt, đổi gói mặc định cũng làm âm thanh cũ sai và phải tính thêm. Giọng của đoạn văn ở `Project.voiceId`, quy đổi bằng `spokenVoices`.
   - Từ US-10: pipeline lấy giọng qua `equivalentVoices`, truyền đủ giọng của cả bài, và tính khoá cache (US-24) theo giọng và model đã quy đổi.
 - [ ] [US-24](stories/US-24.md) Cache audio theo câu (3 SP, Must)
+  - Từ US-22, đã có: khoá `audioCacheKey` (chữ sau `TextPrep`, giọng, tốc độ, model, phiên bản, `g2pVersion`), `AudioCacheStore.read`/`write` (`lib/core/audio/audio_cache.dart`), cột `audio_cache.unknown_words` (schema v7) và test cho khoá, có/không có trong cache, tệp mất hoặc hỏng, ghi dở.
+  - Còn lại: giới hạn dung lượng, dọn LRU (cần thêm cột thời điểm dùng gần nhất), không xoá tệp đang được dùng, và dọn tệp `*.tmp` hoặc `.wav` không có trong bảng tra do app bị tắt giữa lúc ghi.
 - [ ] [US-25](stories/US-25.md) Trình phát bài nghe trong app (3 SP, Must)
 
 ### Sprint 5 · Tuỳ chỉnh bài nghe (tuần 11–12, 17 SP)
@@ -193,6 +202,7 @@ Mục tiêu: bài nghe có cấu trúc và nhịp đọc giống đề thi thậ
 
 - [ ] [US-26](stories/US-26.md) Tuỳ chỉnh tốc độ và khoảng nghỉ (3 SP, Must)
 - [ ] [US-27](stories/US-27.md) Tag inline: pause, spell, digits (5 SP, Must)
+  - Từ review US-21 và US-22: tag đứng riêng một dòng (`[pause 2]`) có thể thành câu nghe thử đầu tiên của người đọc (`firstSentence`), và thành một câu có nút ▶ ở "Xem trước dạng câu".
 - [ ] [US-28](stories/US-28.md) Lặp lại bài, câu dẫn, beep (3 SP, Should)
 - [ ] [US-29](stories/US-29.md) Từ điển phát âm tuỳ chỉnh (3 SP, Should)
 - [ ] [US-30](stories/US-30.md) Chuẩn hoá âm lượng khi ghép (3 SP, Should)
