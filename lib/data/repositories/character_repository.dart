@@ -97,6 +97,9 @@ class CharacterRepository {
       _db.transaction(() async {
         final character = await _findById(id);
         if (character == null) return;
+        if (await countTurns(id) > 0) {
+          await markAudioStale(_db, character.projectId);
+        }
         final all = await getByProject(character.projectId);
         if (all.length <= minCharacters) {
           throw const CharacterException(CharacterProblem.tooFew);
@@ -105,9 +108,14 @@ class CharacterRepository {
           if (moveTurnsTo == id || !all.any((c) => c.id == moveTurnsTo)) {
             throw ArgumentError.value(moveTurnsTo, 'moveTurnsTo');
           }
-          await (_db.update(_db.segments)
-                ..where((s) => s.characterId.equals(id)))
-              .write(SegmentsCompanion(characterId: Value(moveTurnsTo)));
+          await (_db.update(
+            _db.segments,
+          )..where((s) => s.characterId.equals(id))).write(
+            SegmentsCompanion(
+              characterId: Value(moveTurnsTo),
+              audioStale: const Value(true),
+            ),
+          );
         } else if (deleteTurns) {
           await (_db.delete(
             _db.segments,

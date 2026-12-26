@@ -81,7 +81,8 @@ void main() {
     final summaries = await projects.watchAll().first;
     expect(
       {for (final s in summaries) s.project.id: s.audioStatus},
-      {id: AudioStatus.stale, other: AudioStatus.notCreated},
+      // Chưa tạo lần nào thì không gọi là cần tạo lại.
+      {id: AudioStatus.notCreated, other: AudioStatus.notCreated},
     );
   });
 

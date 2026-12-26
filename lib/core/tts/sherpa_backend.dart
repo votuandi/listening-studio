@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:audio_mix/audio_mix.dart';
 import 'package:path/path.dart' as p;
 import 'package:sherpa_onnx/sherpa_onnx.dart';
 import 'package:text_prep/text_prep.dart';
@@ -110,10 +111,7 @@ class _SherpaBackend implements TtsBackend {
       ),
     );
     if (audio.samples.isEmpty) throw const TtsFailedException('no audio');
-    if (audio.sampleRate != PcmAudio.sampleRate) {
-      throw TtsFailedException('sample rate ${audio.sampleRate}');
-    }
-    return audio.samples;
+    return resample(audio.samples, audio.sampleRate, PcmAudio.sampleRate);
   }
 
   @override

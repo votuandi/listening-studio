@@ -62,7 +62,8 @@ class Segments extends Table {
   IntColumn get order => integer()();
   IntColumn get paragraphIndex => integer()();
 
-  /// Bật khi giọng đọc đoạn này đổi; tạo lại âm thanh xong thì tắt (US-23).
+  /// Bật khi chữ, người nói hoặc giọng của đoạn này đổi; tạo lại âm thanh xong
+  /// thì tắt. Chỉ có nghĩa khi bài đã có dòng trong [ProjectAudios].
   BoolColumn get audioStale => boolean().withDefault(const Constant(false))();
 }
 
@@ -112,6 +113,28 @@ class AudioCache extends Table {
 
   @override
   Set<Column<Object>> get primaryKey => {hash};
+}
+
+/// Bài nghe đã tạo, mỗi bài tối đa một bản. Có dòng nghĩa là thư mục
+/// [directory] đã ghi xong trọn vẹn.
+@DataClassName('ProjectAudioRow')
+class ProjectAudios extends Table {
+  IntColumn get projectId =>
+      integer().references(Projects, #id, onDelete: KeyAction.cascade)();
+
+  /// Tên thư mục chứa WAV và `timeline.json`, xem `ProjectAudioStore`.
+  TextColumn get directory => text()();
+  IntColumn get durationMs => integer()();
+
+  /// Model đã đọc bài này.
+  TextColumn get modelId => text()();
+
+  /// Bài đã đổi sau khi tạo.
+  BoolColumn get isStale => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {projectId};
 }
 
 enum ExportFormat { mp3, m4a, wav }

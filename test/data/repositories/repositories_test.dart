@@ -701,8 +701,12 @@ void main() {
       content: 'Good morning.',
       order: 5,
       paragraphIndex: 3,
+      audioStale: true,
     );
-    final editedSecond = second.copyWith(characterId: () => null);
+    final editedSecond = second.copyWith(
+      characterId: () => null,
+      audioStale: true,
+    );
     expect(await segments.update(editedFirst), isTrue);
     expect(await segments.update(editedSecond), isTrue);
     expect(await segments.watchByProject(projectId).first, [
@@ -807,7 +811,11 @@ void main() {
         expect(await segments.setSpeaker(turn.id, cast[1].id), isTrue);
         expect(await segments.setContent(turn.id, 'Hi.'), isTrue);
         expect(await segments.getByProject(projectId), [
-          turn.copyWith(characterId: () => cast[1].id, content: 'Hi.'),
+          turn.copyWith(
+            characterId: () => cast[1].id,
+            content: 'Hi.',
+            audioStale: true,
+          ),
         ]);
         final project = await ProjectRepository(db).findById(projectId);
         expect(project!.updatedAt, now);

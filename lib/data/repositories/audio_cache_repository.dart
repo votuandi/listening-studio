@@ -34,6 +34,15 @@ class AudioCacheRepository {
     _db.audioCache,
   )..where((a) => a.hash.equals(hash))).getSingleOrNull();
 
+  Future<Set<String>> known(Iterable<String> hashes) async {
+    final hash = _db.audioCache.hash;
+    final rows = await (_db.selectOnly(_db.audioCache)
+          ..addColumns([hash])
+          ..where(hash.isIn(hashes)))
+        .get();
+    return {for (final row in rows) row.read(hash)!};
+  }
+
   Future<List<AudioCacheEntry>> getAll() => _db.select(_db.audioCache).get();
 
   Future<void> deleteAll() => _db.delete(_db.audioCache).go();

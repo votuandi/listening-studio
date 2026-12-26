@@ -1,4 +1,9 @@
-/// Ghép PCM, khoảng lặng, cân bằng âm lượng và timeline.
+/// Ghép PCM, khoảng lặng và timeline của bài nghe.
 ///
-/// Thuần Dart, không import Flutter. US-23 thêm API đầu tiên.
+/// Thuần Dart, không import Flutter. Mọi vị trí tính bằng số mẫu nguyên, nên
+/// timeline khớp tệp âm thanh đến từng mẫu dù bài dài bao nhiêu.
 library;
+
+export 'src/pcm.dart';
+export 'src/resample.dart';
+export 'src/timeline.dart';
