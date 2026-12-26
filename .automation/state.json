@@ -1,8 +1,34 @@
 {
   "schema_version": 2,
   "repository": "votuandi/listening-studio",
-  "generation": 524,
-  "active": null,
+  "generation": 525,
+  "active": {
+    "run_id": "5bf6bb62-7453-4a13-867e-d51985460a38",
+    "task": {
+      "id": "us-29-ea543647d3",
+      "title": "[US-29](stories/US-29.md) Từ điển phát âm tuỳ chỉnh (3 SP, Should)",
+      "section": "Sprint 5 · Tuỳ chỉnh bài nghe (tuần 11–12, 17 SP)",
+      "release": "MVP",
+      "line": 252,
+      "done": false
+    },
+    "base_sha": "cf2e16e74cfaef1acc734e99295e5caaabf8b732",
+    "branch": "agent/us-29-ea543647d3",
+    "phase": "scope",
+    "pr_number": null,
+    "head_sha": null,
+    "evidence_version": 2,
+    "pending": [],
+    "definition_of_done": false,
+    "flatform": "android",
+    "mode": "auto",
+    "session_ref": "",
+    "lease": {
+      "owner": "5ae00dff-289f-4509-8159-7b874b96bb8b",
+      "expires_at": 1798324342.5794585
+    },
+    "updated_at": 1798322542.5794585
+  },
   "history": [
     {
       "run_id": "adfaedc6-dfcb-4348-bec5-2c4c934eac2e",
