@@ -123,6 +123,7 @@ class SegmentRepository {
             content: segment.content,
             order: segment.order,
             paragraphIndex: segment.paragraphIndex,
+            audioStale: Value(segment.audioStale),
           ),
         );
     await _renumber(all..insert(index.clamp(0, all.length), segment));
@@ -232,7 +233,7 @@ class SegmentRepository {
   /// Tạo hội thoại từ file; hỏng giữa chừng thì không để lại bài trống.
   Future<Project> createDialogue({
     required String title,
-    required Accent accent,
+    required ProjectAccent accent,
     required List<ImportedTurn> turns,
   }) => _db.transaction(() async {
     final project = await ProjectRepository(
@@ -252,7 +253,7 @@ class SegmentRepository {
   /// trống.
   Future<Project> createPassage({
     required String title,
-    required Accent accent,
+    required ProjectAccent accent,
     required String text,
   }) => _db.transaction(() async {
     final project = await ProjectRepository(

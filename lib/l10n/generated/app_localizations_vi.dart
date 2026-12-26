@@ -1347,4 +1347,90 @@ class AppLocalizationsVi extends AppLocalizations {
 
     return 'Cách điền file hội thoại\n1. Mở sheet “Hội thoại”. Mỗi dòng là một lượt thoại.\n2. Cột A là tên nhân vật, cột B là lời thoại. Giữ nguyên dòng tiêu đề.\n3. Xoá 6 dòng ví dụ rồi nhập bài của bạn.\n4. Mỗi bài có $minCharacters–$maxCharacters nhân vật, tên dài tối đa $maxName ký tự.\n5. Để trống ô tên nếu người ở dòng trên nói tiếp.\n6. Dòng không có lời thoại sẽ bị bỏ qua.\n7. Mỗi bài tối đa $maxWordsString từ.\n8. Lưu file dạng .xlsx, gửi vào điện thoại, rồi trong app mở bài hội thoại và chọn ⋮ → Import Excel/CSV.';
   }
+
+  @override
+  String get castVoicesTitle => 'Nhân vật & giọng';
+
+  @override
+  String get castVoicesOpen => 'Nhân vật và giọng';
+
+  @override
+  String castVoicesSubtitle(String title, int count) {
+    return '$title · $count nhân vật';
+  }
+
+  @override
+  String get castVoicesAccent => 'Accent cho cả bài';
+
+  @override
+  String get castVoicesMixed => 'Trộn';
+
+  @override
+  String get castVoicesEach => 'Giọng từng nhân vật';
+
+  @override
+  String get castVoicesHint => 'App tự gán xen kẽ nữ/nam, không trùng giọng.';
+
+  @override
+  String castVoicesOneAccent(String pack) {
+    return 'Gói $pack chỉ có giọng Mỹ.';
+  }
+
+  @override
+  String castVoicesNotEnough(String pack, String accent) {
+    return 'Gói $pack không đủ giọng $accent khác nhau nên có người giữ giọng khác vùng.';
+  }
+
+  @override
+  String get castVoicesNarrator => 'Người đọc';
+
+  @override
+  String castVoicesNarratorVoice(String voice) {
+    return 'Người đọc: $voice';
+  }
+
+  @override
+  String castVoicesChange(String name) {
+    return 'Đổi giọng của $name';
+  }
+
+  @override
+  String get castVoicesChanged => 'Đã đổi giọng';
+
+  @override
+  String castVoicesAssigned(String voice, String pack) {
+    return 'Đã gán $voice (gói $pack)';
+  }
+
+  @override
+  String get castVoicesNone => 'Chưa có giọng';
+
+  @override
+  String get castVoicesDone => 'Xong';
+
+  @override
+  String voicePickerTitle(String name) {
+    return 'Chọn giọng cho $name';
+  }
+
+  @override
+  String voicePickerFirstLine(String name) {
+    return 'Nghe thử bằng câu đầu tiên của $name';
+  }
+
+  @override
+  String get voicePickerPassageLine => 'Nghe thử bằng câu đầu tiên của bài';
+
+  @override
+  String get voicePickerSample => 'Chưa có lời để đọc, nghe thử bằng câu mẫu';
+
+  @override
+  String voicePickerChoose(String voice) {
+    return 'Chọn $voice';
+  }
+
+  @override
+  String voicePickerTaken(String name) {
+    return 'Đang dùng cho $name';
+  }
 }

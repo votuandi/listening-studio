@@ -120,7 +120,11 @@ void main() {
     await cached.writeAsBytes(Uint8List(1500000));
     final project = await container
         .read(projectRepositoryProvider)
-        .create(title: 'Hotel', type: ProjectType.dialogue, accent: Accent.uk);
+        .create(
+          title: 'Hotel',
+          type: ProjectType.dialogue,
+          accent: ProjectAccent.uk,
+        );
     final characters = container.read(characterRepositoryProvider);
     await characters.create(
       projectId: project.id,

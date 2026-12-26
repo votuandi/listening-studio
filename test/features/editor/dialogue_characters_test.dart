@@ -41,7 +41,7 @@ void main() {
       final project = await ProjectRepository(db).createNumbered(
         titleFor: (number) => 'Hotel $number',
         type: ProjectType.dialogue,
-        accent: Accent.uk,
+        accent: ProjectAccent.uk,
       );
       projectId = project.id;
       final ready = await characters.getByProject(projectId);

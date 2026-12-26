@@ -7,6 +7,7 @@ class Segment {
     required this.content,
     required this.order,
     required this.paragraphIndex,
+    this.audioStale = false,
   });
 
   final int id;
@@ -21,6 +22,9 @@ class Segment {
   final int order;
   final int paragraphIndex;
 
+  /// Giọng đọc đã đổi nên phải tạo lại âm thanh.
+  final bool audioStale;
+
   /// [characterId] là hàm để phân biệt "giữ nguyên" với "bỏ nhân vật".
   Segment copyWith({
     int? Function()? characterId,
@@ -34,10 +38,11 @@ class Segment {
     content: content ?? this.content,
     order: order ?? this.order,
     paragraphIndex: paragraphIndex ?? this.paragraphIndex,
+    audioStale: audioStale,
   );
 
   Object get _fields =>
-      (id, projectId, characterId, content, order, paragraphIndex);
+      (id, projectId, characterId, content, order, paragraphIndex, audioStale);
 
   @override
   bool operator ==(Object other) =>

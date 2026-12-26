@@ -8,18 +8,20 @@ class CharacterAvatar extends StatelessWidget {
   const CharacterAvatar({
     required this.name,
     required this.colorIndex,
+    this.radius = 16,
     super.key,
   });
 
   final String name;
   final int colorIndex;
+  final double radius;
 
   @override
   Widget build(BuildContext context) {
     final color = CharacterColors.of(context).colors[colorIndex];
     return ExcludeSemantics(
       child: CircleAvatar(
-        radius: 16,
+        radius: radius,
         backgroundColor: color.background,
         child: Text(
           name.characters.first.toUpperCase(),

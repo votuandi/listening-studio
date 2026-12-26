@@ -15,7 +15,7 @@ class ProjectRepository {
   Future<Project> create({
     required String title,
     required ProjectType type,
-    required Accent accent,
+    required ProjectAccent accent,
     String settingsJson = '{}',
   }) {
     final now = _clock();
@@ -38,7 +38,7 @@ class ProjectRepository {
   Future<Project> createNumbered({
     required String Function(int number) titleFor,
     required ProjectType type,
-    required Accent accent,
+    required ProjectAccent accent,
   }) => _db.transaction(() async {
     final title = _db.projects.title;
     final titles = await (_db.selectOnly(
@@ -82,20 +82,46 @@ class ProjectRepository {
         ..addColumns([countAll()])
         ..where(characters.projectId.equalsExp(projects.id)),
     );
-    final query = _db.select(projects).addColumns([text, characterCount])
-      ..orderBy([
-        OrderingTerm.desc(projects.updatedAt),
-        OrderingTerm.desc(projects.id),
-      ]);
+    final isStale = existsQuery(
+      _db.selectOnly(segments)
+        ..addColumns([segments.id])
+        ..where(
+          segments.projectId.equalsExp(projects.id) & segments.audioStale,
+        ),
+    );
+    final query =
+        _db.select(projects).addColumns([text, characterCount, isStale])
+          ..orderBy([
+            OrderingTerm.desc(projects.updatedAt),
+            OrderingTerm.desc(projects.id),
+          ]);
     return query
         .map(
           (row) => ProjectSummary(
             project: row.readTable(projects),
             characterCount: row.read(characterCount)!,
             wordCount: countWords(row.read(text) ?? ''),
+            audioStatus: row.read(isStale)!
+                ? AudioStatus.stale
+                : AudioStatus.notCreated,
           ),
         )
         .watch();
+  }
+
+  /// Theo dõi một bài; null khi bài không còn.
+  Stream<Project?> watchById(int id) => (_db.select(
+    _db.projects,
+  )..where((p) => p.id.equals(id))).watchSingleOrNull();
+
+  /// Chỉ đổi tiêu đề, để ô tiêu đề không ghi đè vùng giọng vừa đổi. Trả về
+  /// false khi bài không còn.
+  Future<bool> rename(int id, String title) async {
+    final rows = await (_db.update(_db.projects)..where((p) => p.id.equals(id)))
+        .write(
+          ProjectsCompanion(title: Value(title), updatedAt: Value(_clock())),
+        );
+    return rows > 0;
   }
 
   /// Lưu tiêu đề, accent, tuỳ chỉnh và đặt lại thời gian sửa. Trả về false khi

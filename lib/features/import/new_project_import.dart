@@ -24,7 +24,7 @@ Future<Project?> importNewProject(
     final passage = await readPassageFile(file);
     return segments.createPassage(
       title: file.title.isEmpty ? l10n.projectTypePassage : file.title,
-      accent: Accent.us,
+      accent: ProjectAccent.us,
       text: passage.text,
     );
   }
@@ -39,7 +39,7 @@ Future<Project?> importNewProject(
       try {
         project = await segments.createDialogue(
           title: file.title.isEmpty ? l10n.projectTypeDialogue : file.title,
-          accent: Accent.us,
+          accent: ProjectAccent.us,
           turns: turns,
         );
         return true;

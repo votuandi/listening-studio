@@ -54,7 +54,7 @@ class DevDatabase {
     final passage = await projects.create(
       title: _passageTitle,
       type: ProjectType.passage,
-      accent: Accent.us,
+      accent: ProjectAccent.us,
     );
     for (final (index, paragraph) in _passage.indexed) {
       await segments.create(
@@ -67,7 +67,7 @@ class DevDatabase {
     final dialogue = await projects.create(
       title: _dialogueTitle,
       type: ProjectType.dialogue,
-      accent: Accent.uk,
+      accent: ProjectAccent.uk,
     );
     final ids = {
       for (final name in [_receptionist, _guest])

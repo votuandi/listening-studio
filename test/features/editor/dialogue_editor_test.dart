@@ -60,8 +60,11 @@ void main() {
     List<String> names = const ['Receptionist', 'Guest'],
     List<String> lines = const [],
   }) => runDb(tester, () async {
-    final project = await ProjectRepository(db)
-        .create(title: 'Hotel', type: ProjectType.dialogue, accent: Accent.uk);
+    final project = await ProjectRepository(db).create(
+      title: 'Hotel',
+      type: ProjectType.dialogue,
+      accent: ProjectAccent.uk,
+    );
     projectId = project.id;
     cast = [
       for (final name in names)

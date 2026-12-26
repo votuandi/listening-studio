@@ -49,7 +49,7 @@ void main() {
       () => projects.create(
         title: 'Hotel',
         type: ProjectType.passage,
-        accent: Accent.us,
+        accent: ProjectAccent.us,
       ),
     );
     await openAt(tester, AppRoutes.editor(project.id));

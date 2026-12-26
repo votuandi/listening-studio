@@ -19,7 +19,10 @@ class Projects extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get title => text()();
   TextColumn get type => textEnum<ProjectType>()();
-  TextColumn get accent => textEnum<Accent>()();
+  TextColumn get accent => textEnum<ProjectAccent>()();
+
+  /// Giọng của người đọc, chỉ dùng với đoạn văn.
+  TextColumn get voiceId => text().nullable()();
   TextColumn get settingsJson => text().withDefault(const Constant('{}'))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
@@ -56,6 +59,9 @@ class Segments extends Table {
   TextColumn get content => text().named('text')();
   IntColumn get order => integer()();
   IntColumn get paragraphIndex => integer()();
+
+  /// Bật khi giọng đọc đoạn này đổi; tạo lại âm thanh xong thì tắt (US-23).
+  BoolColumn get audioStale => boolean().withDefault(const Constant(false))();
 }
 
 /// Lượt thoại đang gõ dở ở thanh soạn, mỗi bài tối đa một dòng. Để riêng nên

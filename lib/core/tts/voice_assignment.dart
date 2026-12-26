@@ -1,0 +1,106 @@
+import 'package:text_prep/text_prep.dart';
+
+import '../../domain/project.dart';
+import '../../domain/voice_pack.dart';
+import 'tts_voices.dart';
+
+/// Giọng thật sự đọc cho từng người trong [cast] (người → giọng đã gán) khi
+/// dùng [pack]. Không có người chưa gán giọng. Xem [equivalentVoices].
+Map<K, TtsVoice> spokenVoices<K>(Map<K, String?> cast, VoicePack pack) {
+  final voices = equivalentVoices(cast.values.nonNulls, pack);
+  return {
+    for (final MapEntry(:key, :value) in cast.entries) key: ?voices[value],
+  };
+}
+
+/// Gán giọng của [pack] cho [cast], không bao giờ để hai người trùng giọng.
+///
+/// Mặc định chỉ gán cho người chưa có giọng, có giọng app không còn, hoặc trùng
+/// với người đứng trước: xen kẽ nữ nam và theo [accent] của bài. Có [reassign]
+/// thì đổi cả bài sang [accent]: ai chưa đúng vùng thì nhận giọng cùng giới của
+/// vùng đó; hết giọng như vậy thì giữ giọng cũ.
+Map<K, String> assignVoices<K>(
+  Map<K, String?> cast,
+  ProjectAccent accent,
+  VoicePack pack, {
+  bool reassign = false,
+}) {
+  final voices = <K, String>{};
+  for (final MapEntry(:key, value: id) in cast.entries) {
+    if (id == null || findTtsVoice(id) == null) continue;
+    if (!voices.containsValue(id)) voices[key] = id;
+  }
+  for (final key in cast.keys) {
+    final old = switch (voices[key]) {
+      final id? => findTtsVoice(id),
+      null => null,
+    };
+    if (old != null && !reassign) continue;
+    final others = [
+      for (final MapEntry(key: other, value: id) in voices.entries)
+        if (other != key) findTtsVoice(id)!,
+    ];
+    final gender = old?.gender ?? _rarerGender(others);
+    final target = accent.only ?? _rarerAccent(others, gender, old?.accent);
+    if (old?.accent == target) continue;
+
+    final current = spokenVoices(voices, pack)[key];
+    final taken = spokenVoices({...voices}..remove(key), pack).values;
+    final rank = old == null ? 0 : _rank(old);
+    int score(TtsVoice voice) =>
+        (voice.gender == gender ? 8 : 0) +
+        (voice.accent == target ? 4 : 0) +
+        (voice == current ? 2 : 0) +
+        // Cùng thứ tự trong nhóm, để đổi vùng rồi đổi lại ra đúng giọng cũ.
+        (_rank(voice) == rank ? 1 : 0);
+    // Mỗi giới có ít nhất bốn giọng nên luôn còn giọng cùng giới cho bốn người.
+    final best = ttsVoices
+        .where((voice) => voice.pack == pack && !taken.contains(voice))
+        .reduce((a, b) => score(b) > score(a) ? b : a);
+    if (old != null && best.accent != target) continue;
+    voices[key] = best.id;
+  }
+  // Theo thứ tự của bài.
+  return {for (final key in cast.keys) key: voices[key]!};
+}
+
+VoiceGender _rarerGender(List<TtsVoice> others) {
+  final females = others.where((v) => v.gender == VoiceGender.female).length;
+  return females * 2 <= others.length ? VoiceGender.female : VoiceGender.male;
+}
+
+/// Vùng ít người dùng hơn trong bài, rồi trong những người cùng [gender]; vẫn
+/// bằng nhau thì giữ [current].
+Accent _rarerAccent(
+  List<TtsVoice> others,
+  VoiceGender gender,
+  Accent? current,
+) {
+  for (final group in [others, others.where((v) => v.gender == gender)]) {
+    final uk = group.where((voice) => voice.accent == Accent.uk).length;
+    final us = group.length - uk;
+    if (uk != us) return uk < us ? Accent.uk : Accent.us;
+  }
+  return current ?? Accent.us;
+}
+
+/// Thứ tự của [voice] trong nhóm cùng gói, giới và vùng.
+int _rank(TtsVoice voice) => ttsVoices
+    .where(
+      (other) =>
+          other.pack == voice.pack &&
+          other.gender == voice.gender &&
+          other.accent == voice.accent,
+    )
+    .toList()
+    .indexOf(voice);
+
+final _readable = RegExp(r'[\p{L}\p{N}]', unicode: true);
+
+/// Câu đầu tiên có chữ để đọc trong [texts], dùng để nghe thử giọng; null khi
+/// chưa có.
+String? firstSentence(Iterable<String> texts) => texts
+    .expand(splitSentences)
+    .map((sentence) => sentence.trim())
+    .where(_readable.hasMatch)
+    .firstOrNull;

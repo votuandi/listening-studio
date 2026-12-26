@@ -16,7 +16,8 @@ class ProjectSummary {
   final int characterCount;
   final int wordCount;
 
-  /// Luôn là [AudioStatus.notCreated] cho đến khi US-23 tạo được bài.
+  /// Cần tạo lại khi có lượt đổi giọng. Chưa có [AudioStatus.ready] cho đến khi
+  /// US-23 tạo được bài.
   final AudioStatus audioStatus;
 
   Duration get estimatedDuration => estimateDuration(wordCount);

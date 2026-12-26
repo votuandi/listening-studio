@@ -9,6 +9,7 @@ import 'repositories/favorite_voice_repository.dart';
 import 'repositories/project_repository.dart';
 import 'repositories/pronunciation_repository.dart';
 import 'repositories/segment_repository.dart';
+import 'repositories/voice_repository.dart';
 
 /// DB duy nhất của app, mở ở lần đọc đầu tiên. Test thay bằng DB trong bộ nhớ.
 final appDatabaseProvider = Provider<AppDatabase>((ref) {
@@ -35,6 +36,10 @@ final audioCacheRepositoryProvider = Provider(
 
 final exportRepositoryProvider = Provider(
   (ref) => ExportRepository(ref.watch(appDatabaseProvider)),
+);
+
+final voiceRepositoryProvider = Provider(
+  (ref) => VoiceRepository(ref.watch(appDatabaseProvider)),
 );
 
 final favoriteVoiceRepositoryProvider = Provider(

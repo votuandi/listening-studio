@@ -28,10 +28,12 @@ import '../import/import_messages.dart';
 import '../import/import_preview_screen.dart';
 import '../library/library_labels.dart';
 import 'autosave.dart';
+import 'cast_voices_sheet.dart';
 import 'character_strip.dart';
 import 'dialogue_composer.dart';
 import 'dialogue_controller.dart';
 import 'editor_parts.dart';
+import 'project_voices.dart';
 import 'title_field.dart';
 
 const _undoDuration = Duration(seconds: 5);
@@ -197,6 +199,13 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor> {
     } finally {
       if (mounted) setState(() => _importing = false);
     }
+  }
+
+  Future<void> _openVoices() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    // Câu nghe thử lấy từ những gì đã lưu.
+    if (!await _flush() || !mounted) return;
+    await showCastVoicesSheet(context, _projectId);
   }
 
   void _show(List<Segment> turns) => setState(() {
@@ -387,6 +396,7 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    ref.watch(assignMissingVoicesProvider(_projectId));
     final characters = ref.watch(projectCharactersProvider(_projectId));
     final hasError =
         characters.hasError ||
@@ -429,6 +439,11 @@ class _DialogueEditorState extends ConsumerState<DialogueEditor> {
                   tooltip: l10n.actionRetry,
                   icon: const Icon(Icons.refresh),
                 ),
+              IconButton(
+                onPressed: ready && !_importing ? _openVoices : null,
+                tooltip: l10n.castVoicesOpen,
+                icon: const Icon(Icons.mic_none_outlined),
+              ),
               PopupMenuButton<void>(
                 tooltip: l10n.editorMenu,
                 itemBuilder: (_) => [
@@ -710,6 +725,7 @@ class _Turn extends StatelessWidget {
             minutesSeconds(duration < shortest ? shortest : duration),
           ),
           alignRight: alignRight,
+          isStale: turn.audioStale,
           selected: bubbleKey != null,
           onTap: onEdit,
         ),

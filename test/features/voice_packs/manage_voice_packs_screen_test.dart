@@ -173,7 +173,11 @@ class _World {
     );
     final project = await container
         .read(projectRepositoryProvider)
-        .create(title: 'Hotel', type: ProjectType.dialogue, accent: Accent.uk);
+        .create(
+          title: 'Hotel',
+          type: ProjectType.dialogue,
+          accent: ProjectAccent.uk,
+        );
     for (final voiceId in voiceIds) {
       await container
           .read(characterRepositoryProvider)

@@ -173,11 +173,16 @@ Mục tiêu: giáo viên soạn được hội thoại 2–4 nhân vật, bằng
 Mục tiêu: có bản demo end-to-end. Giáo viên soạn bài, gán giọng, bấm Tạo âm thanh rồi nghe được bài hoàn chỉnh ngay trong app.
 
 - [ ] [US-21](stories/US-21.md) Gán giọng cho nhân vật và đoạn văn (3 SP, Must)
-  - Từ US-17: nhân vật tạo tự động hoặc thêm bằng nút + chưa có giọng (`voice_id` null); US-21 gán giọng cho cả các nhân vật đã có.
-  - Từ review US-09: journey của US-07 nêu 28 giọng, journey của US-21 nêu Lily và Lewis, nhưng gói Chuẩn chỉ có 10 giọng (US-01) và không có hai giọng này. Khi làm US-21 thì dùng giọng có thật trong `ttsVoices`.
-  - Từ US-10: lấy giọng đang đọc qua `spokenVoicesProvider` (hoặc `equivalentVoices` cho giọng của đoạn văn), không đọc thẳng `characters.voice_id`. Màn gán giọng hiện giọng đang dùng, và giọng đã gán nếu khác.
+  - Bảng "Nhân vật & giọng" (nút micro ở màn soạn hội thoại, thẻ "Người đọc" ở màn soạn đoạn văn), bảng chọn giọng và dấu "Cần tạo lại" đã có đủ 5 AC. Còn nợ (`before_release`): đi hết journey trên máy Android thật và iPhone; cần người nghe thử vì test chỉ chứng minh trình phát chạy.
+  - App gán giọng lúc mở bài và mỗi khi có thêm nhân vật (`assignMissingVoicesProvider`), nên bài mới, bài import và bài cũ đi chung một đường. Việc này không đổi thời gian sửa của bài. Quy tắc nằm ở `assignVoices` (`lib/core/tts/voice_assignment.dart`).
+  - Journey nêu Lily và Lewis; gói Chuẩn không có nên app dùng Isabella và Fable. Bảng chọn giọng xếp giọng cùng giới và cùng vùng trước, không lọc sẵn như mockup B03. Chưa có ô "Tìm giọng" của mockup vì chỉ có 10 giọng và đã có bộ lọc.
+  - Không trùng giọng được ưu tiên hơn đúng vùng: gói Chuẩn chỉ có 2 giọng nữ Anh-Anh, người nữ thứ ba giữ giọng Mỹ và bảng nói vì sao. Gói Nhẹ chỉ có giọng Mỹ nên nút Anh và Trộn bị tắt. Đoạn văn có một người đọc nên không có nút Trộn.
+  - Giáo viên chọn giọng khi đang dùng gói Nhẹ thì giọng gói Nhẹ thay giọng đã gán; chỉ đổi gói thì không bao giờ ghi đè.
+  - Cần chủ dự án xem: bài chưa từng tạo âm thanh mà đổi giọng cũng hiện "Cần tạo lại" (cả ở Thư viện), đúng journey 4 nhưng chữ hơi lệch nghĩa cho đến khi có US-23.
+  - Schema v6: `projects.voice_id` (người đọc của đoạn văn) và `segments.audio_stale`. Vùng giọng của bài nay là `ProjectAccent` (Mỹ, Anh, Trộn), lưu ở cột `accent` cũ.
 - [ ] [US-22](stories/US-22.md) Nghe thử từng câu / lượt thoại (3 SP, Must)
 - [ ] [US-23](stories/US-23.md) Pipeline tạo bài nghe (render, ghép, tiến trình) (8 SP, Must)
+  - Từ US-21: tạo xong thì tắt `segments.audio_stale` và điền `AudioStatus.ready`. Dấu này mới chỉ bật khi đổi giọng; sửa chữ, đổi người nói của lượt, xoá nhân vật có chuyển lượt, đổi gói mặc định cũng làm âm thanh cũ sai và phải tính thêm. Giọng của đoạn văn ở `Project.voiceId`, quy đổi bằng `spokenVoices`.
   - Từ US-10: pipeline lấy giọng qua `equivalentVoices`, truyền đủ giọng của cả bài, và tính khoá cache (US-24) theo giọng và model đã quy đổi.
 - [ ] [US-24](stories/US-24.md) Cache audio theo câu (3 SP, Must)
 - [ ] [US-25](stories/US-25.md) Trình phát bài nghe trong app (3 SP, Must)
@@ -199,6 +204,8 @@ Mục tiêu: giáo viên mang được bài nghe ra khỏi app, để phát trê
 - [ ] [US-31](stories/US-31.md) Encoder native M4A và WAV (5 SP, Must)
 - [ ] [US-32](stories/US-32.md) Encoder MP3 (LAME) (3 SP, Must)
 - [ ] [US-33](stories/US-33.md) Màn Xuất file và chia sẻ (3 SP, Must)
+  - Từ review US-20: xoay màn hình khi đang chép thì `SaveFileActivity.kt` (dòng 94, 113–116) để lại activity trong suốt chặn chạm tới khi bấm Back. Sửa trước khi dùng cho tệp audio lớn (US-33, US-35).
+  - Từ review US-20: `lib/core/device/share_sheet.dart:17` chưa truyền `sharePositionOrigin`; kiểm lại trên iPad.
 - [ ] [US-34](stories/US-34.md) Xuất transcript (3 SP, Should)
 - [ ] [US-35](stories/US-35.md) Lịch sử file đã xuất (2 SP, Could)
 
