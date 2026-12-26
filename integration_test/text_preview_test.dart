@@ -66,11 +66,26 @@ void main() {
     return store;
   }
 
+  /// Cuộn tới [button] và chờ nó đứng yên ở chỗ bấm được. Bàn phím thật hiện
+  /// lên trễ và đẩy thanh soạn che mất nút.
+  Future<void> showButton(WidgetTester tester, Finder button) async {
+    Offset? last;
+    for (var i = 0; i < 30; i++) {
+      await tester.ensureVisible(button);
+      await tester.pump(const Duration(milliseconds: 300));
+      final now = button.hitTestable().evaluate().isEmpty
+          ? null
+          : tester.getCenter(button);
+      if (now != null && now == last) return;
+      last = now;
+    }
+    fail('không bấm được $button');
+  }
+
   /// Bấm [button] rồi trả về số ms tới lúc có tiếng.
   Future<int> play(WidgetTester tester, Finder button) async {
     await waitFor(tester, button);
-    await tester.ensureVisible(button);
-    await tester.pump(const Duration(milliseconds: 300));
+    await showButton(tester, button);
     final player = container(tester).read(pcmPlayerProvider);
     final watch = Stopwatch()..start();
     await tester.tap(button);
