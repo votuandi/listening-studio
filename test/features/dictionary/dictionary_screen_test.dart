@@ -23,6 +23,7 @@ import 'package:text_prep/text_prep.dart' show ReadingRule;
 import '../../support/fake_preview.dart';
 import '../../support/fakes.dart';
 import '../../support/layout_checks.dart';
+import '../../support/patience.dart';
 import '../../support/pump_app.dart';
 import '../../support/test_database.dart';
 
@@ -332,7 +333,8 @@ void main() {
     await settle(tester);
     await tap(tester, find.byTooltip('Import / Export CSV'));
     await tester.tap(export);
-    for (var i = 0; i < 200 && shares == 0; i++) {
+    final patience = Patience();
+    while (shares == 0 && !patience.isOver) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 5)),
       );

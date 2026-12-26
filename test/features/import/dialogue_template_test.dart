@@ -19,6 +19,7 @@ import 'package:path/path.dart' as p;
 
 import '../../support/import_files.dart';
 import '../../support/layout_checks.dart';
+import '../../support/patience.dart';
 import '../../support/pump_app.dart';
 import '../../support/test_database.dart';
 
@@ -84,7 +85,8 @@ void main() {
 
   /// Tệp được tạo trong isolate và ghi ra đĩa thật nên đồng hồ giả không đủ.
   Future<void> waitUntil(WidgetTester tester, bool Function() done) async {
-    for (var i = 0; i < 200 && !done(); i++) {
+    final patience = Patience();
+    while (!done() && !patience.isOver) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
       );

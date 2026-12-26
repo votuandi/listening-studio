@@ -1,9 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'patience.dart';
+
 /// Chờ việc ở isolate thật xong cho tới khi thấy [finder]. Đồng hồ giả của
 /// widget test không làm isolate chạy.
 Future<void> settleUntil(WidgetTester tester, Finder finder) async {
-  for (var i = 0; i < 500 && finder.evaluate().isEmpty; i++) {
+  final patience = Patience();
+  while (finder.evaluate().isEmpty && !patience.isOver) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 10)),
     );

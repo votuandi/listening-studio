@@ -16,6 +16,7 @@ import 'package:listening_studio/domain/voice_pack.dart';
 import 'package:text_prep/text_prep.dart';
 
 import '../../support/fake_tts_backend.dart';
+import '../../support/patience.dart';
 import '../../support/test_database.dart';
 
 final _emma = findTtsVoice('bf_emma')!;
@@ -69,7 +70,7 @@ void main() {
   /// Đợi [count] câu nằm trong cache và ghi xong hẳn: dòng trong bảng có trước
   /// khi dọn cache xong, trong lúc đó câu vẫn được lấy từ bộ nhớ.
   Future<void> cached(int count) async {
-    for (var i = 0; i < 200; i++) {
+    for (final patience = Patience(); !patience.isOver;) {
       if ((await entries.getAll()).length == count) {
         await cache.settled();
         return pumpEventQueue();
@@ -81,7 +82,7 @@ void main() {
 
   /// Đợi model bắt đầu đọc [text].
   Future<void> started(String text) async {
-    for (var i = 0; i < 200; i++) {
+    for (final patience = Patience(); !patience.isOver;) {
       if (read().contains(text)) return;
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }

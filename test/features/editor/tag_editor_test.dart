@@ -21,6 +21,7 @@ import '../../support/fake_preview.dart';
 import '../../support/fake_render.dart';
 import '../../support/fakes.dart';
 import '../../support/layout_checks.dart';
+import '../../support/patience.dart';
 import '../../support/pump_app.dart';
 import '../../support/test_database.dart';
 
@@ -398,7 +399,8 @@ void main() {
     await tap(tester, find.byTooltip('Nghe lượt 1'));
     // Đồng hồ giả không làm isolate chạy, nên tới đây chưa thể có câu nào.
     expect(engine.requests, isEmpty);
-    for (var i = 0; i < 300 && engine.requests.isEmpty; i++) {
+    final patience = Patience();
+    while (engine.requests.isEmpty && !patience.isOver) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 10)),
       );

@@ -12,6 +12,7 @@ import 'package:listening_studio/core/tts/tts_backend.dart';
 import 'package:listening_studio/core/tts/tts_engine.dart';
 
 import 'fake_tts_backend.dart';
+import 'patience.dart';
 
 /// Engine giả cho việc tạo bài: đọc ngay, trừ câu nằm trong [hold] thì chờ test
 /// gọi [release]. Mỗi câu dài một mẫu cho mỗi ký tự của bản đọc.
@@ -289,13 +290,12 @@ List<String> storedAudio(ProjectAudioStore store) => [
       entry.uri.pathSegments.lastWhere((segment) => segment.isNotEmpty),
 ];
 
-/// Đợi tới khi [condition] đúng. Hạn chỉ để báo lỗi trước khi test hết giờ (30
-/// giây): việc đang chờ có ghi tệp, lúc đĩa bận có thể đứng cả chục giây. Chờ
-/// engine đọc một câu thì dùng [FakeRenderEngine.reading].
+/// Đợi tới khi [condition] đúng, xem [Patience]. Chờ engine đọc một câu thì dùng
+/// [FakeRenderEngine.reading].
 Future<void> until(bool Function() condition, [String what = '']) async {
-  final watch = Stopwatch()..start();
+  final patience = Patience();
   while (!condition()) {
-    if (watch.elapsed.inSeconds >= 25) fail('chờ quá lâu $what');
+    if (patience.isOver) fail('chờ quá lâu $what');
     await Future<void>.delayed(const Duration(milliseconds: 5));
   }
 }

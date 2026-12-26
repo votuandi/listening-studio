@@ -27,6 +27,7 @@ import '../../support/fake_tts_backend.dart';
 import '../../support/fakes.dart';
 import '../../support/layout_checks.dart';
 import '../../support/model_fixtures.dart';
+import '../../support/patience.dart';
 import '../../support/pump_app.dart';
 import '../../support/test_database.dart';
 
@@ -77,7 +78,7 @@ class _World {
 
   /// Chờ việc thật (đĩa, isolate) xen với vẽ khung hình.
   Future<void> until(bool Function() test, String what) async {
-    for (var i = 0; i < 400; i++) {
+    for (final patience = Patience(); !patience.isOver;) {
       if (test()) return;
       await real(() => Future<void>.delayed(const Duration(milliseconds: 10)));
       await tester.pump(const Duration(milliseconds: 50));
