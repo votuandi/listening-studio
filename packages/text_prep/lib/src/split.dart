@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'tags.dart';
 
 /// Tách [text] thành các đoạn cách nhau bởi dòng trống. Khoảng trắng ngăn cách
@@ -22,7 +24,8 @@ const maxSentenceLength = 400;
 /// Tách một đoạn thành các câu, giữ nguyên chữ và bỏ khoảng trắng hai đầu câu.
 /// Dấu câu và ký hiệu đứng riêng nằm chung với câu bên cạnh. Không câu nào dài
 /// quá [maxSentenceLength], trong đó tag chỉ tính phần chữ hiện ra và
-/// `[pause N]` tính một ký tự: đổi số giây không được dời chỗ cắt. Tag không bao giờ bị cắt đôi; `[pause N]` giữa hai
+/// `[pause N]` tính một ký tự: đổi số giây không được dời chỗ cắt. Dòng trống
+/// luôn hết câu khi [source] có `[pause N]`. Tag không bao giờ bị cắt đôi; `[pause N]` giữa hai
 /// câu nằm ở đầu câu sau, đứng một mình trong đoạn thì thành một phần tử riêng.
 List<String> splitSentences(String source) {
   // Dấu câu trong tag không được cắt câu, nên tìm chỗ cắt trên bản che tag.
@@ -39,7 +42,9 @@ List<String> splitSentences(String source) {
       while (end < paragraph.length && _isSpace(paragraph.codeUnitAt(end))) {
         end++;
       }
-      if (hasWord && _breaksAtNewline(paragraph, i)) {
+      final isBlankLine =
+          masked.hasPause && paragraph.substring(i + 1, end).contains('\n');
+      if (hasWord && (isBlankLine || _breaksAtNewline(paragraph, i))) {
         ends.add(start = end);
         hasWord = false;
       }
@@ -73,13 +78,14 @@ List<String> splitSentences(String source) {
 }
 
 /// Văn bản đã che tag. `[pause N]` thành một khoảng trắng; tag khác thành một từ
-/// dài bằng chữ nó hiện ra, viết hoa hay thường như chữ đầu tiên. Nhờ vậy cách
-/// viết cú pháp không ảnh hưởng tới chỗ cắt. Tag quá dài thì để nguyên.
+/// thường dài bằng chữ nó hiện ra, viết hoa hay thường như chữ đầu tiên. Từ đó có
+/// ít nhất ba ký tự, để dấu chấm sau `{spell:B}` không bị coi là của tên viết
+/// tắt. Nhờ vậy cách viết cú pháp không ảnh hưởng tới chỗ cắt. Tag quá dài thì để nguyên.
 class _Masked {
   _Masked(this._source) {
     final out = StringBuffer();
     var end = 0;
-    for (final tag in parseTags(_source)) {
+    for (final tag in scanTags(_source)) {
       final length = tag.end - tag.start;
       if (length > maxTagLength) continue;
       out.write(_source.substring(end, tag.start));
@@ -89,11 +95,12 @@ class _Masked {
         out.write('X'.padRight(length, 'x'));
       } else if (tag.kind == TagKind.pause) {
         out.write(' ');
+        hasPause = true;
       } else {
         final first = tag.display[0];
         out.write(
           (_word.hasMatch(first) || _isDigit(first) ? first : 'X').padRight(
-            tag.display.length,
+            max(3, tag.display.length),
             'x',
           ),
         );
@@ -106,6 +113,7 @@ class _Masked {
 
   final String _source;
   late final String text;
+  bool hasPause = false;
 
   /// Vị trí của từng tag trong [text].
   final tags = <({int start, int end, InlineTag tag})>[];
@@ -235,9 +243,9 @@ final _calendar = RegExp(
 
 /// Lời thoại rồi tới người nói: `"Where are you?" Anna asked.`
 final _reporting = RegExp(
-  r'\s+(?:(?:Mr|Mrs|Ms|Dr)\.?\s+)?\p{Lu}[\p{L}’'
+  r'\s+(?:(?:Mr|Mrs|Ms|Dr)\.?\s+)?\p{Lu}[\p{L}\p{M}’'
   "'"
-  r'-]*(?:\s+\p{Lu}[\p{L}-]*)?\s+'
+  r'-]*(?:\s+\p{Lu}[\p{L}\p{M}-]*)?\s+'
   '(?:said|says|asked|asks|replied|answered|shouted|cried|called|whispered|'
   r'added|explained|thought|exclaimed|wondered|laughed|smiled)\b',
   unicode: true,
@@ -245,10 +253,13 @@ final _reporting = RegExp(
 
 /// Hai câu dính nhau vì thiếu dấu cách: "animals.We". Tên miền thì không.
 final _gluedStart = RegExp(
-  r"(?=[\[{])|\p{Lu}(?:\p{Ll}[\p{L}'’]*(?!\.\p{Ll})(?![\p{L}/@])|(?=[\s'’]))",
+  r"(?=[\[{])|\p{Lu}\p{M}*(?:\p{Ll}[\p{L}\p{M}'’]*(?!\.\p{Ll})(?![\p{L}\p{M}/@])|(?=[\s'’]))",
   unicode: true,
 );
-final _gluedEnd = RegExp(r"^[\p{L}'’-]*\p{Ll}{2}$|^\d+$", unicode: true);
+final _gluedEnd = RegExp(
+  r"^[\p{L}\p{M}'’-]*(?:\p{Ll}\p{M}*){2}$|^\d+$",
+  unicode: true,
+);
 
 /// Viết tắt luôn có chữ theo sau.
 const _leadingAbbreviations = {
@@ -290,11 +301,17 @@ const _otherAbbreviations = {
 };
 final _dash = RegExp('[-–—/]');
 final _weekday = RegExp(r'^(?:Mon|Tues?|Wed|Thu(?:rs?)?|Fri|Sat|Sun)$');
-final _country = RegExp(r'^(?:(?:\p{Lu}\.)+\p{Lu}|Ph\.D)$', unicode: true);
-final _word = RegExp(r"[\p{L}'’]+", unicode: true);
-final _dottedAbbreviation = RegExp(r'^(\p{L}\.)+\p{L}$', unicode: true);
+final _country = RegExp(
+  r'^(?:(?:\p{Lu}\p{M}*\.)+\p{Lu}\p{M}*|Ph\.D)$',
+  unicode: true,
+);
+final _word = RegExp(r"[\p{L}\p{M}'’]+", unicode: true);
+final _dottedAbbreviation = RegExp(
+  r'^(\p{L}\p{M}*\.)+\p{L}\p{M}*$',
+  unicode: true,
+);
 final _listNumber = RegExp(r'^\d+$');
-final _initial = RegExp(r'^\p{L}$', unicode: true);
+final _initial = RegExp(r'^\p{L}\p{M}*$', unicode: true);
 
 /// Dấu câu nằm ở [mark]..[marksEnd], ngoặc đóng ngay sau nó tới [end].
 bool _isSentenceEnd(String text, int start, int mark, int marksEnd, int end) {

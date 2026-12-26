@@ -6,15 +6,18 @@
 ///   quanh nội dung. Tag phải đóng trên cùng một dòng và không lồng nhau.
 /// - Ngoặc không mở đầu bằng tên tag (`[note]`, `{x}`) là chữ thường.
 /// - `[pause N]`: 0.1 đến 60 giây, phần lẻ viết bằng dấu chấm hoặc dấu phẩy.
+/// - Các `[pause N]` trong một câu cộng lại tối đa hai phút.
 /// - Tag sai được giữ nguyên trong văn bản và kèm [TagProblem].
 library;
 
+import 'dart:collection';
 import 'dart:math';
 
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
 import 'fold.dart';
 import 'g2p.dart' show Accent;
+import 'split.dart';
 
 enum TagKind { pause, spell, digits, say }
 
@@ -41,6 +44,9 @@ enum TagProblem {
   /// Ngoài khoảng [minTagPause] đến [maxTagPause].
   pauseRange,
 
+  /// Cộng với các `[pause N]` trước nó trong cùng câu thì quá [maxSentencePause].
+  pauseTotal,
+
   /// Có chữ không đánh vần được bằng tên chữ cái tiếng Anh.
   spellLetters,
 
@@ -53,6 +59,10 @@ enum TagProblem {
 
 const minTagPause = Duration(milliseconds: 100);
 const maxTagPause = Duration(seconds: 60);
+
+/// Tổng `[pause N]` tối đa trong một câu. Âm thanh của câu, kể cả im lặng, nằm
+/// trọn trong bộ nhớ: hai phút là khoảng 12 MB.
+const maxSentencePause = Duration(minutes: 2);
 
 /// Số ký tự tối đa của một tag, để câu chứa nó vẫn trong giới hạn của câu.
 const maxTagLength = 200;
@@ -157,6 +167,85 @@ class InlineTag {
 /// Mọi tag trong [text] theo thứ tự, không chồng lên nhau. Không bao giờ ném
 /// lỗi.
 List<InlineTag> parseTags(String text) {
+  final tags = scanTags(text);
+  final over = _overlongPauses(text, tags);
+  if (over.isEmpty) return tags;
+  return [
+    for (final tag in tags)
+      over.contains(tag.start)
+          ? InlineTag._(
+              tag.kind,
+              tag.start,
+              tag.end,
+              problem: TagProblem.pauseTotal,
+            )
+          : tag,
+  ];
+}
+
+/// Vị trí của các `[pause N]` làm một câu nghỉ quá [maxSentencePause].
+Set<int> _overlongPauses(String text, List<InlineTag> tags) {
+  if (!_mayPauseTooLong(text, tags)) return const {};
+  final over = <int>{};
+  var next = 0;
+  var from = 0;
+  for (final sentence in splitSentences(text)) {
+    from = text.indexOf(sentence, from) + sentence.length;
+    var total = Duration.zero;
+    for (; next < tags.length && tags[next].start < from; next++) {
+      final InlineTag(:pause, :start) = tags[next];
+      if (total + pause > maxSentencePause) {
+        over.add(start);
+      } else {
+        total += pause;
+      }
+    }
+  }
+  return over;
+}
+
+/// Có đoạn nào đủ ngắn để là một câu mà nghỉ quá mức hay không. Bài bình thường
+/// dừng ở đây, không phải tách câu.
+bool _mayPauseTooLong(String text, List<InlineTag> tags) {
+  // (khoảng nghỉ, số ký tự ít nhất đứng trước nó tính từ khoảng nghỉ trước).
+  final window = Queue<(Duration, int)>();
+  var total = Duration.zero;
+  var letters = 0;
+  var gap = 0;
+  var end = 0;
+  for (final tag in tags) {
+    for (var i = end; i < tag.start; i++) {
+      if (_isInk(text.codeUnitAt(i))) gap++;
+    }
+    end = tag.end;
+    if (tag.pause == Duration.zero) {
+      gap++;
+      continue;
+    }
+    window.add((tag.pause, gap));
+    total += tag.pause;
+    letters += window.length == 1 ? 0 : gap;
+    gap = 0;
+    while (letters > maxSentenceLength) {
+      total -= window.removeFirst().$1;
+      letters -= window.first.$2;
+    }
+    if (total > maxSentencePause) return true;
+  }
+  return false;
+}
+
+/// Chắc chắn không phải khoảng trắng.
+bool _isInk(int code) =>
+    code > 0x20 && code < 0x7F ||
+    code >= 0xC0 &&
+        code != 0x1680 &&
+        (code < 0x2000 || code > 0x206F) &&
+        code != 0x3000 &&
+        code != 0xFEFF;
+
+/// Mọi tag trong [text] khi chưa xét giới hạn của cả câu, để tách câu dùng.
+List<InlineTag> scanTags(String text) {
   if (!text.contains(_bracket)) return const [];
   final tags = <InlineTag>[];
   var from = 0;
@@ -247,9 +336,9 @@ String _anyCase(String name) =>
         .join();
 
 final _opener = RegExp(
-  '\\[[^\\S\\r\\n]*(${_anyCase('pause')})(?![\\p{L}_])|'
+  '\\[[^\\S\\r\\n]*(${_anyCase('pause')})(?![\\p{L}\\p{M}_])|'
   '\\{[^\\S\\r\\n]*(${['spell', 'digits', 'say'].map(_anyCase).join('|')})'
-  '(?![\\p{L}\\p{N}_])',
+  '(?![\\p{L}\\p{M}\\p{N}_])',
   unicode: true,
 );
 

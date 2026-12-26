@@ -14,4 +14,4 @@ export 'src/g2p.dart';
 export 'src/normalize.dart';
 export 'src/sentence.dart';
 export 'src/split.dart' hide letterLabels, splitLong;
-export 'src/tags.dart';
+export 'src/tags.dart' hide scanTags;

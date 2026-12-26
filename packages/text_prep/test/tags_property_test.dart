@@ -107,6 +107,7 @@ void main() {
           reason: sentence,
         );
         expect(outline.pauseAfter, read.pauseAfter);
+        expect(isReadable(sentence), read.parts.isNotEmpty, reason: sentence);
         expect(read.display, transcriptText(sentence).trim());
         for (final (j, part) in read.parts.indexed) {
           expect(part.text.trim(), isNotEmpty);
@@ -179,7 +180,7 @@ void main() {
       String wide(String kind) {
         final space = ' ' * random.nextInt(30);
         return switch (kind) {
-          'pause' => '[$space PAUSE$space ${1 + random.nextInt(59)}.125$space]',
+          'pause' => '[$space PAUSE$space ${1 + random.nextInt(5)}.125$space]',
           'spell' => '{$space Spell$space:$space SMITH$space}',
           'digits' => '{$space DIGITS:${space}07 9$space}',
           _ => '{say$space:$space read$space|$space red$space}',
@@ -253,4 +254,40 @@ void main() {
       }
     },
   );
+
+  test('thay một tag bằng một từ thường cùng chỗ không đổi số câu', () {
+    final random = Random(274);
+    const tags = [
+      ('{spell:B}', 'Banana'), ('{spell:SMITH}', 'Smith'), //
+      ('{spell:i}', 'inner'), ('{say:X|music}', 'Xylo'),
+      ('{say:Mr|mister}', 'Mister'), ('{say:no|know}', 'never'),
+      ('{digits:2}', '2nd'), ('{digits:07 9}', '07th'),
+      ('{say:U.S.|us}', 'United'), ('{say:st|saint}', 'stone'),
+    ];
+    const words = [
+      'We went ', 'to ', 'the ', 'Dr. ', '. ', '? ', '! ', '... ', ', ', //
+      '" ', '."  ', 'a ', 'No. ', 'Plan ', 'or ', '\n', 'They ', 'yes ', '5 ',
+    ];
+    for (var i = 0; i < 4000; i++) {
+      final tagged = StringBuffer();
+      final plain = StringBuffer();
+      for (var n = 2 + random.nextInt(14); n > 0; n--) {
+        if (random.nextInt(3) == 0) {
+          final (tag, word) = tags[random.nextInt(tags.length)];
+          final end = const ['. ', ' ', '? ', '.', ', '][random.nextInt(5)];
+          tagged.write('$tag$end');
+          plain.write('$word$end');
+        } else {
+          final word = words[random.nextInt(words.length)];
+          tagged.write(word);
+          plain.write(word);
+        }
+      }
+      expect(
+        splitSentences('$tagged').length,
+        splitSentences('$plain').length,
+        reason: '$tagged',
+      );
+    }
+  });
 }

@@ -49,10 +49,23 @@ class ScriptSentence {
 }
 
 final _readable = RegExp(r'[\p{L}\p{N}]', unicode: true);
-final _wordEnd = RegExp(r'[\p{L}\p{N}]$', unicode: true);
+final _wordEnd = RegExp(r'[\p{L}\p{N}]\p{M}*$', unicode: true);
 final _wordStart = RegExp(r'^[\p{L}\p{N}]', unicode: true);
-final _digitEnd = RegExp(r'\p{N}$', unicode: true);
+final _digitEnd = RegExp(r'\p{N}\p{M}*$', unicode: true);
 final _digitStart = RegExp(r'^\p{N}', unicode: true);
+
+/// Có chữ nào để đọc trong [text] không: chữ hoặc số thường, hay một tag khác
+/// `[pause N]`. Đúng khi và chỉ khi [readSentence] ra ít nhất một phần; mọi nút
+/// nghe và nút tạo bài hỏi qua hàm này.
+bool isReadable(String text) {
+  var end = 0;
+  for (final tag in parseTags(text)) {
+    if (tag.problem != null || tag.kind != TagKind.pause) return true;
+    if (_readable.hasMatch(text.substring(end, tag.start))) return true;
+    end = tag.end;
+  }
+  return _readable.hasMatch(text.substring(end));
+}
 
 /// Đọc một câu do [splitSentences] tách ra. Câu không có tag có đúng một phần,
 /// là `explain` của câu. Tag sai cú pháp được coi là chữ thường; nơi gọi phải

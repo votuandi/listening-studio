@@ -2,9 +2,11 @@
 library;
 
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:test/test.dart';
 import 'package:text_prep/text_prep.dart';
+import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
 import 'support/fixtures.dart';
 
@@ -201,6 +203,91 @@ Future<void> main() async {
         readSentence('Room 1{say:b|2}.').parts.single.text,
         readSentence('Room 1 2.').parts.single.text,
       );
+    });
+  });
+
+  group('tag một ký tự trước dấu chấm vẫn là hết câu', () {
+    for (final (text, count) in [
+      ('The password was {spell:B}. Try again.', 2),
+      ('I love {say:X|music}. She likes sports.', 2),
+      ('It is {spell:I}. Yes.', 2),
+      ('Press {digits:2}. Then wait.', 2),
+      ('Meet {say:Mr|mister}. Then wait.', 2),
+      ('Say {say:U.S|you ess}. army life', 2),
+      ('Room {say:♥|love}. Next one.', 2),
+      ('No. {digits:5} is here.', 1),
+    ]) {
+      test(text, () => expect(splitSentences(text), hasLength(count)));
+    }
+  });
+
+  test('dấu rời và chữ dựng sẵn cho cùng ranh giới từ', () {
+    for (final text in [
+      '{say:a|café}{digits:2}', 'café{digits:2} ok', '{say:a|é}{say:b|ép}.', //
+      '{digits:2}é.', 'Go to café. Then wait.', 'chợ{say:a|ấy} {spell:Ấ}.',
+      'Look at É. Then wait.', 'We saw the café.We ate.',
+    ]) {
+      List<List<Object>> read(String text) => [
+        for (final sentence in splitSentences(text))
+          [
+            for (final part in readSentence(sentence).parts)
+              (part.before, unorm.nfc(part.text)),
+          ],
+      ];
+      expect(read(unorm.nfd(text)), read(unorm.nfc(text)), reason: text);
+    }
+    expect(
+      readSentence(unorm.nfd('{say:a|café}{digits:2}')).parts.single.text,
+      isNot(contains('étwo')),
+    );
+  });
+
+  group('tổng khoảng nghỉ trong một câu có giới hạn', () {
+    List<TagProblem?> problems(String text) => [
+      for (final tag in parseTags(text)) tag.problem,
+    ];
+    test('đúng mức thì được, vượt thì báo ở tag vượt', () {
+      expect(problems('One [pause 60][pause 60] two.'), [null, null]);
+      expect(problems('One [pause 60][pause 60][pause 0.1] two.'), [
+        null,
+        null,
+        TagProblem.pauseTotal,
+      ]);
+      expect(
+        problems('A [pause 60] b [pause 40] c [pause 30] d [pause 20] e'),
+        [null, null, TagProblem.pauseTotal, null],
+      );
+      final many = problems('One${'[pause 60]' * 350}two');
+      expect(many.where((p) => p == null), hasLength(2));
+    });
+    test('mỗi câu tính riêng', () {
+      for (final gap in ['. ', '.\n', '\n\n']) {
+        final text = 'one [pause 60] two [pause 60] three$gap' * 5;
+        expect(countTagProblems(text), 0, reason: text);
+      }
+    });
+    test('không câu nào của bài đúng cú pháp nghỉ quá mức', () {
+      final random = Random(5);
+      for (var i = 0; i < 400; i++) {
+        final text = [
+          for (var n = random.nextInt(300); n > 0; n--)
+            const [
+              'a ', 'b', '. ', '\n\n', '\n', 'Mr. ', '[pause 60]', //
+              '[pause 9]', ' ', '{spell:AB}', 'I. ',
+            ][random.nextInt(11)],
+        ].join();
+        var fixed = text;
+        while (countTagProblems(fixed) > 0) {
+          final tag = parseTags(fixed).firstWhere((t) => t.problem != null);
+          fixed = fixed.replaceRange(tag.start, tag.end, '');
+        }
+        for (final sentence in splitSentences(fixed)) {
+          final total = parseTags(sentence)
+              .fold(Duration.zero, (sum, tag) => sum + tag.pause);
+          expect(total, lessThanOrEqualTo(maxSentencePause), reason: fixed);
+          expect(countTagProblems(sentence), 0);
+        }
+      }
     });
   });
 }
