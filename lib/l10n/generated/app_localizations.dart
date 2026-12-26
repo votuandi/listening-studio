@@ -1435,6 +1435,12 @@ abstract class AppLocalizations {
   /// **'Đã tạo'**
   String get audioStatusReady;
 
+  /// Nút nghe trên thẻ bài
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghe {title}'**
+  String libraryPlay(String title);
+
   /// Trạng thái: nội dung đã sửa sau khi tạo âm thanh
   ///
   /// In vi, this message translates to:
@@ -2574,29 +2580,83 @@ abstract class AppLocalizations {
   /// **'Xem'**
   String get renderView;
 
-  /// Tiêu đề màn nghe bài đã tạo
+  /// Dòng dưới tiêu đề ở trình phát của đoạn văn
   ///
   /// In vi, this message translates to:
-  /// **'Bài nghe'**
-  String get playerTitle;
+  /// **'Đoạn văn · {duration}'**
+  String playerPassageDetail(String duration);
 
-  /// Thời lượng thật của bài
+  /// Dòng dưới tiêu đề ở trình phát của hội thoại
   ///
   /// In vi, this message translates to:
-  /// **'Dài {duration}'**
-  String playerDuration(String duration);
+  /// **'{characters} nhân vật · {duration}'**
+  String playerDialogueDetail(int characters, String duration);
 
-  /// Nút phát
+  /// Nút phát, cả ở màn hình khoá
   ///
   /// In vi, this message translates to:
-  /// **'Nghe bài'**
+  /// **'Phát'**
   String get playerPlay;
 
-  /// Nút tạm dừng
+  /// Nút tạm dừng, cả ở màn hình khoá
   ///
   /// In vi, this message translates to:
   /// **'Tạm dừng'**
   String get playerPause;
+
+  /// Nút tua lùi, cả ở màn hình khoá
+  ///
+  /// In vi, this message translates to:
+  /// **'Lùi 5 giây'**
+  String get playerBack;
+
+  /// Nút tua tới, cả ở màn hình khoá
+  ///
+  /// In vi, this message translates to:
+  /// **'Tới 5 giây'**
+  String get playerForward;
+
+  /// Nhãn đọc màn hình của thanh tua
+  ///
+  /// In vi, this message translates to:
+  /// **'Vị trí trong bài'**
+  String get playerSeek;
+
+  /// Tốc độ nghe, ví dụ 0.75x
+  ///
+  /// In vi, this message translates to:
+  /// **'{speed}x'**
+  String playerSpeed(String speed);
+
+  /// Nhãn đọc màn hình của nút tốc độ
+  ///
+  /// In vi, this message translates to:
+  /// **'Tốc độ nghe {speed}x'**
+  String playerSpeedLabel(String speed);
+
+  /// Tiêu đề danh sách câu ở trình phát
+  ///
+  /// In vi, this message translates to:
+  /// **'Transcript'**
+  String get playerTranscript;
+
+  /// Tên nhân vật đứng trước câu, có khoảng trắng ở cuối
+  ///
+  /// In vi, this message translates to:
+  /// **'{name}: '**
+  String playerSpeaker(String name);
+
+  /// Thay cho tên khi nhân vật bị xoá sau lúc tạo bài nghe
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhân vật đã xoá'**
+  String get playerDeletedSpeaker;
+
+  /// Tên loại thông báo trong cài đặt Android
+  ///
+  /// In vi, this message translates to:
+  /// **'Phát bài nghe'**
+  String get playerNotificationChannel;
 
   /// Lỗi khi phát
   ///
@@ -2604,7 +2664,7 @@ abstract class AppLocalizations {
   /// **'Không phát được bài nghe, thử lại'**
   String get playerFailed;
 
-  /// Mở màn nghe khi chưa tạo hoặc mất tệp
+  /// Mở trình phát khi chưa tạo hoặc mất tệp
   ///
   /// In vi, this message translates to:
   /// **'Chưa có bài nghe'**
@@ -2613,7 +2673,7 @@ abstract class AppLocalizations {
   /// Hướng dẫn khi chưa có bài nghe
   ///
   /// In vi, this message translates to:
-  /// **'Hãy quay lại màn soạn và bấm Tạo âm thanh.'**
+  /// **'Mở bài ở màn soạn rồi bấm Tạo âm thanh.'**
   String get playerMissingMessage;
 
   /// Đứng trước danh sách câu có từ đọc đoán

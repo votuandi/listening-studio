@@ -823,6 +823,11 @@ class AppLocalizationsVi extends AppLocalizations {
   String get audioStatusReady => 'Đã tạo';
 
   @override
+  String libraryPlay(String title) {
+    return 'Nghe $title';
+  }
+
+  @override
   String get audioStatusStale => 'Cần tạo lại';
 
   @override
@@ -1595,18 +1600,53 @@ class AppLocalizationsVi extends AppLocalizations {
   String get renderView => 'Xem';
 
   @override
-  String get playerTitle => 'Bài nghe';
-
-  @override
-  String playerDuration(String duration) {
-    return 'Dài $duration';
+  String playerPassageDetail(String duration) {
+    return 'Đoạn văn · $duration';
   }
 
   @override
-  String get playerPlay => 'Nghe bài';
+  String playerDialogueDetail(int characters, String duration) {
+    return '$characters nhân vật · $duration';
+  }
+
+  @override
+  String get playerPlay => 'Phát';
 
   @override
   String get playerPause => 'Tạm dừng';
+
+  @override
+  String get playerBack => 'Lùi 5 giây';
+
+  @override
+  String get playerForward => 'Tới 5 giây';
+
+  @override
+  String get playerSeek => 'Vị trí trong bài';
+
+  @override
+  String playerSpeed(String speed) {
+    return '${speed}x';
+  }
+
+  @override
+  String playerSpeedLabel(String speed) {
+    return 'Tốc độ nghe ${speed}x';
+  }
+
+  @override
+  String get playerTranscript => 'Transcript';
+
+  @override
+  String playerSpeaker(String name) {
+    return '$name: ';
+  }
+
+  @override
+  String get playerDeletedSpeaker => 'Nhân vật đã xoá';
+
+  @override
+  String get playerNotificationChannel => 'Phát bài nghe';
 
   @override
   String get playerFailed => 'Không phát được bài nghe, thử lại';
@@ -1615,8 +1655,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get playerMissingTitle => 'Chưa có bài nghe';
 
   @override
-  String get playerMissingMessage =>
-      'Hãy quay lại màn soạn và bấm Tạo âm thanh.';
+  String get playerMissingMessage => 'Mở bài ở màn soạn rồi bấm Tạo âm thanh.';
 
   @override
   String get playerUnknownWords => 'Từ lạ, hãy nghe lại:';

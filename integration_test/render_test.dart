@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:listening_studio/app/app.dart';
+import 'package:listening_studio/core/audio/lesson_player.dart';
 import 'package:listening_studio/core/render/project_audio_store.dart';
 import 'package:listening_studio/core/render/render_queue.dart';
 import 'package:listening_studio/core/tts/tts_providers.dart';
@@ -74,7 +75,7 @@ void main() {
 
       Future<void> create() async {
         await tap(tester, find.text('Tạo âm thanh'));
-        await waitFor(tester, find.text('Nghe bài'));
+        await waitFor(tester, find.text('TRANSCRIPT'));
       }
 
       await tap(tester, find.text('Hotel booking'));
@@ -119,9 +120,9 @@ void main() {
         end = sentence.endSample;
       }
       expect(end, timeline.sampleCount);
-      await tap(tester, find.text('Nghe bài'));
-      await waitFor(tester, find.text('Tạm dừng'));
-      await tap(tester, find.text('Tạm dừng'));
+      // Tạo xong thì tự phát.
+      await tap(tester, find.byTooltip('Tạm dừng'));
+      await waitFor(tester, find.byTooltip('Phát'));
       expect(await cached(tester), 4);
 
       await tap(tester, find.byType(BackButton));
@@ -161,6 +162,28 @@ void main() {
         () => 'không thấy tiến độ',
         timeout: const Duration(minutes: 1),
       );
+      // Nghe bản cũ trong lúc tạo: hai dịch vụ nền cùng chạy.
+      final player = read(tester, lessonPlayerProvider);
+      final current = (await read(
+        tester,
+        projectAudioRepositoryProvider,
+      ).find(project.id))!;
+      await player.load((
+        path: store.wavPath(current.directory),
+        title: 'Hotel booking',
+        duration: Duration(milliseconds: current.durationMs),
+      ));
+      await player.play();
+      await waitUntil(
+        tester,
+        () => player.playback.position > const Duration(milliseconds: 500),
+        () => 'không nghe được khi đang tạo bài',
+      );
+      expect(
+        read(tester, renderQueueProvider)[project.id],
+        isA<RenderRunning>(),
+      );
+      await player.stop();
       await tester.tap(find.text('Dừng tạo'));
       await waitFor(tester, find.text('Dừng'));
       await tester.pump(const Duration(milliseconds: 400));

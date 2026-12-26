@@ -133,6 +133,9 @@ class ProjectAudios extends Table {
   BoolColumn get isStale => boolean().withDefault(const Constant(false))();
   DateTimeColumn get createdAt => dateTime()();
 
+  /// Chỗ đang nghe dở, 0 khi chưa nghe hoặc đã nghe hết.
+  IntColumn get positionMs => integer().withDefault(const Constant(0))();
+
   @override
   Set<Column<Object>> get primaryKey => {projectId};
 }

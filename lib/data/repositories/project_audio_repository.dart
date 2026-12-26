@@ -82,6 +82,8 @@ class ProjectAudioRepository {
             modelId: script.pack.modelId,
             isStale: Value(!_isSame(now.lines, script.lines)),
             createdAt: _clock(),
+            // Chỗ nghe dở của bản cũ không còn đúng với bản mới.
+            positionMs: const Value(0),
           ),
         );
     // Lượt bị sửa trong lúc tạo thì giữ dấu.
@@ -101,6 +103,21 @@ class ProjectAudioRepository {
     });
     return true;
   });
+
+  /// Nhớ chỗ đang nghe của bản ở [directory]. Bài vừa được tạo lại hoặc đã bị
+  /// xoá thì không ghi gì.
+  Future<void> savePosition(
+    int projectId, {
+    required String directory,
+    required Duration position,
+  }) =>
+      (_db.update(_db.projectAudios)..where(
+            (a) =>
+                a.projectId.equals(projectId) & a.directory.equals(directory),
+          ))
+          .write(
+            ProjectAudiosCompanion(positionMs: Value(position.inMilliseconds)),
+          );
 
   static bool _isSame(List<RenderLine> a, List<RenderLine> b) =>
       a.length == b.length && a.indexed.every((line) => b[line.$1] == line.$2);

@@ -31,7 +31,8 @@ void main() {
     final store = AudioCacheStore(
       real.directory,
       container.read(audioCacheRepositoryProvider),
-      limit: 3 * 1000 * 1000,
+      // Dọn xuống 90%, vừa đủ ba câu.
+      limit: 3300 * 1000,
     );
     File file(String name) => File('${store.directory.path}/$name');
     // 20 giây ở 24 kHz, 960 KB.

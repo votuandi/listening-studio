@@ -7,16 +7,19 @@ import '../../app/theme/app_dimensions.dart';
 import '../../app/theme/app_theme_extensions.dart';
 import '../../core/audio/lesson_player.dart';
 import '../../l10n/generated/app_localizations.dart';
-import '../../ui/app_button.dart';
 import '../../ui/app_toast.dart';
 import '../../ui/empty_state.dart';
 import '../../ui/warning_box.dart';
 import '../editor/project_voices.dart';
 import '../library/library_labels.dart';
 import 'lesson_controller.dart';
+import 'transcript_view.dart';
+import 'wave_seek_bar.dart';
 
-/// Nghe bài vừa tạo và xem những từ cần nghe lại. Bản tối thiểu; US-25 thay
-/// bằng trình phát đầy đủ ở cùng đường dẫn.
+/// Nghe bài đã tạo: phát ngay khi mở, tiếp từ chỗ nghe dở. Rời màn thì dừng;
+/// khoá máy hoặc sang app khác thì vẫn phát.
+///
+/// Nút "Xuất file" đặt ở đáy màn, thêm cùng US-33.
 class PlayerScreen extends ConsumerStatefulWidget {
   const PlayerScreen(this.projectId, {super.key});
 
@@ -27,59 +30,91 @@ class PlayerScreen extends ConsumerStatefulWidget {
 }
 
 class _PlayerScreenState extends ConsumerState<PlayerScreen> {
-  late final AppLifecycleListener _lifecycle;
+  LessonController get _controller =>
+      ref.read(lessonControllerProvider(widget.projectId).notifier);
 
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(
-      onHide: () => unawaited(ref.read(lessonPlayerProvider).pause()),
-    );
-  }
-
-  @override
-  void dispose() {
-    _lifecycle.dispose();
-    super.dispose();
-  }
-
-  Future<void> _play(LessonPlayer player, String path) async {
-    try {
-      await player.play(path);
-    } on Exception {
-      if (!mounted) return;
-      showAppToast(context, AppLocalizations.of(context).playerFailed);
-    }
+    // Đang dựng màn thì chưa được đổi provider.
+    scheduleMicrotask(() {
+      if (mounted) unawaited(_controller.start());
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
     final project = ref.watch(projectProvider(widget.projectId)).value;
     final lesson = ref.watch(lessonProvider(widget.projectId));
-    return DecoratedBox(
-      decoration: BoxDecoration(gradient: AppBackgrounds.of(context).green),
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: AppBar(
+    ref.listen(
+      lessonControllerProvider(widget.projectId).select((s) => s.hasFailed),
+      (_, hasFailed) {
+        if (hasFailed) showAppToast(context, l10n.playerFailed);
+      },
+    );
+    final detail = switch (lesson) {
+      AsyncData(
+        value: (:final timeline, directory: _, wavPath: _, position: _),
+      ) =>
+        () {
+          final duration = minutesSeconds(timeline.duration);
+          final speakers = {
+            for (final sentence in timeline.sentences) ?sentence.characterId,
+          };
+          return speakers.isEmpty
+              ? l10n.playerPassageDetail(duration)
+              : l10n.playerDialogueDetail(speakers.length, duration);
+        }(),
+      _ => null,
+    };
+    return PopScope(
+      // Tắt tiếng ngay khi bấm Back, không đợi hiệu ứng đóng màn.
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _controller.leave();
+      },
+      child: DecoratedBox(
+        decoration: BoxDecoration(gradient: AppBackgrounds.of(context).purple),
+        child: Scaffold(
           backgroundColor: Colors.transparent,
-          title: Text(l10n.playerTitle),
-        ),
-        body: SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.screen),
+          appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            // Nội dung cuộn bên dưới không đổi màu thanh tiêu đề.
+            scrolledUnderElevation: 0,
+            toolbarHeight: AppSize.editorToolbar,
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  project?.title ?? '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (detail != null)
+                  Text(
+                    detail,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall!.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          body: SafeArea(
+            top: false,
             child: switch (lesson) {
-              AsyncData(value: final lesson?) => _lesson(
-                l10n,
-                project?.title ?? '',
-                lesson,
-              ),
+              AsyncData(value: final lesson?) => _lesson(lesson),
               AsyncData() || AsyncError() => Center(
-                child: EmptyState(
-                  icon: Icons.graphic_eq,
-                  title: l10n.playerMissingTitle,
-                  message: l10n.playerMissingMessage,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(AppSpacing.screen),
+                  child: EmptyState(
+                    icon: Icons.graphic_eq,
+                    title: l10n.playerMissingTitle,
+                    message: l10n.playerMissingMessage,
+                  ),
                 ),
               ),
               _ => const SizedBox.shrink(),
@@ -90,47 +125,215 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     );
   }
 
-  Widget _lesson(AppLocalizations l10n, String title, Lesson lesson) {
-    final theme = Theme.of(context);
-    final (:wavPath, :timeline) = lesson;
-    final player = ref.watch(lessonPlayerProvider);
+  Widget _lesson(Lesson lesson) {
+    final l10n = AppLocalizations.of(context);
     final unknown = [
-      for (final (i, sentence) in timeline.sentences.indexed)
+      for (final (i, sentence) in lesson.timeline.sentences.indexed)
         if (sentence.unknownWords.isNotEmpty)
           l10n.playerUnknownSentence(i + 1, sentence.unknownWords.join(', ')),
     ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppSpacing.md,
-      children: [
-        Text(title, style: theme.textTheme.headlineSmall),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: Text(
-            l10n.playerDuration(minutesSeconds(timeline.duration)),
-            style: theme.textTheme.bodyMedium!.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+    final controls = _Controls(projectId: widget.projectId, lesson: lesson);
+    final transcript = TranscriptView(
+      projectId: widget.projectId,
+      timeline: lesson.timeline,
+      header: unknown.isEmpty
+          ? null
+          : WarningBox([l10n.playerUnknownWords, ...unknown].join('\n')),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) =>
+          constraints.maxWidth > constraints.maxHeight
+          // Máy nằm ngang: hai cột, không thì transcript chỉ còn một dòng.
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: SingleChildScrollView(child: controls)),
+                Expanded(child: transcript),
+              ],
+            )
+          : Column(
+              children: [
+                controls,
+                Expanded(child: transcript),
+              ],
             ),
+    );
+  }
+}
+
+/// Thẻ điều khiển: thanh tua, phát, tua 5 giây và tốc độ nghe.
+class _Controls extends ConsumerWidget {
+  const _Controls({required this.projectId, required this.lesson});
+
+  final int projectId;
+  final Lesson lesson;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final provider = lessonControllerProvider(projectId);
+    final controller = ref.read(provider.notifier);
+    final timeline = lesson.timeline;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.screen,
+        AppSpacing.xxs,
+        AppSpacing.screen,
+        AppSpacing.sm,
+      ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: BorderRadius.circular(AppRadius.navBar),
+          border: Border.all(color: AppColors.of(context).cardBorder),
+          boxShadow: AppElevation.of(context).card,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: AppSpacing.sm,
+            children: [
+              WaveSeekBar(
+                position: controller.position,
+                duration: timeline.duration,
+                peaks:
+                    ref.watch(lessonPeaksProvider(lesson.wavPath)).value ??
+                    const [],
+                turnStarts: timeline.turnStarts,
+                onSeek: controller.seek,
+              ),
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppSpacing.lg,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  _SpeedMenu(projectId),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: AppSpacing.md,
+                    children: [
+                      _SkipButton(
+                        icon: Icons.replay_5,
+                        tooltip: l10n.playerBack,
+                        onPressed: () => controller.skip(-lessonSkip),
+                      ),
+                      _PlayButton(projectId),
+                      _SkipButton(
+                        icon: Icons.forward_5,
+                        tooltip: l10n.playerForward,
+                        onPressed: () => controller.skip(lessonSkip),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
-        StreamBuilder(
-          stream: player.playing,
-          initialData: false,
-          builder: (_, playing) => playing.data!
-              ? AppButton(
-                  label: l10n.playerPause,
-                  icon: Icons.pause,
-                  onPressed: player.pause,
-                )
-              : AppButton(
-                  label: l10n.playerPlay,
-                  icon: Icons.play_arrow,
-                  onPressed: () => _play(player, wavPath),
-                ),
+      ),
+    );
+  }
+}
+
+class _PlayButton extends ConsumerWidget {
+  const _PlayButton(this.projectId);
+
+  final int projectId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final provider = lessonControllerProvider(projectId);
+    final controller = ref.read(provider.notifier);
+    final isPlaying = ref.watch(provider.select((s) => s.isPlaying));
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: AppElevation.of(context).buttonPrimary,
+      ),
+      child: IconButton.filled(
+        onPressed: isPlaying ? controller.pause : controller.play,
+        tooltip: isPlaying ? l10n.playerPause : l10n.playerPlay,
+        style: IconButton.styleFrom(
+          fixedSize: const Size.square(AppSize.playLarge),
+          shape: const CircleBorder(),
         ),
-        if (unknown.isNotEmpty)
-          WarningBox([l10n.playerUnknownWords, ...unknown].join('\n')),
+        iconSize: 36,
+        icon: Icon(isPlaying ? Icons.pause : Icons.play_arrow),
+      ),
+    );
+  }
+}
+
+class _SkipButton extends StatelessWidget {
+  const _SkipButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadius.button),
+        boxShadow: AppElevation.of(context).buttonOutline,
+      ),
+      child: IconButton.outlined(
+        onPressed: onPressed,
+        tooltip: tooltip,
+        style: IconButton.styleFrom(
+          fixedSize: const Size.square(AppSize.buttonMedium),
+          backgroundColor: scheme.surface,
+          foregroundColor: scheme.primary,
+          side: BorderSide(color: scheme.outline, width: 2),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.button),
+          ),
+        ),
+        icon: Icon(icon),
+      ),
+    );
+  }
+}
+
+/// Tốc độ lúc nghe; tốc độ đọc của bài là của US-26.
+class _SpeedMenu extends ConsumerWidget {
+  const _SpeedMenu(this.projectId);
+
+  final int projectId;
+
+  static const _speeds = [0.75, 0.9, 1.0, 1.1, 1.25];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final provider = lessonControllerProvider(projectId);
+    final speed = ref.watch(provider.select((s) => s.speed));
+    return MenuAnchor(
+      menuChildren: [
+        for (final option in _speeds)
+          RadioMenuButton<double>(
+            value: option,
+            groupValue: speed,
+            onChanged: (_) => ref.read(provider.notifier).setSpeed(option),
+            child: Text(l10n.playerSpeed('$option')),
+          ),
       ],
+      builder: (context, menu, _) => OutlinedButton(
+        onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+        child: Text(
+          l10n.playerSpeed('$speed'),
+          semanticsLabel: l10n.playerSpeedLabel('$speed'),
+        ),
+      ),
     );
   }
 }

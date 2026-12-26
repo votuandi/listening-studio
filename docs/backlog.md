@@ -85,7 +85,7 @@ Mục tiêu: giáo viên tạo được bài nghe dạng đoạn văn bằng cá
 
 - [ ] [US-11](stories/US-11.md) Màn Thư viện project (3 SP, Must)
   - Danh sách, tìm, lọc theo loại, sắp xếp, tạo bài và màn soạn tối thiểu (chỉ sửa tiêu đề) đã có. Còn nợ máy thật (`before_release`): cuộn 200 bài trên máy Android và iOS thật.
-  - Nhãn audio trên thẻ đã theo trạng thái thật (US-23). Nút nghe trên thẻ chờ US-25. Menu ⋮ trên thẻ chờ US-38.
+  - Nhãn audio trên thẻ đã theo trạng thái thật (US-23). Nút nghe trên thẻ có từ US-25, hiện khi bài đã có âm thanh, kể cả bản cần tạo lại. Menu ⋮ trên thẻ chờ US-38.
   - Hai nút "bắt đầu từ file" ở bảng ＋ và mô tả có nhắc import đã thêm cùng US-19.
   - Thời lượng trên thẻ và ở màn soạn tính 150 từ/phút ở tốc độ 1×, chưa trừ tag (US-27). Bài chưa có tuỳ chỉnh tốc độ; US-26 thêm tốc độ vào `estimateDuration`, dùng chung hai chỗ.
   - Sửa nhân vật hay lượt thoại nay đổi `projects.updated_at` ngay trong repository.
@@ -138,7 +138,7 @@ Mục tiêu: giáo viên soạn được hội thoại 2–4 nhân vật, bằng
   - Màu lưu ở cột `characters.color_index` (schema v4), không tính theo thứ tự, nên xoá người khác không làm đổi màu. Nhân vật mới lấy màu còn trống và tên theo màu đó (A, B, C, D). Migration thêm A và B cho hội thoại cũ chưa có nhân vật nào.
   - Màu đầu tiên là tím theo `design/tokens.json` và mockup; journey của story ghi "xanh".
   - Giới hạn 2–4 nhân vật và quy tắc tên nằm trong `CharacterRepository`, báo `CharacterException`. Import thay cả nhóm nhân vật qua `prepareCast` (US-19).
-  - Trình phát (US-25) lấy màu bằng `CharacterColors.of(context).colors[character.colorIndex]` hoặc dùng `CharacterAvatar`; phần trình phát của AC5 kiểm khi có màn đó.
+  - Trình phát (US-25) lấy màu bằng `CharacterColors.of(context).colors[character.colorIndex]` hoặc dùng `CharacterAvatar`; phần trình phát của AC5 đã có test ở US-25.
   - Góp ý từ review, chưa sửa: "Hoà" và "Hòa" (hai kiểu đặt dấu) đang được coi là hai tên khác nhau.
 - [ ] [US-18](stories/US-18.md) Editor hội thoại (5 SP, Must)
   - Thanh soạn, sửa, kéo đổi thứ tự, vuốt xoá có Hoàn tác, thời lượng từng lượt, thanh thông tin và tự lưu đã có. Còn nợ máy thật (`before_release`): cuộn và kéo trong bài 300 lượt trên máy Android và iOS; bàn phím ngoài thật; đi hết journey trên iPhone.
@@ -201,10 +201,17 @@ Mục tiêu: có bản demo end-to-end. Giáo viên soạn bài, gán giọng, b
   - Khoá có thêm `g2pVersion` so với story, vì đổi cách ra âm vị là đổi âm thanh; giữ nguyên khoá cũ nên cache đang có không mất.
   - Thời điểm dùng gần nhất là thời điểm sửa của tệp, cập nhật ngay khi đọc tệp, nên không cần cột mới và không ghi DB cho từng câu. Độ chính xác là một giây.
   - `AudioCacheStore` chạy mọi việc đụng tới tệp lần lượt; việc dọn chạy khi mở cache, khi ghi quá giới hạn và khi thả các câu đang giữ. Bài đang tạo và lượt đang nghe thử giữ câu của mình bằng `hold`, nên cache có thể tạm vượt giới hạn cho tới khi xong. Nút "Xoá cache" vẫn xoá hết, kể cả câu đang giữ; bài đang tạo thì đọc lại phần thiếu.
-  - Dòng "Tạo lại N câu" chỉ hiện khi bài đã từng có âm thanh. Tệp hỏng (không phải mất) chỉ biết khi đọc tới, nên khi đó N ít hơn số câu thật sự đọc lại.
+  - Dòng "Tạo lại N câu" chỉ hiện khi bài đã từng có âm thanh. Từ US-25, câu có tệp mất hoặc hỏng cũng được đếm (đọc header và độ dài tệp), và cache đầy thì dọn xuống 90% giới hạn để không quét lại sau mỗi câu.
   - Đã sửa góp ý review US-23: bài xong khi trình phát bài khác che màn tiến trình, bấm "Mở" nghe rồi Back thì không mở trình phát lần nữa.
 - [ ] [US-25](stories/US-25.md) Trình phát bài nghe trong app (3 SP, Must)
-  - Từ US-23: thay màn tối thiểu ở `/projects/:id/player` (`lib/features/player/`), hiện chỉ có phát, tạm dừng, thời lượng và danh sách từ lạ. Dùng lại `lessonProvider` (WAV và `Timeline`) và `LessonPlayer`; mọi mốc thời gian lấy từ `timeline.json`. Câu chỉ có dấu câu nằm trong timeline với độ dài 0. Thêm nút nghe trên thẻ ở Thư viện.
+  - Đã có đủ 4 AC và nút nghe trên thẻ Thư viện. Còn nợ (`before_release`): đo AC1 và đi hết journey trên máy Android thật (loa, tai nghe Bluetooth, cuộc gọi, rút tai nghe, màn hình khoá có mật khẩu); toàn bộ phần iOS (`UIBackgroundModes` audio, màn hình khoá) mới viết, chưa chạy.
+  - AC1 đo trên máy ảo API 36, từ lúc có tiếng tới lúc khung hình mới vẽ xong: trễ 15–90 ms ở 0,75x, 1,0x và 1,25x, gần cuối bài 10 phút, sau khi nhảy câu, và khi nghe liền cả bài ở 1,25x (không trôi). Đổi tốc độ khi đang phát từng lệch tới khoảng 250 ms, đã sửa bằng cách nhảy lại đúng chỗ sau khi đổi. Số đo chưa tính độ trễ của loa.
+  - Khoảng lặng thuộc về câu đứng trước, cho tới mẫu đầu tiên của câu sau (`Timeline.sentenceAt`).
+  - AC2 kiểm trên máy ảo: bấm Home và tắt màn hình vẫn phát; `dumpsys media_session` có tên bài; dừng, phát, tua được từ khay thông báo; chuông hẹn giờ reo thì dừng và không tự phát lại; Back, mở lại và vuốt tắt app đều đúng. Máy ảo không đặt khoá màn hình nên chưa thấy thẻ trên chính màn hình khoá.
+  - Dùng `audio_service` thay vì `just_audio_background`, vì gói sau chỉ cho một `AudioPlayer` còn app có ba. Phím phát và phím dừng riêng của tai nghe đều bị gói này coi là "đổi trạng thái"; cần thử với tai nghe thật.
+  - Chỗ nghe dở lưu ở `project_audios.position_ms` (schema v9), khoảng 5 giây một lần và khi dừng, nhảy, ra nền, rời màn. Tạo lại bài hoặc nghe hết bài thì về 0. Rời màn là dừng; tốc độ nghe không lưu.
+  - Mọi trình phát mới phải gọi `playbackTurn.take` trước khi kêu để không chồng tiếng.
+  - Nút "Xuất file" đặt ở đáy `PlayerScreen` khi làm US-33. Lên Google Play phải khai thêm foreground service loại `mediaPlayback` (US-41).
 
 ### Sprint 5 · Tuỳ chỉnh bài nghe (tuần 11–12, 17 SP)
 

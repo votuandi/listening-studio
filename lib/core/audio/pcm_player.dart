@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../tts/tts_backend.dart';
+import 'playback_turn.dart';
 import 'wav.dart';
 
 /// Trình phát đã đóng nên không phát được nữa.
@@ -73,6 +74,8 @@ class _JustAudioPcmPlayer implements PcmPlayer {
         if (turn != _turn) return false;
         rethrow;
       }
+      if (turn != _turn) return false;
+      await playbackTurn.take(stop);
       if (turn != _turn) return false;
       await _player.play();
       if (turn != _turn) return false;
