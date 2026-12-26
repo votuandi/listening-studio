@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:audio_mix/audio_mix.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:text_prep/text_prep.dart';
 
@@ -31,22 +32,40 @@ class SentenceAudio {
   /// Câu đang đọc hoặc đang ghi vào cache, theo khoá cache.
   final _pending = <String, ({Future<PcmAudio> audio, TtsPriority priority})>{};
 
-  /// [sentence] là một câu của bài, chữ gốc; [voice] là giọng thật sự đọc,
+  /// [sentence] là một câu của bài; [voice] là giọng thật sự đọc,
   /// [speed] là tốc độ của người đọc tính bằng phần trăm. Lỗi luôn là
   /// [TtsException]. [jobId] và [priority] như ở [TtsEngine.synthesize].
+  /// Câu có tag được đọc và lưu cache theo từng phần rồi nối lại.
+  /// [onSynthesized] như ở [loadSpoken].
   Future<PcmAudio> load(
-    String sentence, {
+    ScriptSentence sentence, {
     required TtsVoice voice,
     required int speed,
     String? jobId,
     TtsPriority priority = TtsPriority.render,
-  }) => loadSpoken(
-    explain(sentence),
-    voice: voice,
-    speed: speed,
-    jobId: jobId,
-    priority: priority,
+    void Function()? onSynthesized,
+  }) => readParts(
+    sentence,
+    (text) => loadSpoken(
+      text,
+      voice: voice,
+      speed: speed,
+      jobId: jobId,
+      priority: priority,
+      onSynthesized: onSynthesized,
+    ),
   );
+
+  /// Khoá cache của mọi phần trong [sentence], rỗng khi gói của [voice] chưa
+  /// cài.
+  List<String> keysOf(
+    ScriptSentence sentence, {
+    required TtsVoice voice,
+    required int speed,
+  }) => [
+    for (final part in sentence.parts)
+      ?keyOf(part.text, voice: voice, speed: speed),
+  ];
 
   /// Khoá cache của câu có bản đọc [text], null khi gói của [voice] chưa cài.
   String? keyOf(String text, {required TtsVoice voice, required int speed}) {
@@ -80,8 +99,7 @@ class SentenceAudio {
     }
   }
 
-  /// Như [load], với [text] đã là bản đọc từ `explain`. Tạo cả bài thì chuẩn
-  /// hoá trước ở isolate khác rồi gọi hàm này. [onSynthesized] được gọi khi
+  /// Như [load], cho một phần của câu có bản đọc [text]. [onSynthesized] được gọi khi
   /// model vừa đọc câu này cho chính lời gọi đó, không lấy từ cache.
   Future<PcmAudio> loadSpoken(
     String text, {
@@ -151,6 +169,48 @@ class SentenceAudio {
     }
   }
 }
+
+/// Đọc từng phần của [sentence] bằng [read] rồi nối lại với đúng khoảng lặng
+/// giữa các phần. Khoảng nghỉ ở đầu và cuối câu không nằm trong kết quả. Phần
+/// không đọc được thì bỏ và báo là từ lạ, trừ khi cả câu không đọc được.
+Future<PcmAudio> readParts(
+  ScriptSentence sentence,
+  Future<PcmAudio> Function(String text) read,
+) async {
+  final parts = sentence.parts;
+  if (parts.isEmpty) throw const TtsNothingToReadException();
+  if (parts.length == 1) return read(parts.single.text);
+  final clips = <JoinClip>[];
+  final unknownWords = <String>{};
+  TtsException? failure;
+  var silence = Duration.zero;
+  for (final part in parts) {
+    silence += part.before;
+    try {
+      final audio = await read(part.text);
+      unknownWords.addAll(audio.unknownWords);
+      clips.add((
+        silence: clips.isEmpty ? 0 : samplesOf(silence),
+        samples: audio.samples,
+      ));
+      silence = Duration.zero;
+    } on TtsUnreadableWordsException catch (error) {
+      unknownWords.addAll(error.words);
+      failure ??= error;
+    } on TtsNothingToReadException catch (error) {
+      failure ??= error;
+    }
+  }
+  if (clips.isEmpty) throw failure!;
+  return PcmAudio(
+    joinClips(clips, PcmAudio.sampleRate),
+    unknownWords: [...unknownWords],
+  );
+}
+
+/// Số mẫu im lặng của [duration].
+int samplesOf(Duration duration) =>
+    duration.inMilliseconds * PcmAudio.sampleRate ~/ 1000;
 
 final sentenceAudioProvider = Provider<SentenceAudio>((ref) {
   final downloads = ref.watch(voicePackDownloadsProvider);

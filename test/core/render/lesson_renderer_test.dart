@@ -19,6 +19,7 @@ import 'package:listening_studio/domain/lesson_settings.dart';
 import 'package:listening_studio/domain/project.dart';
 import 'package:listening_studio/domain/project_summary.dart';
 import 'package:listening_studio/domain/voice_pack.dart';
+import 'package:text_prep/text_prep.dart';
 
 import '../../support/fake_render.dart';
 import '../../support/test_database.dart';
@@ -765,6 +766,183 @@ void main() {
       engine.read.clear();
       await render(id);
       expect(engine.read, ['One.']);
+    });
+  });
+
+  group('tag', () {
+    const second = 24000;
+
+    /// (chữ trong transcript, số mẫu im lặng trước câu), sau cùng là im lặng cuối
+    /// bài.
+    List<(String, int)> rests(Timeline timeline) {
+      var end = 0;
+      final sentences = <(String, int)>[];
+      for (final s in timeline.sentences) {
+        sentences.add((s.text, s.startSample - end));
+        end = s.endSample;
+      }
+      return [...sentences, ('', timeline.sampleCount - end)];
+    }
+
+    test('journey 2 và 3: đọc đúng từng chữ, transcript dễ đọc, câu đánh vần '
+        'đếm là một câu', () async {
+      final id = await dialogue([
+        'My surname is {spell:WALLACE}. Bye.',
+        'Call {digits:07700 900461} now. I {say:read|red} it.',
+      ]);
+      await render(id);
+      expect(engine.read, [
+        'My surname is', 'W.', 'A.', 'double L.', 'C.', 'E.', //
+        'Bye.',
+        'Call oh, seven, seven, oh, oh... nine, oh, oh, four, six, one now.',
+        'I red it.',
+      ]);
+      final (_, timeline) = await result(id);
+      expect(
+        [for (final s in timeline.sentences) s.text],
+        [
+          'My surname is W-A-L-L-A-C-E.', 'Bye.', //
+          'Call 07700 900461 now.', 'I read it.',
+        ],
+      );
+      expect(progress.last.total, 4);
+      expect(
+        progress.map((p) => p.text).nonNulls,
+        everyElement(isNot(contains('{'))),
+      );
+
+      // Đổi một chữ cái: chỉ câu đó, tính là một câu.
+      final turn = (await segments.getByProject(id)).first;
+      await segments.setContent(turn.id, 'My surname is {spell:WALTACE}. Bye.');
+      engine.read.clear();
+      progress.clear();
+      await render(id);
+      expect(engine.read, ['L.', 'T.']);
+      expect(progress.last.regenerated, 1);
+    });
+
+    test(
+      '[pause N] là im lặng đúng số mẫu trong WAV, thay cho nghỉ câu và nghỉ '
+      'lượt; không bao giờ vào model',
+      () async {
+        final id = await dialogue([
+          '[pause 1] One. [pause 2] Two.',
+          '[pause 3]',
+          'Three. Four. [pause 0.5]',
+          '[pause 1.5]',
+        ]);
+        await render(id);
+        expect(engine.read, ['One.', 'Two.', 'Three.', 'Four.']);
+        final (wav, timeline) = await result(id);
+        expect(rests(timeline), [
+          ('One.', second),
+          ('Two.', 2 * second),
+          ('Three.', 3 * second),
+          ('Four.', _sentencePause),
+          ('', 2 * second),
+        ]);
+        final bytes = ByteData.sublistView(wav);
+        expect(wav, hasLength(44 + timeline.sampleCount * 2));
+        for (var i = 0; i < second; i++) {
+          expect(bytes.getInt16(44 + i * 2, Endian.little), 0);
+        }
+      },
+    );
+
+    test('đổi N: không gọi model lần nào, khoảng nghỉ đổi đúng', () async {
+      final id = await dialogue([
+        'One [pause 2] two. [pause 1] Three.',
+        'Bye.',
+      ]);
+      await render(id);
+      final (_, before) = await result(id);
+      final turn = (await segments.getByProject(id)).first;
+      await segments.setContent(turn.id, 'One [pause 4] two. [pause 3] Three.');
+      engine.read.clear();
+      await render(id);
+      expect(engine.read, isEmpty);
+      expect(progress.last.regenerated, isNull);
+      final (_, after) = await result(id);
+      expect(after.sampleCount - before.sampleCount, 4 * second);
+      expect(
+        after.sentences.first.endSample - before.sentences.first.endSample,
+        2 * second,
+      );
+    });
+
+    test(
+      'ghép lại vì đổi nghỉ câu thì khoảng nghỉ của tag giữ nguyên',
+      () async {
+        final id = await dialogue(['One. [pause 2] Two. Three. [pause 1]']);
+        await render(id);
+        cache.entries.clear();
+        engine.read.clear();
+        final projects = ProjectRepository(db);
+        await projects.saveTuning(
+          id,
+          LessonTuning(const LessonSettings(sentencePauseMs: 1000)),
+        );
+        await render(id);
+        expect(engine.read, isEmpty);
+        final (_, timeline) = await result(id);
+        expect(rests(timeline), [
+          ('One.', 0),
+          ('Two.', 2 * second),
+          ('Three.', second),
+          ('', second),
+        ]);
+      },
+    );
+
+    test('đổi tuỳ chọn: chỉ câu có tag liên quan đọc lại', () async {
+      final id = await dialogue(['Room 505. {spell:ANNA}', '{digits:505}']);
+      await render(id);
+      expect(engine.read, contains('double N.'));
+      engine.read.clear();
+      await ProjectRepository(db).saveTuning(
+        id,
+        LessonTuning(
+          const LessonSettings(tags: TagOptions(doubleLetters: false)),
+        ),
+      );
+      await render(id);
+      expect(engine.read, ['N.']);
+      engine.read.clear();
+      await ProjectRepository(db).saveTuning(
+        id,
+        LessonTuning(
+          const LessonSettings(
+            tags: TagOptions(doubleLetters: false, zeroAsOh: false),
+          ),
+        ),
+      );
+      await render(id);
+      expect(engine.read, ['five, zero, five']);
+    });
+
+    test('tag sai: báo số lỗi, không đọc câu nào, bài cũ còn nguyên', () async {
+      final id = await dialogue(['Hi.', 'Bye.']);
+      await render(id);
+      final old = (await audios.find(id))!.directory;
+      engine.read.clear();
+      final turns = await segments.getByProject(id);
+      await segments.setContent(turns[0].id, 'Wait [pause 10');
+      await segments.setContent(turns[1].id, '{spell:} {digits:x}');
+      await expectLater(
+        render(id),
+        throwsA(isA<RenderTagException>().having((e) => e.count, 'count', 3)),
+      );
+      expect(engine.read, isEmpty);
+      expect((await audios.find(id))!.directory, old);
+      expect(storedAudio(store), [old]);
+    });
+
+    test('bài chỉ có [pause N] thì không có gì để đọc', () async {
+      final id = await dialogue(['[pause 3]']);
+      await expectLater(
+        render(id),
+        throwsA(isA<RenderNothingToReadException>()),
+      );
     });
   });
 }

@@ -26,7 +26,7 @@ final pickPassageFileProvider = Provider<PickImportFile>(
 /// khi không dùng được.
 Future<ImportedPassage> readPassageFile(ImportFile file) => Isolate.run(() {
   final text = readAndDelete(file, (source) => _readText(source, file));
-  final wordCount = countWords(text);
+  final wordCount = countLessonWords(text);
   if (wordCount == 0) throw const ImportException(ImportFailure.empty);
   if (wordCount > maxPassageWords) {
     throw ImportException(ImportFailure.tooLong, wordCount: wordCount);

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:listening_studio/domain/lesson_settings.dart';
+import 'package:text_prep/text_prep.dart';
 
 void main() {
   test('ghi rồi đọc lại giữ nguyên mọi giá trị chọn được', () {
@@ -97,5 +98,23 @@ void main() {
         LessonTuning(const LessonSettings(), {1: 0, 2: 0}),
       );
     });
+  });
+
+  test('cách đọc tag: mặc định gộp chữ lặp khi đánh vần, không gộp số, số 0 là '
+      '"oh"; ghi rồi đọc lại, mẫu cấp độ không đụng tới', () {
+    expect(const LessonSettings().tags, const TagOptions());
+    expect(LessonSettings.parse('{}').tags, const TagOptions());
+    expect(LessonSettings.parse('{"zeroAsOh":"no"}').tags, const TagOptions());
+    for (var i = 0; i < 8; i++) {
+      final settings = LessonSettings(
+        tags: TagOptions(
+          doubleLetters: i & 1 == 0,
+          doubleDigits: i & 2 == 0,
+          zeroAsOh: i & 4 == 0,
+        ),
+      );
+      expect(LessonSettings.parse(settings.toJson()), settings);
+      expect(LessonPreset.a2.applyTo(settings).tags, settings.tags);
+    }
   });
 }

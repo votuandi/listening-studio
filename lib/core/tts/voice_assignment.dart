@@ -1,3 +1,5 @@
+import 'package:text_prep/text_prep.dart' show countTagProblems;
+
 import '../../domain/project.dart';
 import '../../domain/reading_time.dart';
 import '../../domain/voice_pack.dart';
@@ -95,6 +97,8 @@ int _rank(TtsVoice voice) => ttsVoices
     .indexOf(voice);
 
 /// Câu đầu tiên có chữ để đọc trong [texts], dùng để nghe thử giọng; null khi
-/// chưa có.
-String? firstSentence(Iterable<String> texts) =>
-    texts.expand(readableSentences).firstOrNull;
+/// chưa có. Còn nguyên tag; câu có tag sai cú pháp thì bỏ qua.
+String? firstSentence(Iterable<String> texts) => texts
+    .expand(readableSentences)
+    .where((sentence) => countTagProblems(sentence) == 0)
+    .firstOrNull;

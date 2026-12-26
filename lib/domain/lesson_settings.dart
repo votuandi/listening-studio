@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:audio_mix/audio_mix.dart' show Pauses;
+import 'package:text_prep/text_prep.dart' show TagOptions;
 
 /// Tốc độ đọc là số nguyên phần trăm (85 là 0.85x), để so sánh và làm khoá cache
 /// không dính sai số của số thập phân. Đây là tham số `speed` của model.
@@ -26,6 +27,7 @@ class LessonSettings {
     this.sentencePauseMs = 400,
     this.turnPauseMs = 800,
     this.edgePauseMs = 0,
+    this.tags = const TagOptions(),
   });
 
   /// Đọc cột `settings_json`. Phần thiếu hoặc hỏng thì lấy mặc định, giá trị
@@ -46,6 +48,8 @@ class LessonSettings {
 
     int pause(String key, int fallback, int max) =>
         read(key, fallback, pauseStepMs, 0, max);
+    bool flag(String key, bool fallback) =>
+        data is Map && data[key] is bool ? data[key] as bool : fallback;
     return LessonSettings(
       speed: read(_speed, standard.speed, speedStep, minSpeed, maxSpeed),
       sentencePauseMs: pause(
@@ -55,6 +59,11 @@ class LessonSettings {
       ),
       turnPauseMs: pause(_turn, standard.turnPauseMs, maxTurnPauseMs),
       edgePauseMs: pause(_edge, standard.edgePauseMs, maxEdgePauseMs),
+      tags: TagOptions(
+        doubleLetters: flag(_doubleLetters, standard.tags.doubleLetters),
+        doubleDigits: flag(_doubleDigits, standard.tags.doubleDigits),
+        zeroAsOh: flag(_zeroAsOh, standard.tags.zeroAsOh),
+      ),
     );
   }
 
@@ -62,6 +71,9 @@ class LessonSettings {
   static const _sentence = 'sentencePauseMs';
   static const _turn = 'turnPauseMs';
   static const _edge = 'edgePauseMs';
+  static const _doubleLetters = 'doubleLetters';
+  static const _doubleDigits = 'doubleDigits';
+  static const _zeroAsOh = 'zeroAsOh';
 
   /// Tốc độ chung của bài.
   final int speed;
@@ -72,6 +84,9 @@ class LessonSettings {
 
   /// Ở đầu bài và ở cuối bài, hai chỗ bằng nhau.
   final int edgePauseMs;
+
+  /// Cách đọc `{spell:}` và `{digits:}`.
+  final TagOptions tags;
 
   Pauses get pauses => Pauses(
     sentence: Duration(milliseconds: sentencePauseMs),
@@ -96,11 +111,13 @@ class LessonSettings {
     int? sentencePauseMs,
     int? turnPauseMs,
     int? edgePauseMs,
+    TagOptions? tags,
   }) => LessonSettings(
     speed: speed ?? this.speed,
     sentencePauseMs: sentencePauseMs ?? this.sentencePauseMs,
     turnPauseMs: turnPauseMs ?? this.turnPauseMs,
     edgePauseMs: edgePauseMs ?? this.edgePauseMs,
+    tags: tags ?? this.tags,
   );
 
   String toJson() => jsonEncode({
@@ -108,15 +125,21 @@ class LessonSettings {
     _sentence: sentencePauseMs,
     _turn: turnPauseMs,
     _edge: edgePauseMs,
+    _doubleLetters: tags.doubleLetters,
+    _doubleDigits: tags.doubleDigits,
+    _zeroAsOh: tags.zeroAsOh,
   });
 
   @override
   bool operator ==(Object other) =>
-      other is LessonSettings && speed == other.speed && hasSamePauses(other);
+      other is LessonSettings &&
+      speed == other.speed &&
+      tags == other.tags &&
+      hasSamePauses(other);
 
   @override
   int get hashCode =>
-      Object.hash(speed, sentencePauseMs, turnPauseMs, edgePauseMs);
+      Object.hash(speed, sentencePauseMs, turnPauseMs, edgePauseMs, tags);
 }
 
 /// Nhịp đọc theo trình độ. Không đụng tới nghỉ đầu, cuối bài và tốc độ riêng

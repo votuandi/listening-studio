@@ -13,15 +13,16 @@ enum AudioStatus {
 }
 
 /// Tình trạng của một bài đã tạo bằng [modelId]. [activeModelId] là model đang
-/// dùng để đọc, null khi máy không có gói nào. [isStale], [speedChanged] và
-/// [pausesChanged] so với lần tạo gần nhất.
+/// dùng để đọc, null khi máy không có gói nào. [readingChanged] là
+/// có câu nghe khác đi vì đổi tốc độ hoặc cách đọc tag. [isStale],
+/// [readingChanged] và [pausesChanged] so với lần tạo gần nhất.
 AudioStatus audioStatusOf({
   required bool isStale,
   required String modelId,
   required String? activeModelId,
-  bool speedChanged = false,
+  bool readingChanged = false,
   bool pausesChanged = false,
-}) => isStale || speedChanged || (activeModelId ?? modelId) != modelId
+}) => isStale || readingChanged || (activeModelId ?? modelId) != modelId
     ? AudioStatus.stale
     : pausesChanged
     ? AudioStatus.needsMix

@@ -45,7 +45,7 @@ class SheetBuilder {
         number: number,
         speaker: speaker,
         line: line,
-        wordCount: countWords(line),
+        wordCount: countLessonWords(line),
       ),
     );
   }

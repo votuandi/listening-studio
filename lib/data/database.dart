@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:text_prep/text_prep.dart' show parseTags;
 
 import '../domain/character.dart';
 import '../domain/project.dart';
@@ -28,7 +29,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -107,6 +108,28 @@ final OnUpgrade _upgrade = stepByStep(
       'UPDATE segments SET rendered_speed = 100 '
       'WHERE project_id IN (SELECT project_id FROM project_audios)',
     );
+  },
+  // v11: tag inline (US-27), không đổi bảng. Bài nghe tạo trước đó đọc cả cú
+  // pháp tag, nên các lượt có tag phải được đọc lại.
+  from10To11: (m, schema) async {
+    final rows = await m.database
+        .customSelect(
+          'SELECT id, project_id, "text" FROM segments '
+          'WHERE project_id IN (SELECT project_id FROM project_audios) '
+          "AND (\"text\" LIKE '%[%' OR \"text\" LIKE '%{%')",
+        )
+        .get();
+    for (final row in rows) {
+      if (parseTags(row.read<String>('text')).isEmpty) continue;
+      await m.database.customStatement(
+        'UPDATE segments SET audio_stale = 1 WHERE id = ?',
+        [row.read<int>('id')],
+      );
+      await m.database.customStatement(
+        'UPDATE project_audios SET is_stale = 1 WHERE project_id = ?',
+        [row.read<int>('project_id')],
+      );
+    }
   },
 );
 

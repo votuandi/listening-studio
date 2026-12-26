@@ -13,6 +13,7 @@ import 'package:listening_studio/domain/project.dart';
 import 'package:listening_studio/domain/project_summary.dart';
 import 'package:listening_studio/domain/segment.dart';
 import 'package:listening_studio/domain/voice_pack.dart';
+import 'package:text_prep/text_prep.dart';
 
 import '../../support/test_database.dart';
 
@@ -323,6 +324,49 @@ void main() {
       isFalse,
     );
     expect(await audios.directories(), isEmpty);
+  });
+
+  group('cách đọc tag', () {
+    Future<void> choose(TagOptions tags) async {
+      final settings = (await projects.findById(id))!.settings;
+      await projects.saveTuning(
+        id,
+        LessonTuning(settings.copyWith(tags: tags)),
+      );
+    }
+
+    test(
+      'đổi tuỳ chọn: bài có tag nghe khác đi thì phải tạo lại, đổi về thì là '
+      'mới; bài không có tag thì không',
+      () async {
+        await create();
+        await choose(const TagOptions(doubleLetters: false));
+        expect(await status(), AudioStatus.ready);
+
+        final turn = (await segments.getByProject(id)).first;
+        await segments.setContent(turn.id, 'I am {spell:WALLACE}.');
+        await choose(const TagOptions());
+        await create();
+        expect(await status(), AudioStatus.ready);
+        final script = (await audios.readScript(id, _pack))!;
+        await choose(const TagOptions(zeroAsOh: false));
+        expect(await status(), AudioStatus.ready);
+        expect(await audios.isCurrent(script), isTrue);
+        await choose(const TagOptions(doubleLetters: false));
+        expect(await status(), AudioStatus.stale);
+        expect(await audios.isCurrent(script), isFalse);
+        // Ghép lại không đủ, kể cả khi khoảng nghỉ cũng đổi.
+        final settings = (await projects.findById(id))!.settings;
+        await projects.saveTuning(
+          id,
+          LessonTuning(settings.copyWith(turnPauseMs: 3000)),
+        );
+        final now = (await audios.readScript(id, _pack))!;
+        expect(await audios.findForMix(now), isNull);
+        await choose(const TagOptions());
+        expect(await status(), AudioStatus.needsMix);
+      },
+    );
   });
 
   group('nhịp đọc', () {

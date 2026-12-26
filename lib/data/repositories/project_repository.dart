@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:drift/extensions/json1.dart';
+import 'package:text_prep/text_prep.dart' show readsDifferently;
 
 import '../../domain/character.dart';
 import '../../domain/lesson_settings.dart';
@@ -151,14 +152,18 @@ class ProjectRepository {
     };
     final sizes = <(TextSize, int)>[];
     var wordCount = 0;
-    var speedChanged = false;
+    final rendered = audio?.settings;
+    var readingChanged = false;
     for (final row in jsonDecode(lines) as List<Object?>) {
-      final [id!, characterId, rendered, text!] = row! as List<Object?>;
+      final [id!, characterId, renderedSpeed, text!] = row! as List<Object?>;
       final speed = settings.speedOf(offsets[characterId] ?? 0);
       final size = _sizeOf(id as int, text as String);
       wordCount += size.words;
       sizes.add((size, speed));
-      speedChanged |= rendered != null && rendered != speed;
+      readingChanged |=
+          renderedSpeed != null && renderedSpeed != speed ||
+          rendered != null &&
+              readsDifferently(text, rendered.tags, settings.tags);
     }
     return ProjectSummary(
       project: project,
@@ -171,8 +176,8 @@ class ProjectRepository {
               isStale: audio.isStale,
               modelId: audio.modelId,
               activeModelId: activeModelId,
-              speedChanged: speedChanged,
-              pausesChanged: !settings.hasSamePauses(audio.settings),
+              readingChanged: readingChanged,
+              pausesChanged: !settings.hasSamePauses(rendered!),
             ),
     );
   }

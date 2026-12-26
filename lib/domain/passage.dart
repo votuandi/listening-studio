@@ -11,17 +11,27 @@ class Passage {
   Passage(this._text)
     : paragraphs = [
         for (final paragraph in splitParagraphs(_text))
-          if (splitSentences(paragraph) case final sentences
+          if (_sentences(paragraph) case final sentences
               when sentences.isNotEmpty)
             sentences,
       ],
-      wordCount = countWords(_text);
+      wordCount = countLessonWords(_text),
+      tagProblems = countTagProblems(_text);
+
+  static List<String> _sentences(String paragraph) => [
+    for (final sentence in splitSentences(paragraph))
+      if (transcriptText(sentence).trim().isNotEmpty) sentence,
+  ];
 
   final String _text;
 
-  /// Các câu của từng đoạn, bỏ đoạn trống.
+  /// Các câu của từng đoạn, chữ gốc còn nguyên tag. Bỏ đoạn trống và đoạn chỉ có
+  /// `[pause N]`.
   final List<List<String>> paragraphs;
   final int wordCount;
+
+  /// Số tag sai cú pháp.
+  final int tagProblems;
 
   late final int sentenceCount = paragraphs.fold(0, (sum, p) => sum + p.length);
 
