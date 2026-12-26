@@ -1,8 +1,34 @@
 {
   "schema_version": 2,
   "repository": "votuandi/listening-studio",
-  "generation": 446,
-  "active": null,
+  "generation": 447,
+  "active": {
+    "run_id": "8cef1a98-a8d9-48ab-98a5-249396fd471a",
+    "task": {
+      "id": "us-27-cdd994fa4e",
+      "title": "[US-27](stories/US-27.md) Tag inline: pause, spell, digits (5 SP, Must)",
+      "section": "Sprint 5 · Tuỳ chỉnh bài nghe (tuần 11–12, 17 SP)",
+      "release": "MVP",
+      "line": 231,
+      "done": false
+    },
+    "base_sha": "b8d3b986a6bdce92fd29a19f8f8ec4d3051ab9a3",
+    "branch": "agent/us-27-cdd994fa4e",
+    "phase": "scope",
+    "pr_number": null,
+    "head_sha": null,
+    "evidence_version": 2,
+    "pending": [],
+    "definition_of_done": false,
+    "flatform": "android",
+    "mode": "auto",
+    "session_ref": "",
+    "lease": {
+      "owner": "5ae00dff-289f-4509-8159-7b874b96bb8b",
+      "expires_at": 1798307867.5794933
+    },
+    "updated_at": 1798306067.5794933
+  },
   "history": [
     {
       "run_id": "adfaedc6-dfcb-4348-bec5-2c4c934eac2e",
