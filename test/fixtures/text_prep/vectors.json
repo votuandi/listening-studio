@@ -1694,5 +1694,706 @@
     "spoken": [
       "The club has one teacher and twenty students."
     ]
+  },
+  {
+    "input": "The answer is '5'.",
+    "sentences": [
+      "The answer is '5'."
+    ],
+    "spoken": [
+      "The answer is 'five'."
+    ]
+  },
+  {
+    "input": "The answer is ‘5’.",
+    "sentences": [
+      "The answer is ‘5’."
+    ],
+    "spoken": [
+      "The answer is 'five'."
+    ]
+  },
+  {
+    "input": "He scored 'Band 7' in IELTS.",
+    "sentences": [
+      "He scored 'Band 7' in IELTS."
+    ],
+    "spoken": [
+      "He scored 'Band seven' in IELTS."
+    ]
+  },
+  {
+    "input": "Press '0' for reception.",
+    "sentences": [
+      "Press '0' for reception."
+    ],
+    "spoken": [
+      "Press 'zero' for reception."
+    ]
+  },
+  {
+    "input": "Choose '3' or '4', not '5'.",
+    "sentences": [
+      "Choose '3' or '4', not '5'."
+    ],
+    "spoken": [
+      "Choose 'three' or 'four', not 'five'."
+    ]
+  },
+  {
+    "input": "'I'm in Room 9', she said.",
+    "sentences": [
+      "'I'm in Room 9', she said."
+    ],
+    "spoken": [
+      "'I'm in Room nine', she said."
+    ]
+  },
+  {
+    "input": "My brother is 5'6\" tall.",
+    "sentences": [
+      "My brother is 5'6\" tall."
+    ],
+    "spoken": [
+      "My brother is five feet six tall."
+    ]
+  },
+  {
+    "input": "My brother is 5’6” tall.",
+    "sentences": [
+      "My brother is 5’6” tall."
+    ],
+    "spoken": [
+      "My brother is five feet six tall."
+    ]
+  },
+  {
+    "input": "My sister is 5' 4\" tall.",
+    "sentences": [
+      "My sister is 5' 4\" tall."
+    ],
+    "spoken": [
+      "My sister is five feet four tall."
+    ]
+  },
+  {
+    "input": "The door is 7' high.",
+    "sentences": [
+      "The door is 7' high."
+    ],
+    "spoken": [
+      "The door is seven feet high."
+    ]
+  },
+  {
+    "input": "'He is 6'2\" tall', she said.",
+    "sentences": [
+      "'He is 6'2\" tall', she said."
+    ],
+    "spoken": [
+      "'He is six feet two tall', she said."
+    ]
+  },
+  {
+    "input": "Call 1-800-555-1234 now.",
+    "sentences": [
+      "Call 1-800-555-1234 now."
+    ],
+    "spoken": [
+      "Call one, eight oh oh, five five five, one two three four now."
+    ]
+  },
+  {
+    "input": "Sort code 20-45-78.",
+    "sentences": [
+      "Sort code 20-45-78."
+    ],
+    "spoken": [
+      "Sort code two oh, four five, seven eight."
+    ]
+  },
+  {
+    "input": "The code is 12-34-56.",
+    "sentences": [
+      "The code is 12-34-56."
+    ],
+    "spoken": [
+      "The code is one two, three four, five six."
+    ]
+  },
+  {
+    "input": "The code is 12–34–56.",
+    "sentences": [
+      "The code is 12–34–56."
+    ],
+    "spoken": [
+      "The code is one two, three four, five six."
+    ]
+  },
+  {
+    "input": "Your reference is AB-12-34-56.",
+    "sentences": [
+      "Your reference is AB-12-34-56."
+    ],
+    "spoken": [
+      "Your reference is AB one two, three four, five six."
+    ]
+  },
+  {
+    "input": "Call (800) 555-1234 today.",
+    "sentences": [
+      "Call (800) 555-1234 today."
+    ],
+    "spoken": [
+      "Call eight oh oh, five five five, one two three four today."
+    ]
+  },
+  {
+    "input": "The card number is 4929 1234 5678 9012.",
+    "sentences": [
+      "The card number is 4929 1234 5678 9012."
+    ],
+    "spoken": [
+      "The card number is four nine two nine, one two three four, five six seven eight, nine oh one two."
+    ]
+  },
+  {
+    "input": "There are 10-15 people in the queue.",
+    "sentences": [
+      "There are 10-15 people in the queue."
+    ],
+    "spoken": [
+      "There are ten to fifteen people in the queue."
+    ]
+  },
+  {
+    "input": "He lived there in 1990-1995.",
+    "sentences": [
+      "He lived there in 1990-1995."
+    ],
+    "spoken": [
+      "He lived there in nineteen ninety to nineteen ninety-five."
+    ]
+  },
+  {
+    "input": "The test is on 12-05-2024.",
+    "sentences": [
+      "The test is on 12-05-2024."
+    ],
+    "spoken": [
+      "The test is on the twelfth of May twenty twenty-four."
+    ]
+  },
+  {
+    "input": "We won 3-2 and they lost 4–1.",
+    "sentences": [
+      "We won 3-2 and they lost 4–1."
+    ],
+    "spoken": [
+      "We won three to two and they lost four to one."
+    ]
+  },
+  {
+    "input": "The office is open Monday–Friday.",
+    "sentences": [
+      "The office is open Monday–Friday."
+    ],
+    "spoken": [
+      "The office is open Monday to Friday."
+    ]
+  },
+  {
+    "input": "The office is open Monday - Friday.",
+    "sentences": [
+      "The office is open Monday - Friday."
+    ],
+    "spoken": [
+      "The office is open Monday to Friday."
+    ]
+  },
+  {
+    "input": "Open Mon-Fri only.",
+    "sentences": [
+      "Open Mon-Fri only."
+    ],
+    "spoken": [
+      "Open Monday to Friday only."
+    ]
+  },
+  {
+    "input": "The museum is open Mon-Sat.",
+    "sentences": [
+      "The museum is open Mon-Sat."
+    ],
+    "spoken": [
+      "The museum is open Monday to Saturday."
+    ]
+  },
+  {
+    "input": "The café is open Mon.–Fri. from 8.30.",
+    "sentences": [
+      "The café is open Mon.–Fri. from 8.30."
+    ],
+    "spoken": [
+      "The café is open Monday to Friday from eight thirty."
+    ]
+  },
+  {
+    "input": "The low season is Jan-Mar.",
+    "sentences": [
+      "The low season is Jan-Mar."
+    ],
+    "spoken": [
+      "The low season is January to March."
+    ]
+  },
+  {
+    "input": "Dec.–Jan. is cold.",
+    "sentences": [
+      "Dec.–Jan. is cold."
+    ],
+    "spoken": [
+      "December to January is cold."
+    ]
+  },
+  {
+    "input": "June–August is the rainy season.",
+    "sentences": [
+      "June–August is the rainy season."
+    ],
+    "spoken": [
+      "June to August is the rainy season."
+    ]
+  },
+  {
+    "input": "Lessons are on Mon, Wed and Fri.",
+    "sentences": [
+      "Lessons are on Mon, Wed and Fri."
+    ],
+    "spoken": [
+      "Lessons are on Monday, Wednesday and Friday."
+    ]
+  },
+  {
+    "input": "The library opens Sat/Sun.",
+    "sentences": [
+      "The library opens Sat/Sun."
+    ],
+    "spoken": [
+      "The library opens Saturday or Sunday."
+    ]
+  },
+  {
+    "input": "The festival is 3 May–5 June.",
+    "sentences": [
+      "The festival is 3 May–5 June."
+    ],
+    "spoken": [
+      "The festival is the third of May to the fifth of June."
+    ]
+  },
+  {
+    "input": "Closed Mon.–Fri. We open at weekends.",
+    "sentences": [
+      "Closed Mon.–Fri.",
+      "We open at weekends."
+    ],
+    "spoken": [
+      "Closed Monday to Friday.",
+      "We open at weekends."
+    ]
+  },
+  {
+    "input": "My birthday is Monday – I can't wait.",
+    "sentences": [
+      "My birthday is Monday – I can't wait."
+    ],
+    "spoken": [
+      "My birthday is Monday, I can't wait."
+    ]
+  },
+  {
+    "input": "I met Thu.",
+    "sentences": [
+      "I met Thu."
+    ],
+    "spoken": [
+      "I met Thu."
+    ],
+    "note": "Thu là tên người, không phải Thursday"
+  },
+  {
+    "input": "The bus at 7.30 is late.",
+    "sentences": [
+      "The bus at 7.30 is late."
+    ],
+    "spoken": [
+      "The bus at seven thirty is late."
+    ]
+  },
+  {
+    "input": "The shop is open from 8.30 to 17.00.",
+    "sentences": [
+      "The shop is open from 8.30 to 17.00."
+    ],
+    "spoken": [
+      "The shop is open from eight thirty to seventeen hundred."
+    ]
+  },
+  {
+    "input": "The shop is open 9.00-5.00.",
+    "sentences": [
+      "The shop is open 9.00-5.00."
+    ],
+    "spoken": [
+      "The shop is open nine o'clock to five o'clock."
+    ]
+  },
+  {
+    "input": "Office hours: 8.30–12.00.",
+    "sentences": [
+      "Office hours: 8.30–12.00."
+    ],
+    "spoken": [
+      "Office hours: eight thirty to twelve o'clock."
+    ]
+  },
+  {
+    "input": "Lunch is from 12.30-1.45 pm.",
+    "sentences": [
+      "Lunch is from 12.30-1.45 pm."
+    ],
+    "spoken": [
+      "Lunch is from twelve thirty to one forty-five p.m."
+    ]
+  },
+  {
+    "input": "Trains leave at 7.30, 8.15 and 9.05.",
+    "sentences": [
+      "Trains leave at 7.30, 8.15 and 9.05."
+    ],
+    "spoken": [
+      "Trains leave at seven thirty, eight fifteen and nine oh five."
+    ]
+  },
+  {
+    "input": "I will wait until about 6.45.",
+    "sentences": [
+      "I will wait until about 6.45."
+    ],
+    "spoken": [
+      "I will wait until about six forty-five."
+    ]
+  },
+  {
+    "input": "We took the 7.30 train.",
+    "sentences": [
+      "We took the 7.30 train."
+    ],
+    "spoken": [
+      "We took the seven thirty train."
+    ]
+  },
+  {
+    "input": "The library closes at 5.30.",
+    "sentences": [
+      "The library closes at 5.30."
+    ],
+    "spoken": [
+      "The library closes at five thirty."
+    ]
+  },
+  {
+    "input": "The parcel weighs 7.30 kg.",
+    "sentences": [
+      "The parcel weighs 7.30 kg."
+    ],
+    "spoken": [
+      "The parcel weighs seven point three zero kilograms."
+    ]
+  },
+  {
+    "input": "The weight went from 7.30 to 8.15 kg.",
+    "sentences": [
+      "The weight went from 7.30 to 8.15 kg."
+    ],
+    "spoken": [
+      "The weight went from seven point three zero to eight point one five kilograms."
+    ]
+  },
+  {
+    "input": "The average rose from 3.25 to 4.50.",
+    "sentences": [
+      "The average rose from 3.25 to 4.50."
+    ],
+    "spoken": [
+      "The average rose from three point two five to four point five zero."
+    ]
+  },
+  {
+    "input": "Please install version 3.5 today.",
+    "sentences": [
+      "Please install version 3.5 today."
+    ],
+    "spoken": [
+      "Please install version three point five today."
+    ]
+  },
+  {
+    "input": "Pi is about 3.14.",
+    "sentences": [
+      "Pi is about 3.14."
+    ],
+    "spoken": [
+      "Pi is about three point one four."
+    ]
+  },
+  {
+    "input": "Prices go from £2.50 to £3.50.",
+    "sentences": [
+      "Prices go from £2.50 to £3.50."
+    ],
+    "spoken": [
+      "Prices go from two pounds fifty to three pounds fifty."
+    ]
+  },
+  {
+    "input": "On May 5 we start.",
+    "sentences": [
+      "On May 5 we start."
+    ],
+    "spoken": [
+      "On May fifth we start."
+    ]
+  },
+  {
+    "input": "We meet March 3 with Tom.",
+    "sentences": [
+      "We meet March 3 with Tom."
+    ],
+    "spoken": [
+      "We meet March third with Tom."
+    ]
+  },
+  {
+    "input": "On Jan 3 we start.",
+    "sentences": [
+      "On Jan 3 we start."
+    ],
+    "spoken": [
+      "On January third we start."
+    ]
+  },
+  {
+    "input": "The shop is shut until June 7 because of the storm.",
+    "sentences": [
+      "The shop is shut until June 7 because of the storm."
+    ],
+    "spoken": [
+      "The shop is shut until June seventh because of the storm."
+    ]
+  },
+  {
+    "input": "On Monday May 5 we start.",
+    "sentences": [
+      "On Monday May 5 we start."
+    ],
+    "spoken": [
+      "On Monday May fifth we start."
+    ]
+  },
+  {
+    "input": "The fair runs May 3-5.",
+    "sentences": [
+      "The fair runs May 3-5."
+    ],
+    "spoken": [
+      "The fair runs May third to fifth."
+    ]
+  },
+  {
+    "input": "In May 20 students came.",
+    "sentences": [
+      "In May 20 students came."
+    ],
+    "spoken": [
+      "In May twenty students came."
+    ]
+  },
+  {
+    "input": "Since May 20 students have joined.",
+    "sentences": [
+      "Since May 20 students have joined."
+    ],
+    "spoken": [
+      "Since May twenty students have joined."
+    ]
+  },
+  {
+    "input": "In March 3 new shops opened.",
+    "sentences": [
+      "In March 3 new shops opened."
+    ],
+    "spoken": [
+      "In March three new shops opened."
+    ]
+  },
+  {
+    "input": "The salary is £30k-£40k.",
+    "sentences": [
+      "The salary is £30k-£40k."
+    ],
+    "spoken": [
+      "The salary is thirty thousand pounds to forty thousand pounds."
+    ]
+  },
+  {
+    "input": "It will cost $2m-$3m.",
+    "sentences": [
+      "It will cost $2m-$3m."
+    ],
+    "spoken": [
+      "It will cost two million dollars to three million dollars."
+    ]
+  },
+  {
+    "input": "Add 5kg–10kg of sand.",
+    "sentences": [
+      "Add 5kg–10kg of sand."
+    ],
+    "spoken": [
+      "Add five kilograms to ten kilograms of sand."
+    ]
+  },
+  {
+    "input": "The film got 7.5/10.",
+    "sentences": [
+      "The film got 7.5/10."
+    ],
+    "spoken": [
+      "The film got seven point five out of ten."
+    ]
+  },
+  {
+    "input": "The flight takes 1h 30m.",
+    "sentences": [
+      "The flight takes 1h 30m."
+    ],
+    "spoken": [
+      "The flight takes one hour thirty minutes."
+    ]
+  },
+  {
+    "input": "It's 25 ° C outside.",
+    "sentences": [
+      "It's 25 ° C outside."
+    ],
+    "spoken": [
+      "It's twenty-five degrees Celsius outside."
+    ]
+  },
+  {
+    "input": "We live in the U.S. Life is good.",
+    "sentences": [
+      "We live in the U.S.",
+      "Life is good."
+    ],
+    "spoken": [
+      "We live in the U.S.",
+      "Life is good."
+    ]
+  },
+  {
+    "input": "She moved to the U.K. Last year was fun.",
+    "sentences": [
+      "She moved to the U.K.",
+      "Last year was fun."
+    ],
+    "spoken": [
+      "She moved to the U.K.",
+      "Last year was fun."
+    ]
+  },
+  {
+    "input": "The meeting is 8.30-9.30 am.",
+    "sentences": [
+      "The meeting is 8.30-9.30 am."
+    ],
+    "spoken": [
+      "The meeting is eight thirty to nine thirty a.m."
+    ]
+  },
+  {
+    "input": "Mon–Fri: 9am–5pm; Sat: 10am–2pm.",
+    "sentences": [
+      "Mon–Fri: 9am–5pm; Sat: 10am–2pm."
+    ],
+    "spoken": [
+      "Monday to Friday: nine a.m. to five p.m.; Saturday: ten a.m. to two p.m."
+    ]
+  },
+  {
+    "input": "Thu and Tue are my friends.",
+    "sentences": [
+      "Thu and Tue are my friends."
+    ],
+    "spoken": [
+      "Thu and Tue are my friends."
+    ],
+    "note": "Tên người Việt, không phải thứ trong tuần"
+  },
+  {
+    "input": "The gym is open Sat and Sun.",
+    "sentences": [
+      "The gym is open Sat and Sun."
+    ],
+    "spoken": [
+      "The gym is open Saturday and Sunday."
+    ]
+  },
+  {
+    "input": "We open Mon-Fri and Sun.",
+    "sentences": [
+      "We open Mon-Fri and Sun."
+    ],
+    "spoken": [
+      "We open Monday to Friday and Sunday."
+    ]
+  },
+  {
+    "input": "Classes are Mon-Wed-Fri.",
+    "sentences": [
+      "Classes are Mon-Wed-Fri."
+    ],
+    "spoken": [
+      "Classes are Monday, Wednesday, Friday."
+    ]
+  },
+  {
+    "input": "The party is on Sun 5 May.",
+    "sentences": [
+      "The party is on Sun 5 May."
+    ],
+    "spoken": [
+      "The party is on Sunday the fifth of May."
+    ]
+  },
+  {
+    "input": "The shop is open 10am–noon.",
+    "sentences": [
+      "The shop is open 10am–noon."
+    ],
+    "spoken": [
+      "The shop is open ten a.m. to noon."
+    ]
+  },
+  {
+    "input": "Every Thu. we play football.",
+    "sentences": [
+      "Every Thu. we play football."
+    ],
+    "spoken": [
+      "Every Thursday we play football."
+    ]
   }
 ]

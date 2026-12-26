@@ -61,11 +61,11 @@ final _edgeCommas = RegExp(r'^[,\s]+|[,\s]+$');
 final List<_Rule> _characters = [
   (RegExp('[\u00AD\u200B-\u200D\u2060\uFEFF]'), (_) => ''),
   (RegExp('[‘’ʼ′]'), (_) => "'"),
-  (RegExp('[“”„«»]'), (_) => '"'),
+  (RegExp('[“”„«»″]'), (_) => '"'),
   (RegExp('…'), (_) => '...'),
   (RegExp('−'), (_) => '-'),
   (RegExp('[½¼¾⅓⅔]'), (m) => ' ${_vulgar[m[0]]}'),
-  (RegExp('º(?=[CF])'), (_) => '°'),
+  (RegExp(r'\s?[°º]\s?(?=[CF]\b)'), (_) => '°'),
 ];
 const _vulgar = {'½': '1/2', '¼': '1/4', '¾': '3/4', '⅓': '1/3', '⅔': '2/3'};
 
@@ -110,6 +110,44 @@ const _weekdays = {
   'Thu': 'Thursday', 'Thur': 'Thursday', 'Thurs': 'Thursday', 'Fri': 'Friday',
   'Sat': 'Saturday', 'Sun': 'Sunday',
 };
+
+const _month =
+    'January|February|March|April|May|June|July|August|September|October|'
+    'November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec';
+const _weekday =
+    '(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)days?|'
+    'Mon|Tues?|Wed|Thu(?:rs?)?|Fri|Sat|Sun';
+
+/// Các tên trong [names] nối bằng [separator], ví dụ "Mon.–Fri.".
+RegExp _chain(String names, String separator) =>
+    RegExp('\\b(?:$names)\\b(?:\\.?(?:$separator)(?:$names)\\b)+\\.?');
+
+final _listWord = RegExp(r',|/|\s(?:to|until|till|and|or|&)\s');
+
+/// Đọc một chuỗi thứ hoặc tháng: hai mục nối bằng gạch ngang là một khoảng, từ
+/// ba mục trở lên là liệt kê.
+String _readChain(Match m, String names, String Function(String) full) {
+  final items = RegExp('\\b(?:$names)\\b').allMatches(m[0]!).toList();
+  final isList = items.length > 2 && !m[0]!.contains(_listWord);
+  final text = StringBuffer(full(items.first[0]!));
+  for (var i = 1; i < items.length; i++) {
+    final separator = m[0]!
+        .substring(items[i - 1].end, items[i].start)
+        .replaceFirst('.', '');
+    text
+      ..write(switch (separator.trim()) {
+        '-' || '–' || '—' => isList ? ', ' : ' to ',
+        '/' => ' or ',
+        _ => separator,
+      })
+      ..write(full(items[i][0]!));
+  }
+  return _expand(m, text.toString());
+}
+
+final _onlyNames = RegExp(r'^(?:(?:Thu|Tue|and|or)\b[,\s]*)+\.?$');
+
+String _fullMonth(String name) => _months[_monthNumber(name) - 1];
 
 /// Viết tắt phải có dấu chấm mới được đổi.
 const _dotted = {
@@ -168,8 +206,33 @@ final List<_Rule> _abbreviations = [
     (m) => '${_references[m[1]!.toLowerCase()]} ',
   ),
   (
-    RegExp(r'\b(Mon|Tues?|Wed|Thu(?:rs?)?|Fri)\.|\b(Sat|Sun)\.(?=,?\s\d)'),
-    (m) => _expand(m, _weekdays[m[1] ?? m[2]]!),
+    _chain(
+      _weekday,
+      r'\s?[-–/]\s?|—|,\s(?:and\s|or\s)?|\s(?:to|until|till|and|or|&)\s',
+    ),
+    // "Thu and Tue are my friends" là tên người.
+    (m) => _onlyNames.hasMatch(m[0]!)
+        ? m[0]!
+        : _readChain(m, _weekday, (name) => _weekdays[name] ?? name),
+  ),
+  (
+    _chain(_month, r'\s?[-–/]\s?|—|\s(?:to|until|till)\s'),
+    (m) => _readChain(m, _month, _fullMonth),
+  ),
+  (RegExp('\\b($_month)(?= \\d{4}\\b)'), (m) => _fullMonth(m[1]!)),
+  // "Sat", "Sun" là từ thường, "Tue", "Thu" là tên người Việt: chỉ đổi khi có
+  // số theo sau hoặc giới từ đứng trước.
+  (
+    RegExp(
+      r'\b(Mon|Tues|Wed|Thurs?|Fri)(?:\.|(?=\s\d))|'
+      r'(?:(?<=\b(?:[Oo]n|[Ee]very|[Ee]ach|[Nn]ext|[Ll]ast|[Tt]his|[Bb]y|'
+      r'[Uu]ntil|[Tt]ill|[Ff]rom)\s)'
+      r'\b(Tue|Thu|Sat|Sun)\b\.?|'
+      r'\b(Tue|Thu|Sat|Sun)(?:\.(?=,?\s\d)|'
+      r'(?=:?\s\d{1,2}(?:[:.]\d\d|\s?[ap]\.?m\b|'
+      '(?:st|nd|rd|th)?\\s(?:$_month)\\b))))',
+    ),
+    (m) => _expand(m, _weekdays[m[1] ?? m[2] ?? m[3]]!),
   ),
   // "Jan" cũng là tên người nên chỉ đổi khi chưa hết câu.
   (
@@ -216,9 +279,6 @@ int _roman(String text) {
 // ---- Số
 
 const _number = r'(?:\d{1,3}(?:,\d{3})+(?!\d)|\d+)(?:\.\d+)?';
-const _month =
-    'January|February|March|April|May|June|July|August|September|October|'
-    'November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec';
 const _scale = 'hundred|thousand|million|billion|trillion';
 const _scaleLetters = {'k': 'thousand', 'm': 'million', 'bn': 'billion'};
 
@@ -348,11 +408,149 @@ String _time(int hour, int minute, String? period) {
       '${period == null ? '' : ' ${period.toLowerCase()}.m.'}';
 }
 
+/// "Tháng ngày" không có năm. "In May 20 students came" thì số không phải ngày.
+bool _isMonthDay(Match m) {
+  final before = m.input.substring(0, m.start);
+  final after = m.input.substring(m.end);
+  return _onDay.hasMatch(before) ||
+      _afterDay.hasMatch(after) ||
+      _byDay.hasMatch(before) && !_countedNoun.hasMatch(after) ||
+      !_inMonth.hasMatch(before) && _clauseAfterDay.hasMatch(after);
+}
+
+final _onDay = RegExp(r'(?:\bon\s|day,?\s)$', caseSensitive: false);
+final _byDay = RegExp(
+  r'\b(?:by|until|till|before|after|since|from)\s$',
+  caseSensitive: false,
+);
+final _inMonth = RegExp(
+  r'\b(?:in|during|since|by|last|this|next|every)\s$',
+  caseSensitive: false,
+);
+final _afterDay = RegExp(
+  r'''^(?:\s?[,;!?)"]|\.(?!\d)|$|\s(?:at|is|was|will|and|or|to|in|from|for|'''
+  r'this|next|last|until)\b)',
+);
+final _clauseAfterDay = RegExp(
+  r'^\s(?:with|by|on|because|when|if|after|before|as|then|since|but|so|I|we|'
+  r'you|he|she|it|they|the|a|an|my|your|his|her|our|their|there)\b',
+);
+
+/// "20 students", "3 new shops", "5 people".
+final _countedNoun = RegExp(
+  r'^\s(?:\p{Ll}+\s)?(?:people|children|men|women|\p{Ll}{2,}[^s\P{Ll}]s)\b',
+  unicode: true,
+);
+
+/// Dấu nháy ở [index] nằm trong một cặp nháy đơn đã mở, nên nó đóng ngoặc
+/// ("Press '0'") chứ không phải ký hiệu feet.
+bool _closesQuote(String text, int index) {
+  var isOpen = false;
+  for (var i = text.indexOf("'"); i >= 0 && i < index;) {
+    final next = text.substring(i + 1);
+    if (_quoteBefore.hasMatch(text.substring(0, i))) {
+      if (!_leadingApostrophe.hasMatch(next)) isOpen = true;
+    } else if (!_wordStart.hasMatch(next)) {
+      isOpen = false;
+    }
+    i = text.indexOf("'", i + 1);
+  }
+  return isOpen;
+}
+
+final _quoteBefore = RegExp(r'(?:^|[\s("\[–—-])$');
+final _leadingApostrophe = RegExp(r"^(?:\s|$|\d0s\b|n')");
+final _wordStart = RegExp(r'^[\p{L}\d]', unicode: true);
+
+// "7.30" là giờ hay số thập phân tuỳ vào chữ xung quanh.
+const _dotTime = r'(?:[01]\d|2[0-3]|[1-9])\.[0-5]\d';
+final _dotTimePattern = RegExp(
+  '(?<![\\d:.,£\$€¥])($_dotTime)(?!\\d|[.,:/]\\d|\\s?[apAP]\\.?\\s?[mM]\\b)',
+);
+final _moment = RegExp(
+  r'\b(?:at|until|till|before|after|since|time is)\s'
+  r'(?:(?:about|around|exactly|just|approximately|nearly|now)\s)?$',
+  caseSensitive: false,
+);
+final _maybeMoment = RegExp(
+  r'(?:\b(?:from|to|by|between|around)\s|day,?\s)$',
+  caseSensitive: false,
+);
+final _timePairBefore = RegExp(
+  '(?<![\\d:.,£\$€¥])(?:$_dotTime|1\\d|2[0-4]|[1-9])(?:\\s?[ap]\\.?m\\b\\.?)? to \$',
+);
+final _timePairAfter = RegExp(
+  '^ to (?:$_dotTime|1\\d|2[0-4]|[1-9])(?!\\d|[.,:/]\\d)',
+);
+final _timeListBefore = RegExp(
+  '(?<![\\d:.,£\$€¥])($_dotTime)(,\\s(?:and\\s|or\\s)?|\\s(?:and|or)\\s)\$',
+);
+final _scheduled = RegExp(
+  r'^\s(?:train|bus|flight|ferry|boat|coach|tram|show|class|lesson|news|film|'
+  r'performance|appointment|meeting|session|service)\b',
+);
+final _moneyBefore = RegExp(r'[£$€¥]\s?[\d.,]+\w* (?:to|and|or) $');
+
+/// Có đơn vị ngay sau số, hoặc sau số thứ hai của khoảng: "7.30 to 8.15 kg".
+final _measured = RegExp(
+  '^(?: (?:to|and|or) [\\d.,]*\\d)?'
+  r'\s?(?:[%°£$€¥₫đ]|(?:'
+  '${_any(_units.keys.where((unit) => RegExp(r'^\w+$').hasMatch(unit)))}|'
+  '$_scale|VND|USD|GBP|EUR|per cent|percent|times|points?|degrees?|pounds?|'
+  r'dollars?|euros?|pence|(?:kilo|centi|milli)?met(?:re|er)s?|miles?|feet|foot|'
+  r'inch(?:es)?|(?:kilo|milli)?grams?|kilos?|tonn?e?s?|(?:milli)?lit(?:re|er)s?|'
+  r'seconds?|minutes?|hours?|days?|weeks?|months?|years?)\b)',
+);
+final _statistic = RegExp(
+  r'\b(?:averages?|ratio|rates?|GPA|magnitude|index|versions?)\b|=',
+  caseSensitive: false,
+);
+final _change = RegExp(
+  r'\b(?:rose|rises?|risen|rising|increas\w+|decreas\w+|fell|falls|fallen|'
+  r'dropp\w+|drops|grew|grows|grown|scored?|scores|multipl\w+|divided)\b',
+  caseSensitive: false,
+);
+
+/// Số có dấu chấm ở [start]..[end] là giờ kiểu Anh: "at 7.30", "8.30 to 17.00".
+bool _isDotTime(String text, int start, int end) {
+  final before = text.substring(0, start);
+  final after = text.substring(end);
+  if (_measured.hasMatch(after) ||
+      _moneyBefore.hasMatch(before) ||
+      _statistic.hasMatch(before)) {
+    return false;
+  }
+  if (_moment.hasMatch(before) || _scheduled.hasMatch(after)) return true;
+  if (_timeListBefore.firstMatch(before) case final previous?) {
+    return _isDotTime(
+      text,
+      previous.start,
+      previous.start + previous[1]!.length,
+    );
+  }
+  // Còn lại dễ nhầm với số đo, nên chỉ nhận phút chẵn năm.
+  if (!'05'.contains(text[end - 1]) || _change.hasMatch(before)) return false;
+  return _maybeMoment.hasMatch(before) ||
+      _timePairBefore.hasMatch(before) ||
+      _timePairAfter.hasMatch(after);
+}
+
 const _period = r'\s?([ap])(?:m\b|\.\s?m\b)\.?';
 
 /// Thứ tự quan trọng: dạng dài và chắc chắn trước, số trơn sau cùng.
 final List<_Rule> _numbers = [
-  // Số điện thoại.
+  // Số điện thoại, số thẻ.
+  (
+    RegExp(
+      r'(?<![\d.,£$€/:-])(?:1[ -])?(?:\(\d{3}\)\s?|\d{3}[ -])\d{3}[ -]\d{4}'
+      r'(?![\d/:-]|[.,]\d)',
+    ),
+    (m) => _groups(m[0]!),
+  ),
+  (
+    RegExp(r'(?<![\d.,£$€/:-])\d{4}(?: \d{4}){3}(?![\d/:-]|[.,]\d)'),
+    (m) => _groups(m[0]!),
+  ),
   (RegExp(r'\((0\d{1,4})\)\s?'), (m) => '${m[1]} '),
   (RegExp(r'\+\d[\d .-]{6,}\d'), (m) => 'plus ${_groups(m[0]!)}'),
   (
@@ -378,12 +576,19 @@ final List<_Rule> _numbers = [
 
   // Ngày.
   (
-    RegExp(r'(?<![\d/.-])(\d{4})-(\d\d)-(\d\d)(?![\d/-])'),
+    RegExp(
+      '((?:$_month)(?: \\d{4})?|(?:$_month) \\d{1,2})\\s?[-–]\\s?'
+      '(?=\\d{1,2}(?:st|nd|rd|th)? (?:$_month)\\b|(?:$_month) \\d)',
+    ),
+    (m) => '${m[1]} to ',
+  ),
+  (
+    RegExp(r'(?<![\d/.–-])(\d{4})[-–](\d\d)[-–](\d\d)(?![\d/–-])'),
     (m) => _date(int.parse(m[3]!), int.parse(m[2]!), m[1]) ?? m[0]!,
   ),
   (
     RegExp(
-      r'(?:\bthe\s)?(?<![\d/.-])(\d{1,2})([/.-])(\d{1,2})\2(\d{4}|\d\d)(?![\d/-]|[.,]\d)',
+      r'(?:\bthe\s)?(?<![\d/.–-])(\d{1,2})([/.–-])(\d{1,2})\2(\d{4}|\d\d)(?![\d/–-]|[.,]\d)',
     ),
     (m) => m[4]!.length == 2 && m[2] != '/'
         ? m[0]!
@@ -407,23 +612,38 @@ final List<_Rule> _numbers = [
   ),
   (
     RegExp(
-      '\\b($_month) (\\d{1,2})(?:st|nd|rd|th)?\\b(?![:/%-])'
-      r'(?:(,)?\s(\d{4})\b(?![:.,]\d)|'
-      r'''(?=\s?[,;!?)"]|\.(?!\d)|$|\s(?:at|is|was|will|and|or|to|in|from|for|'''
-      r'this|next|last|until)\b))',
+      '\\b($_month) (\\d{1,2})(?:st|nd|rd|th)?'
+      r'(?:\s?[-–]\s?(\d{1,2})(?:st|nd|rd|th)?)?\b(?![:/%–-]|[.,]\d)'
+      r'(?:(,)?\s(\d{4})\b(?![:.,]\d))?',
     ),
     (m) {
       final day = int.parse(m[2]!);
-      if (day < 1 || day > 31) return m[0]!;
-      return '${_months[_monthNumber(m[1]!) - 1]} ${ordinalOf(day)}'
-          '${m[4] == null ? '' : '${m[3] ?? ''} ${_yearOf(m[4]!)}'}';
+      final last = m[3] == null ? day : int.parse(m[3]!);
+      if (day < 1 || day > 31 || last < day || last > 31) return m[0]!;
+      if (m[5] == null && !_isMonthDay(m)) return m[0]!;
+      return '${_fullMonth(m[1]!)} ${ordinalOf(day)}'
+          '${m[3] == null ? '' : ' to ${ordinalOf(last)}'}'
+          '${m[5] == null ? '' : '${m[4] ?? ''} ${_yearOf(m[5]!)}'}';
     },
+  ),
+
+  // Mã có từ ba nhóm số: "20-45-78". Hai nhóm là khoảng.
+  (
+    RegExp(
+      r'(?:(?<=\p{L})-)?(?<![\d.,£$€/:]|\d[-–])\d{1,6}(?:[-–]\d{1,6}){2,}'
+      r'(?!\d|[-–/:]\d|[.,]\d)(?=(\p{L}?))',
+      unicode: true,
+    ),
+    (m) =>
+        '${m[0]!.startsWith('-') ? ' ' : ''}${_groups(m[0]!)}'
+        '${m[1]!.isEmpty ? '' : ' '}',
   ),
 
   // Khoảng: "10–15", "7am-10am", "£40-£60".
   (
     RegExp(
-      r'(\d(?:\s?(?:[ap]\.?m\b\.?|[%°]C?))?)\s?[-–—]\s?(?=[£$€]?\d)',
+      '(\\d(?:\\s?(?:[ap]\\.?m\\b\\.?|k|bn|${_any(_units.keys)}))?)'
+      r'\s?[-–—]\s?(?=[£$€]?\d|noon\b|midday\b|midnight\b)',
       caseSensitive: false,
     ),
     (m) => '${m[1]} ${m.input.contains('=') ? 'minus' : 'to'} ',
@@ -431,12 +651,26 @@ final List<_Rule> _numbers = [
 
   // Giờ.
   (
+    RegExp(r'(?<![\d.,])(\d{1,2})\s?h(?:rs?)?\s?(\d{1,2})\s?m(?:ins?)?\b'),
+    (m) =>
+        '${cardinal(m[1]!)} ${m[1] == '1' ? 'hour' : 'hours'} '
+        '${cardinal(m[2]!)} ${m[2] == '1' ? 'minute' : 'minutes'}',
+  ),
+  (
     RegExp(
       r"(?<![\d:.,])([01]?\d|2[0-4]):([0-5]\d)(?![\d:]|[.,]\d)(?:\s?o'clock)?"
       '(?:$_period)?',
       caseSensitive: false,
     ),
     (m) => _time(int.parse(m[1]!), int.parse(m[2]!), m[3]),
+  ),
+  (
+    _dotTimePattern,
+    (m) {
+      if (!_isDotTime(m.input, m.start, m.end)) return m[0]!;
+      final [hour, minute] = m[1]!.split('.');
+      return _time(int.parse(hour), int.parse(minute), null);
+    },
   ),
   (
     RegExp(
@@ -472,10 +706,13 @@ final List<_Rule> _numbers = [
 
   // Chiều cao 5'6".
   (
-    RegExp(r'''(?<![\d.,])(\d)'(?:(\d{1,2})(?:"|\b))?(?![\w'])'''),
-    (m) =>
-        '${cardinal(m[1]!)} ${m[1] == '1' ? 'foot' : 'feet'}'
-        '${m[2] == null ? '' : ' ${cardinal(m[2]!)}'}',
+    RegExp(r'''(?<![\d.,])(\d)'(?:\s?(\d{1,2})"|(\d{1,2})\b)?(?![\w'])'''),
+    (m) {
+      final inches = m[2] ?? m[3];
+      if (inches == null && _closesQuote(m.input, m.start + 1)) return m[0]!;
+      return '${cardinal(m[1]!)} ${m[1] == '1' ? 'foot' : 'feet'}'
+          '${inches == null ? '' : ' ${cardinal(inches)}'}';
+    },
   ),
 
   // Dấu âm, đơn vị.
@@ -506,6 +743,10 @@ final List<_Rule> _numbers = [
   // Phân số, tỉ số.
   (RegExp(r'(?<![\d/])24/7(?![\d/])'), (_) => 'twenty-four seven'),
   (RegExp(r'(?<![\d/])50/50(?![\d/])'), (_) => 'fifty-fifty'),
+  (
+    RegExp(r'(?<![\d/.,])(\d+\.\d+)/(\d+)(?![\d/]|[.,]\d)'),
+    (m) => '${m[1]} out of ${m[2]}',
+  ),
   (
     RegExp(r'(?<![\d/.,])(?:(\d+)\s)?(\d{1,4})/(\d{1,4})(?![\d/]|[.,]\d)'),
     (m) {
@@ -539,7 +780,7 @@ final List<_Rule> _numbers = [
   // Mã: "BA256" đọc từng số, "C3" và "COVID-19" đọc như số thường. "A4" giữ gạch
   // nối để G2P biết A là chữ cái, không phải mạo từ.
   (
-    RegExp(r'(?<![^\s("])A-?(\d+)(?![\d,.]*\d)'),
+    RegExp(r'''(?<![^\s("'])A-?(\d+)(?![\d,.]*\d)'''),
     (m) => 'A-${m[1]!.length > 2 ? spellDigits(m[1]!) : cardinal(m[1]!)}',
   ),
   (

@@ -118,12 +118,14 @@ Mục tiêu: giáo viên tạo được bài nghe dạng đoạn văn bằng cá
   - Hình minh hoạ vẽ bằng widget, không phải ảnh chụp Word. Tên mục menu theo AC ("Lưu thành"); chưa đối chiếu với Word và WPS bản tiếng Việt.
   - Log gồm nguồn, loại lỗi và tên kiểu của lỗi gốc, ghi vào log hệ điều hành (`logImportError`), không lưu thành tệp.
 - [ ] [US-16](stories/US-16.md) Text normalizer và tách câu (5 SP, Must)
-  - `packages/text_prep` có tách câu, chuẩn hoá (`explain`), G2P và 174 vector (230 câu). Trang `/dev/textprep`, ô Câu thử, `/dev/tts` và Xem trước dạng câu đều dùng chung. Test chạy bằng `dart test packages/text_prep`, không phải `flutter test test/text_prep` như journey ghi.
+  - `packages/text_prep` có tách câu, chuẩn hoá (`explain`), G2P và 251 vector (310 câu). Trang `/dev/textprep`, ô Câu thử, `/dev/tts` và Xem trước dạng câu đều dùng chung. Test chạy bằng `dart test packages/text_prep`, không phải `flutter test test/text_prep` như journey ghi.
   - Còn nợ (`before_release`): người nghe thử bản đọc trên máy thật Android và iOS, nhất là tên Việt và giọng Anh-Anh. Bảng tên Việt, bảng ngoại lệ và câu trong vector do agent viết, chưa có người kiểm.
   - AC4 đo trên máy phát triển: 5.000 từ dày số và giờ mất khoảng 110–120 ms (bản biên dịch sẵn, tính cả tách câu). Chưa đo trên điện thoại, nơi có thể chậm hơn vài lần (`before_release`). Màn hình chỉ gọi `explain` cho câu đang hiện; US-23 phải chạy nó ngoài main isolate.
   - Từ lạ: chữ Latinh được đọc đoán theo mặt chữ; chữ Hán, emoji thì bỏ. Cả hai đều nằm trong `PcmAudio.unknownWords`. US-23 và US-24 phải lưu danh sách này cùng audio và báo cho giáo viên, kể cả khi câu lấy từ cache.
   - Câu quá 400 ký tự được cắt ở dấu câu ngay trong `splitSentences`. Backend cắt tiếp theo số âm vị (tối đa 500) rồi nối âm thanh, nên câu nào cũng đọc được.
   - Cách đọc đã chọn khi tài liệu không nói: số có "and" kiểu Anh; ngày `5/6/2024` hiểu là ngày trước tháng; số điện thoại và mã đọc từng số, 0 là "oh"; số bốn chữ số từ 1100 đến 2099 đọc như năm; 13:00 là "thirteen hundred".
+  - Giờ viết bằng dấu chấm (`7.30`) đoán theo chữ xung quanh: đi sau at, until, from, to…, trong khoảng, hay trước "train", "bus". `It is 7.30 now` vẫn đọc như số thập phân; giáo viên viết `7:30` thì luôn đúng. Mã từ ba nhóm số nối gạch đọc từng chữ số; hai nhóm (`12-34`) vẫn là khoảng.
+  - Chưa làm: `£30-40k` đọc thành "thirty pounds to forty K"; khoảng chữ cái `A–C` đọc như chỗ ngắt; viết tắt thứ, tháng không có dấu chấm và đứng một mình (`in Aug`, `I met Mon`) giữ nguyên.
   - Việc cho US-24: khoá cache gồm `g2pVersion`. Việc cho US-27: tag chưa được tách, nên `[pause 2]` hiện vẫn bị đọc thành chữ và đứng riêng một dòng thì thành một câu; tách tag trước khi gọi `explain`.
   - Giới hạn: từ đồng tự (lead, live, record, wind) vẫn chỉ có một cách đọc; giáo viên sửa bằng từ điển của US-29. Tên Việt trùng từ tiếng Anh (Son, Van, My, Ha) chỉ đọc kiểu Việt khi đứng cạnh tên Việt khác.
 

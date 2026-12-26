@@ -119,6 +119,7 @@ const _sentenceStarters = {
   'Where', 'Who', 'Why', 'How', 'Which', 'Is', 'Are', 'Do', 'Does', 'Did',
   'Can', 'Could', 'Please', 'Let', 'Some', 'Many', 'Most', 'All', 'Yes',
   'No', 'Today', 'Every', 'Each', 'Both', 'Because', 'As', 'Although',
+  'Life', 'Last',
 };
 
 /// Từ đứng trước một chữ cái làm nhãn: "Plan B", "Room C".
@@ -197,6 +198,7 @@ const _otherAbbreviations = {
   'sept',
   'oct', 'nov', 'dec',
 };
+final _dash = RegExp('[-–—/]');
 final _weekday = RegExp(r'^(?:Mon|Tues?|Wed|Thu(?:rs?)?|Fri|Sat|Sun)$');
 final _country = RegExp(r'^(?:(?:\p{Lu}\.)+\p{Lu}|Ph\.D)$', unicode: true);
 final _word = RegExp(r"[\p{L}'’]+", unicode: true);
@@ -248,8 +250,10 @@ bool _isSentenceEnd(String text, int start, int mark, int marksEnd, int end) {
   if (_leadingAbbreviations.contains(lower)) return false;
   if (_numberAbbreviations.contains(lower)) return !_isDigit(next);
   if (_country.hasMatch(word)) return _startsSentence(text, end);
-  if (_otherAbbreviations.contains(lower) ||
-      _weekday.hasMatch(word.split('-').last) ||
+  // "Mon.–Fri." xét theo phần sau gạch ngang.
+  final last = word.split(_dash).last;
+  if (_otherAbbreviations.contains(last.toLowerCase()) ||
+      _weekday.hasMatch(last) ||
       _dottedAbbreviation.hasMatch(word)) {
     return !_isLowercase(next) &&
         !_isDigit(next) &&
